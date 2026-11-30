@@ -156,15 +156,15 @@ public class NyfalisSectors {
         }};
         //endregion
         //region System / Easter eggs
+        //sector index must match an empty sector added to system in NyfalisPlanets (system has no grid)
+        hiddenEgg = new NyfalisSectorPresent("hidden-egg", system, 1){{
+            alwaysUnlocked = overrideLaunchDefaults =  true;
+            addStartingItems = allowLaunchSchematics = false;
 
-//        hiddenEgg = new NyfalisSectorPresent("hidden-egg", system, 2){{
-//            alwaysUnlocked = overrideLaunchDefaults =  true;
-//            addStartingItems = allowLaunchSchematics = false;
-
-//            captureWave = 17;
-//            difficulty = 1;
-  //          rules = commonRules(captureWave, ItemStack.with());
-//        }};
+            captureWave = 17;
+            difficulty = 1;
+            rules = commonRules(captureWave, ItemStack.with());
+        }};
         // endregion
 
     }
