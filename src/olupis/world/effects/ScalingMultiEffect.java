@@ -26,8 +26,8 @@ public class ScalingMultiEffect extends MultiEffect{
             if(items[i] instanceof Effect effect){
                 outFx.add(effect);
 
-                if(items[i + 1] != null && items[i + 1] instanceof Float fl){
-                    outScl.add(fl);
+                if(i + 1 < items.length && items[i + 1] instanceof Number n){
+                    outScl.add(n.floatValue());
                     i++;
                 }
                 else outScl.add(0.25f);
