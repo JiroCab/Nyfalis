@@ -94,9 +94,8 @@ public class LineOfSightItemTurret extends  NyfalisItemTurret implements TurretM
         @Override
         public void read(Reads read, byte revision){
             super.read(read, revision);
-            if(revision <= 3){
-                ignoreLOS = read.bool();
-            }
+            //the flag was added in revision 3 and has been written ever since
+            if(revision >= 3) ignoreLOS = read.bool();
         }
 
         @Override
