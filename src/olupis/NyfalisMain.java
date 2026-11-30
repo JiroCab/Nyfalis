@@ -49,8 +49,9 @@ public class NyfalisMain extends Mod{
         NyfalisItemsLiquid.LoadLiquids();
         NyfalisUnitCommands.loadUnitCommands();
         NyfalisColors.load();
-        ControlPathfinder.costTypes.addAll(NyfalisPathfind.nyfCostTypes);
+        NyfalisPathfind.load();
         NyfalisUnits.LoadUnits();
+        NyfalisPathfind.assignFlowfields();
         NyfalisBlocks.LoadWorldTiles();
         NyfalisBlocks.LoadBlocks();
         NyfalisSchematic.LoadSchematics();
