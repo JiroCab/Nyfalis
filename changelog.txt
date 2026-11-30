@@ -50,11 +50,16 @@ Last updated on 11/30/2026 (+0utc) by Remington
     ~ BugFix: Saves unloadable with porcupine/shredder or very static walls present, campaign rules resetting on load
     ~ BugFix: Cores' modes unable to be set, ladar & search picking a new target every tick, porcupine stopping all bullets from ticking
     ~ BugFix: Env updater save/loading & block id changes (Wmf)
+    ~ BugFix: iron-curtain's preview & saves with shredders/porcupines from older or newer versions failing to load, luridiblatta hit fx scale
+    ~ BugFix: Power conveyors' power forgiveness stat, belts sharing one animation/push speed & empty belts never sleeping
+    ~ BugFix: Snek & naval path costs are now also used by wave/enemy AI (snek no longer gets stuck on its own blocks), ground circling & charging path around walls
+    ~ Visual: Planet gen rivers keep the look of the floor they cut through (tainted, red sand, algae, luma & pink grass waters)
+    ~ Internal: Calyx performance once it has spread a lot (shared alive map instead of per tile scans, lazier veins), sprouts are placed on the main thread
     ~ Internal: EnvUpdater save overhaul, less memory leaks & better calyx performance (Wmf)
     ~ Internal: Batch env rework (ItsKirby69)
     ~ Internal: renamed olupis-olupis to olupis-nyfalis, sounds moved to eqv, NyfalisColours are now hex values, added a debug class (NYF)
     - Removed: bread settings, spur (concept test), forestOfSerenity, foo's save corruption reminder
-    - Removed: Wip hidden sector content, it was crashing the game on start up (thx bart)
+    ~ BugFix: Wip hidden sector content crashing the game on start up (thx bart)
     ? Known issues: buzzsaw related stuff is broken, toxopid isn't working, active payload logic is broken
 
 
