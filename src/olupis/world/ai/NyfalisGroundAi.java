@@ -1,17 +1,24 @@
 package olupis.world.ai;
 
+import arc.math.*;
+import arc.math.geom.*;
+import arc.util.*;
 import mindustry.ai.types.CommandAI;
 import mindustry.ai.types.GroundAI;
 import mindustry.entities.UnitSorts;
 import mindustry.entities.Units;
 import mindustry.gen.Teamc;
+import mindustry.world.*;
 import olupis.world.entities.units.NyfalisUnitType;
+
+import static mindustry.Vars.*;
 
 public class NyfalisGroundAi extends GroundAI {
     public boolean shouldCircle = false, shouldCharge = false;
     public float circleDistance = 75f;
-    private int lastPathId = 0;
-    private float lastMoveX, lastMoveY;
+    /** How far ahead (world units) circling units check for walls before they switch to pathfinding */
+    public float circleLookAhead = tilesize * 3f;
+    private final Vec2 pathDest = new Vec2(), pathOut = new Vec2();
 
     @Override
     public void updateUnit() {
@@ -33,8 +40,11 @@ public class NyfalisGroundAi extends GroundAI {
                     }
                 }
             }
-            if(shouldCharge){
-                moveTo(ai.targetPos, 0f, 0f);
+            if(shouldCharge && ai.targetPos != null){
+                //follow the path instead of driving straight at the target through walls
+                if(controlPath.getPathPosition(unit, pathDest.set(ai.targetPos), pathOut, null)){
+                    moveTo(pathOut, 0f, 0f);
+                }
             }
             if(shouldCircle) {
                 if (ai.attackTarget != null) {
@@ -44,32 +54,31 @@ public class NyfalisGroundAi extends GroundAI {
             }
         } else super.updateUnit();
     }
-/* TODO: Implement
+
+    /** Vanilla circling, except ground units pathfind towards the target when a wall is in the way */
     @Override
     public void circleAttack(float circleLength){
-        if(!Mathf.equal(target.getX(), lastMoveX, 0.1f) || !Mathf.equal(target.getY(), lastMoveY, 0.1f)){
-            lastPathId ++;
-            lastMoveX = target.getX();
-            lastMoveY = target.getY();
-        }
-        Tmp.v2.set(target);
-        float ang = unit.angleTo(target),
-                diff = Angles.angleDist(ang, unit.rotation());
+        if(target == null) return;
 
-        if(diff > 70f && Tmp.v2.len() < circleLength){
-            Tmp.v2.setAngle(unit.vel().angle());
-        }else{
-            Tmp.v2.setAngle(Angles.moveToward(unit.vel().angle(), Tmp.v2.angle(), 6f));
+        vec.set(target).sub(unit);
+        float diff = Angles.angleDist(unit.angleTo(target), unit.rotation());
+
+        if(diff > 70f && vec.len() < circleLength){
+            vec.setAngle(unit.vel().angle());
+        }else if(unit.type.omniMovement){
+            vec.setAngle(Angles.moveToward(unit.vel().angle(), vec.angle(), 6f));
         }
 
+        Tmp.v3.set(vec).setLength(circleLookAhead).add(unit);
+        Tile ahead = world.tileWorld(Tmp.v3.x, Tmp.v3.y);
 
-        if (Vars.controlPath.getPathPosition(unit, lastPathId, Tmp.v2, Tmp.v1, null)) {
-            unit.lookAt(Tmp.v1);
-            moveTo(Tmp.v1, 1f, vec.epsilonEquals(Tmp.v1, 4.1f) ? 30f : 0f, false, null);
-        } else {
-            unit.lookAt(unit.prefRotation());
+        if(ahead == null || !unit.canPass(ahead.x, ahead.y)){
+            if(controlPath.getPathPosition(unit, pathDest.set(target.getX(), target.getY()), pathOut, null)){
+                moveTo(pathOut, 0f, 0f);
+            }
+            return;
         }
 
-    }*/
+        unit.movePref(vec.setLength(prefSpeed()));
+    }
 }
-
