@@ -52,15 +52,12 @@ public class GrownFloor extends Floor implements UpdatingEnvironment{
     }
 
     public boolean isAlive(Tile tile){
-        return aliveFloors.get(tile.array());
+        return CalyxAliveMap.alive(tile, connectionRange);
     }
 
     @Override
-    public void lazyEnv(Tile tile){
-        boolean[] any = {false};
-        Units.nearbyBuildings(tile.worldx(), tile.worldy(), connectionRange, b ->{
-            if(!any[0] && !b.dead && b instanceof Calyxian c && c.isAlive()) any[0] = true;
-        });
-        aliveOverlays.set(tile.array(), any[0]);
+    public void init(){
+        super.init();
+        CalyxAliveMap.register(connectionRange);
     }
 }

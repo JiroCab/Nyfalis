@@ -28,8 +28,6 @@ public class NyfalisVars{
     public static @Nullable Texture cloudNoise;
     public static float  floodPlaneLevel = 0.5f;
 
-    public static Bits aliveOverlays, aliveFloors;
-
     //Settings vars
     public static boolean shownWarning = false, incompatible = false, nyfalianPlanet = false;
     public static boolean musicModPresent = false;
@@ -46,10 +44,6 @@ public class NyfalisVars{
     }
 
     public static void load(){
-        //even tho this set it to 0 bc wsize is still not made, this should prevent load fails
-        aliveFloors = new Bits(EnvUpdater.wsize);
-        aliveOverlays = new Bits(EnvUpdater.wsize);
-
         NyfWorldFuckingHelper.restUpdaters();
     }
 }

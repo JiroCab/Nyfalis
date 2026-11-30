@@ -121,9 +121,6 @@ public class EnvUpdater implements AsyncProcess{
         instances = new EnvStruct[wsize];
         props = new short[content.blocks().size];
 
-        aliveFloors = new Bits(EnvUpdater.wsize);
-        aliveOverlays = new Bits(EnvUpdater.wsize);
-
         spearTiles = new short[wsize];
         spearTimer = Integer.MAX_VALUE;
 

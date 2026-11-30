@@ -46,7 +46,7 @@ public interface Calyxian{
 
         for(int i = 0; i < module().links.size; i++){
             Tile link = Vars.world.tile(this.module().links.get(i));
-            if(link != null && link.build != null && link.team() == build().team && link instanceof Calyxian c){
+            if(link != null && link.build != null && link.team() == build().team && link.build instanceof Calyxian c){
                 out.add(c);
             }
         }
