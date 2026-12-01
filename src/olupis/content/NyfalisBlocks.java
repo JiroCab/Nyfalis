@@ -948,6 +948,7 @@ public class NyfalisBlocks {
             spreadChance = 0.013d / 30d;
 
             ((SpreadingOverlay) mycelium).next = this;
+            calyxStage = 2;
 
             blacklistKey = "calyx";
 
@@ -965,6 +966,7 @@ public class NyfalisBlocks {
             spreadChance = 0.0095d / 30d;
 
             ((SpreadingOverlay) yourcelium).next = this;
+            calyxStage = 3;
 
             blacklistKey = "calyx";
 
@@ -975,7 +977,7 @@ public class NyfalisBlocks {
             spearGrowthBonus = 0.000085;
         }};
 
-        theircelium = new GrownFloor("moss", 3){{
+        theircelium = new GrownFloor("moss", 10){{
             mapColor = Color.valueOf("#1e2f0a");
             inEditor = false;
 

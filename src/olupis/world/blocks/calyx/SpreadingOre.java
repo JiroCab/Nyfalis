@@ -27,6 +27,12 @@ public class SpreadingOre extends OreBlock implements UpdatingEnvironment{
 
     @Override
     public void drawBase(Tile tile){
+        //calyx underneath, ore on top so it stays readable on the full-tile mat
+        if(parent != null && parent.matRegions != null){
+            parent.drawCalyx(tile);
+            Draw.rect(variantRegions[Mathf.randomSeed(tile.pos(), 0, Math.max(0, variantRegions.length - 1))], tile.worldx(), tile.worldy());
+            return;
+        }
         Draw.rect(variantRegions[Mathf.randomSeed(tile.pos(), 0, Math.max(0, variantRegions.length - 1))], tile.worldx(), tile.worldy());
         if(overlayRegions.length >= 1)
             Draw.rect(overlayRegions[Mathf.randomSeed(tile.pos(), 0, Math.max(0, overlayRegions.length - 1))], tile.worldx(), tile.worldy());

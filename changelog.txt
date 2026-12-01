@@ -54,6 +54,7 @@ Last updated on 11/30/2026 (+0utc) by Remington
     ~ BugFix: Power conveyors' power forgiveness stat, belts sharing one animation/push speed & empty belts never sleeping
     ~ BugFix: Snek & naval path costs are now also used by wave/enemy AI (snek no longer gets stuck on its own blocks), ground circling & charging path around walls
     ~ Visual: Planet gen rivers keep the look of the floor they cut through (tainted, red sand, algae, luma & pink grass waters)
+    ~ Visual: Calyx overlays now autotile into a connected mat with organic roots that thicken as it ages, ores on calyx stay readable, theircelium got 10 thicker moss variants with flowers
     ~ Internal: Calyx performance once it has spread a lot (shared alive map instead of per tile scans, lazier veins), sprouts are placed on the main thread
     ~ Internal: EnvUpdater save overhaul, less memory leaks & better calyx performance (Wmf)
     ~ Internal: Batch env rework (ItsKirby69)
