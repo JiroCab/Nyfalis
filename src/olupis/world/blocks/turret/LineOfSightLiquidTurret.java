@@ -92,9 +92,8 @@ public class LineOfSightLiquidTurret extends  NyfalisLiquidTurret{
         @Override
         public void read(Reads read, byte revision){
             super.read(read, revision);
-            if(version() >= 3){
-                ignoreLOS = read.bool();
-            }
+            //the flag was added in revision 3 and has been written ever since
+            if(revision >= 3) ignoreLOS = read.bool();
         }
 
         @Override

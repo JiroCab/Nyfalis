@@ -33,6 +33,11 @@ public class NyfalisPlanets {
             defaultEnv = Env.space;
             icon = "rename";
 
+            /*No sector grid here, so sectors are added by hand, otherwise sector presets crash on load (sector % 0)
+            * Slot 0 is swapped for sanctuary in PostLoadPlanet, the rest are easter eggs
+            * A sector's id must equal its index, saves look them up as "system-<id>"*/
+            for(int i = 0; i < 2; i++) sectors.add(new Sector(this, new PlanetGrid.Ptile(i, 0)));
+
             generator = new AsteroidGenerator();
             meshLoader = () -> {
 
@@ -155,16 +160,12 @@ public class NyfalisPlanets {
     }
 
     public  static void PostLoadPlanet(){
-        Seq<Sector> finalSectors = new Seq<>(), easterEggs = system.sectors.copy();
-        finalSectors.add(systemSector.find(t -> t.preset == NyfalisSectors.sanctuary)); //prevents launching at sector 0 of nyfalis if you double tap while system is selected
-        systemSector.remove(t -> t.preset == NyfalisSectors.sanctuary);
+        //slot 0 becomes sanctuary, prevents launching at sector 0 of nyfalis if you double tap while system is selected
+        //easter egg sectors keep their slots so their index still matches their id
+        Sector sanctuary = systemSector.find(t -> t.preset == NyfalisSectors.sanctuary);
+        systemSector.remove(sanctuary);
+        system.sectors.set(0, sanctuary);
 
-        //randomise them t be funny
-        for(Sector e : easterEggs){
-            finalSectors.insert(finalSectors.size, e);
-        }
-
-        system.sectors.set(finalSectors);
         planetList.add(nyfalis, seredris, vorgin, system);
     }
 

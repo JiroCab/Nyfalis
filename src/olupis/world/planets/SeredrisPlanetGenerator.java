@@ -189,29 +189,8 @@ public class SeredrisPlanetGenerator extends PlanetGenerator{
             void joinLiquid(int x1, int y1, int x2, int y2){
                 float nscl = rand.random(100f, 140f) * 6f;
                 int rad = rand.random(7, 11);
-                int avoid = 2 + rad;
                 var path = pathfind(x1, y1, x2, y2, tile -> (tile.solid() || !tile.floor().isLiquid ? 70f : 0f) + noise(tile.x, tile.y, 2, 0.4f, 1f / nscl) * 500, Astar.manhattan);
-                path.each(t -> {
-                    //don't place liquid paths near the core
-                    if(Mathf.dst2(t.x, t.y, x2, y2) <= avoid * avoid){
-                        return;
-                    }
-
-                    for(int x = -rad; x <= rad; x++){
-                        for(int y = -rad; y <= rad; y++){
-                            int wx = t.x + x, wy = t.y + y;
-                            if(Structs.inBounds(wx, wy, width, height) && Mathf.within(x, y, rad)){
-                                Tile other = tiles.getn(wx, wy);
-                                other.setBlock(air);
-                                if(Mathf.within(x, y, rad - 1) && !other.floor().isLiquid){
-                                    Floor floor = other.floor();
-                                    //TODO does not respect tainted floors
-                                    other.setFloor(waterCheck(floor, floor.isLiquid, true));
-                                }
-                            }
-                        }
-                    }
-                });
+                NyfalisGenUtils.carveLiquidPath(tiles, path, x2, y2, rad, Blocks.water);
             }
 
             void connectLiquid(Room to){
@@ -640,14 +619,7 @@ public class SeredrisPlanetGenerator extends PlanetGenerator{
     }
 
     public Floor waterCheck(Block floor, boolean deep, boolean requireWater){
-        Block out;
-        if(Seq.with(dirt, hardenMud, frozenMud, mossyDirt, mud).contains(floor)) out = (deep ? deepwater : requireWater ? Blocks.water : mud);
-        else if (mossGreenAll.contains(floor) || floor == algaeWater) out = (deep ? algaeWaterDeep : algaeWater);
-        else if (mossYellow.contains(floor) || floor == yellowMossyWater) out = (deep ? deepwater : yellowMossyWater);
-        else if (Seq.with(redSand, redSandWater, redSandSnow).contains(floor)) out = (deep ? deepwater : redSandWater);
-        else if (floor.asFloor().isLiquid) out = deep ? deepwater : floor;
-        else out = (deep ? Blocks.deepwater : Blocks.water);
-        return out.asFloor();
+        return NyfalisGenUtils.waterFor(floor, deep, requireWater, Blocks.water);
     }
 
     public Floor solidCheck(Block floor){

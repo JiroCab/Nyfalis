@@ -25,6 +25,7 @@ import olupis.*;
 import olupis.content.*;
 import olupis.world.EnvUpdater.*;
 import olupis.world.blocks.calyx.*;
+import olupis.world.blocks.calyx.ineternal.*;
 import olupis.world.blocks.environment.*;
 import olupis.world.entities.packets.*;
 import olupis.world.entities.units.*;
@@ -324,6 +325,7 @@ public class NyfWorldFuckingHelper{
         flows = new Seq<>();
 
         floodPlaneLevel = 0.50f;
+        CalyxAliveMap.clear();
     }
 
     public static void updateFloodPlane(){
@@ -488,13 +490,7 @@ public class NyfWorldFuckingHelper{
 
     public static void updateCalyxTiles(){
         if(!(worldFuckeryTimer % 60 == 0))return;
-        camera.bounds(Tmp.r1);
-
-        EnvUpdater.eachInfested(Tmp.r1.x,  Tmp.r1.y, Math.max(Tmp.r1.width, Tmp.r1.height) + 5, 0, t -> {
-            if(t.floor() instanceof UpdatingEnvironment e) e.lazyEnv(t);
-            if(t.block() instanceof UpdatingEnvironment e) e.lazyEnv(t);
-            if(t.overlay() instanceof UpdatingEnvironment e) e.lazyEnv(t);
-        });
+        CalyxAliveMap.rebuild();
     }
     //endregion
 }

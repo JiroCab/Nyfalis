@@ -145,6 +145,7 @@ public class SpreadingOverlay extends OverlayFloor implements UpdatingEnvironmen
 
     @Override
     public void init(){
+        CalyxAliveMap.register(connectionRange);
         ObjectSet<Block> list = blacklist(blacklistKey);
         if(list.isEmpty())
             spreadLevels.put(this, 1);
@@ -189,15 +190,6 @@ public class SpreadingOverlay extends OverlayFloor implements UpdatingEnvironmen
 
     public String getName(Block in){
         return in.name.replaceAll("ore-|olupis-|nyfalis-", "") + name.replaceAll("olupis|nyfalis|-overlay", "");
-    }
-
-    @Override
-    public void lazyEnv(Tile tile){
-        boolean[] any = {false};
-        Units.nearbyBuildings(tile.worldx(), tile.worldy(), connectionRange, b ->{
-            if(!any[0] && !b.dead && b instanceof Calyxian c && c.isAlive()) any[0] = true;
-        });
-        aliveOverlays.set(tile.array(), any[0]);
     }
 
     @Override
@@ -277,16 +269,20 @@ public class SpreadingOverlay extends OverlayFloor implements UpdatingEnvironmen
                     }
 
                     if(spreadSound != null) tasks.post(() -> Call.soundAt(spreadSound, tile.worldx(), tile.worldy(), spreadVolume, 1f));
-                    tasks.post(() -> lazyEnv(tile));
-                    IntSeq teams = new IntSeq();
-                    for(int j = 0; j <= 3; j++){
-                        if(tile.nearbyBuild(j) == null) continue;
-                        if(tile.nearbyBuild(j) instanceof Calyxian cal && cal.isAlive()) teams.add(tile.nearbyBuild(j).team.id);
-                    }
-                    if(teams.size <= 0) teams = IntSeq.with(nyfRule.calyxTeam.id);
+                    Block sproutBlock = out.random();
+                    //placing buildings has to happen on the main thread
+                    tasks.post(() -> {
+                        if(!sproutBlock.canPlaceOn(tile, nyfRule.calyxTeam, 0)) return;
 
-                    tile.setNet(out.random(), Team.get(teams.random()), 0);
-                    if(tile.block() != null && tile.block() instanceof  Calyxian cal) cal.newSprout();
+                        IntSeq teams = new IntSeq();
+                        for(int j = 0; j <= 3; j++){
+                            if(tile.nearbyBuild(j) instanceof Calyxian cal && cal.isAlive()) teams.add(tile.nearbyBuild(j).team.id);
+                        }
+                        if(teams.size <= 0) teams.add(nyfRule.calyxTeam.id);
+
+                        tile.setNet(sproutBlock, Team.get(teams.random()), 0);
+                        if(tile.build instanceof Calyxian cal) cal.newSprout();
+                    });
                 }
             }
         }
@@ -358,7 +354,7 @@ public class SpreadingOverlay extends OverlayFloor implements UpdatingEnvironmen
     }
 
     public boolean isAlive(Tile tile){
-        return !spreadRequiresHeart || aliveOverlays.get(tile.array());
+        return !spreadRequiresHeart || CalyxAliveMap.alive(tile, connectionRange);
     }
 
     public Block replacement(){

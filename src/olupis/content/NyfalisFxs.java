@@ -582,7 +582,7 @@ public class NyfalisFxs extends Fx {
         }),
 
         hitScaledParcoblatta = new ScalingMultiEffect(Fx.hitBulletSmall, -0.5f, Fx.flakExplosion, -0.5f, flakExplosionBig, 0.5f, blastsmoke, 0.25f, blockExplosionSmoke, 0.75f, fastSquareSmokeCloud, 0.9f),
-        hitScaledLuridiblatta = new ScalingMultiEffect(Fx.hitBulletSmall, 0.5f, blastsmoke, 0.75f, hitHollowPointSmall, -0.5f, Fx.fireballsmoke, 0.25)
+        hitScaledLuridiblatta = new ScalingMultiEffect(Fx.hitBulletSmall, 0.5f, blastsmoke, 0.75f, hitHollowPointSmall, -0.5f, Fx.fireballsmoke, 0.25f)
     ;
 
 

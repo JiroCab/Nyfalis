@@ -128,8 +128,8 @@ public class GrowingTurret extends Turret{
             super.update();
             if(laziness >= 60){
                 hasHeart = getHeart() != null;
-                laziness = 69420;
-            } else laziness += (int)Mathf.randomSeed(1, 5);
+                laziness = 0;
+            } else laziness += Mathf.random(1, 5);
 
             if(roots.any() && !NyfalisBlocks.spreadingTiles.contains(tileOn().overlay()) && Mathf.chance(rootChance * nyfRule.calyxSpreadingFactor)){
                 queue(roots.random()).add(tileOn().pos());
