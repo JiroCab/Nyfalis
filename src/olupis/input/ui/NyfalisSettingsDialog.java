@@ -20,6 +20,7 @@ import mindustry.ui.dialogs.*;
 import mindustry.ui.dialogs.SettingsMenuDialog.*;
 import mindustry.ui.dialogs.SettingsMenuDialog.SettingsTable.*;
 import mindustry.world.blocks.logic.*;
+import olupis.input.*;
 import olupis.*;
 import olupis.content.*;
 import olupis.world.entities.packets.*;
@@ -29,7 +30,7 @@ import static mindustry.Vars.*;
 import static olupis.NyfalisVars.*;
 
 public class NyfalisSettingsDialog {
-    public static String nyfalisDiscordInvite = "https://discord.gg/K5YX2ECjv7";
+    public static String nyfalisDiscordInvite = "https://discord.gg/fmDEN64t6q";
     public static String nyfalisMusicLink = "https://github.com/JiroCab/Nyfalis-Music";
     public NyfalisSettingsDialog() {
         if(!headless) BuildDialog();
@@ -60,6 +61,8 @@ public class NyfalisSettingsDialog {
             table.checkPref("nyfalis-rainbow-music", false);
 
             table.pref(new CollapserSetting("div-visuals", 6));
+            table.checkPref(NyfalisMenu.setting, true);
+            table.checkPref(NyfalisScreenShader.setting, true);
             table.checkPref("nyfalis-cloud-shadows", true);
             table.checkPref("nyfalis-cloud-shadows-others", false);
             slider(table, "nyfalis-pdl-status-trans",15, 0, 100, 1, i -> i == 0 ? "@off" : i + "%");

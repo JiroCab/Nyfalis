@@ -101,6 +101,26 @@ public class SpreadingOverlay extends OverlayFloor implements UpdatingEnvironmen
 
     public Color noHeartColour = Pal.accentBack;
 
+    /** Growth stage (1 = youngest). Older stages draw thicker roots and link to more neighbours. */
+    public int calyxStage = 1;
+    /** Chance that a root crosses a shared edge, indexed by the younger neighbour's stage - 1 */
+    public float[] rootLinkChance = {0.45f, 0.6f, 0.72f};
+    /** Autotiled sprites: [variant][blob index] for the mat, [thickness tier][variant] for root arms, [tier] for knots. Null when the sheets are missing. */
+    public @Nullable TextureRegion[][] matRegions, armRegions;
+    public @Nullable TextureRegion[] knotRegions;
+
+    /** Maps an 8-neighbour mask (N, E, S, W, NE, SE, SW, NW = bits 0..7) to one of the 47 blob tiles */
+    public static final byte[] blobIndex = {
+        0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0,1,2,16,4,5,6,17,8,9,10,18,12,13,14,19,0,1,2,3,4,5,20,21,8,9,10,11,12,13,22,23,
+        0,1,2,16,4,5,20,24,8,9,10,18,12,13,22,25,0,1,2,3,4,5,6,7,8,9,10,11,26,27,28,29,0,1,2,16,4,5,6,17,8,9,10,18,26,27,28,30,
+        0,1,2,3,4,5,20,21,8,9,10,11,26,27,31,32,0,1,2,16,4,5,20,24,8,9,10,18,26,27,31,33,0,1,2,3,4,5,6,7,8,34,10,35,12,36,14,37,
+        0,1,2,16,4,5,6,17,8,34,10,38,12,36,14,39,0,1,2,3,4,5,20,21,8,34,10,35,12,36,22,40,0,1,2,16,4,5,20,24,8,34,10,38,12,36,22,41,
+        0,1,2,3,4,5,6,7,8,34,10,35,26,42,28,43,0,1,2,16,4,5,6,17,8,34,10,38,26,42,28,44,0,1,2,3,4,5,20,21,8,34,10,35,26,42,31,45,
+        0,1,2,16,4,5,20,24,8,34,10,38,26,42,31,46
+    };
+    /** Neighbour offsets in mask bit order, world space (y up) */
+    static final int[] maskX = {0, 1, 0, -1, 1, 1, -1, -1}, maskY = {1, 0, -1, 0, 1, -1, -1, 1};
+
     public SpreadingOverlay(String name, int variants){
         super(name);
 
@@ -177,15 +197,92 @@ public class SpreadingOverlay extends OverlayFloor implements UpdatingEnvironmen
     }
 
     @Override
+    public void load(){
+        super.load();
+        TextureRegion mat1 = Core.atlas.find(name + "-mat1"), mat2 = Core.atlas.find(name + "-mat2"), roots = Core.atlas.find(name + "-roots");
+        if(!mat1.found() || !roots.found()) return;
+
+        TextureRegion[] mats = {mat1, mat2.found() ? mat2 : mat1};
+        matRegions = new TextureRegion[2][47];
+        for(int v = 0; v < 2; v++){
+            TextureRegion[][] split = mats[v].split(32, 32);
+            for(int i = 0; i < 47; i++) matRegions[v][i] = split[i % 8][i / 8];
+        }
+        //roots sheet: one row per thickness tier, 3 arm variants then the knot
+        TextureRegion[][] split = roots.split(32, 32);
+        armRegions = new TextureRegion[3][3];
+        knotRegions = new TextureRegion[3];
+        for(int t = 0; t < 3; t++){
+            for(int v = 0; v < 3; v++) armRegions[t][v] = split[v][t];
+            knotRegions[t] = split[3][t];
+        }
+    }
+
+    @Override
     public void drawBase(Tile tile){
         if(!isAlive(tile)) Draw.color(noHeartColour, 0.5f);
-        Draw.rect(
-            variantRegions[Mathf.randomSeed(tile.pos(), 0, Math.max(0, variantRegions.length - 1))],
-            tile.worldx(),
-            tile.worldy(),
-            Mathf.randomSeed(tile.pos(),0, 3) * 90f
-        );
+        drawCalyx(tile);
         Draw.reset();
+    }
+
+    /** Draws the autotiled mat and roots, falling back to the old random-rotation variants when the sheets are missing */
+    public void drawCalyx(Tile tile){
+        if(matRegions == null || armRegions == null){
+            Draw.rect(
+                variantRegions[Mathf.randomSeed(tile.pos(), 0, Math.max(0, variantRegions.length - 1))],
+                tile.worldx(),
+                tile.worldy(),
+                Mathf.randomSeed(tile.pos(),0, 3) * 90f
+            );
+            return;
+        }
+
+        int mat = 0;
+        for(int i = 0; i < 8; i++){
+            Tile other = world.tile(tile.x + maskX[i], tile.y + maskY[i]);
+            if(other != null && calyxStage(other) > 0) mat |= 1 << i;
+        }
+        Draw.rect(matRegions[Mathf.randomSeed(tile.pos(), 0, 1)][blobIndex[mat]], tile.worldx(), tile.worldy());
+
+        int tier = rootTier(tile);
+        for(int i = 0; i < 4; i++){
+            Tile other = world.tile(tile.x + maskX[i], tile.y + maskY[i]);
+            if(other == null) continue;
+            int stage = calyxStage(other);
+            //roots only cross into other overlays (not the grown floor), and only on edges whose shared roll says so
+            if(stage <= 0 || stage > 3 || !rootLinked(tile, other, Math.min(calyxStage, stage))) continue;
+            //both halves of a root use the thinner tile's thickness, so they meet cleanly at the edge
+            int t = Math.min(tier, rootTier(other));
+            Draw.rect(armRegions[t - 1][Mathf.randomSeed(tile.pos() * 4L + i, 0, 2)], tile.worldx(), tile.worldy(), -90f * i);
+        }
+        Draw.rect(knotRegions[tier - 1], tile.worldx(), tile.worldy());
+    }
+
+    /** Root thickness 1..3: grows with the stage, +1 when the tile is (nearly) surrounded by calyx */
+    public static int rootTier(Tile tile){
+        int stage = calyxStage(tile);
+        if(stage <= 0) return 1;
+        int near = 0;
+        for(int i = 0; i < 8; i++){
+            Tile other = world.tile(tile.x + maskX[i], tile.y + maskY[i]);
+            if(other != null && calyxStage(other) > 0) near++;
+        }
+        return Mathf.clamp(Math.min(stage, 3) - 1 + (near >= 7 ? 1 : 0), 1, 3);
+    }
+
+    /** 0 = not calyx, 1..3 = overlay stage, 4 = fully grown floor */
+    public static int calyxStage(Tile tile){
+        Block o = tile.overlay();
+        if(o instanceof SpreadingOverlay s) return s.calyxStage;
+        if(o instanceof SpreadingOre s && s.parent != null) return s.parent.calyxStage;
+        if(tile.floor() instanceof GrownFloor) return 4;
+        return 0;
+    }
+
+    /** Symmetric per-edge roll, so both tiles agree whether a root crosses their shared edge */
+    public boolean rootLinked(Tile a, Tile b, int stage){
+        int lo = Math.min(a.pos(), b.pos()), hi = Math.max(a.pos(), b.pos());
+        return Mathf.randomSeed(((long)lo << 32) ^ hi ^ 0x5DEECE66DL) < rootLinkChance[Mathf.clamp(stage - 1, 0, rootLinkChance.length - 1)];
     }
 
     public String getName(Block in){

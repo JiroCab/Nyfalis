@@ -134,6 +134,7 @@ public class NyfalisMain extends Mod{
             if(Core.settings.getBool("nyfalis-disclaimer"))NyfalisStartUpUis.disclaimerDialog();
             NyfalisStartUpUis.saveDisclaimerDialog();
             NyfalisStartUpUis.buildDebugUI(Vars.ui.hudGroup);
+            NyfalisMenu.load();
 
             //Thank you wmf for telling me this exists
             //Delayed for cases like when mapping utils
@@ -146,6 +147,8 @@ public class NyfalisMain extends Mod{
                 NyfalisStartUpUis.nyfAdditionalRules(Reflect.get((Object)Reflect.get(ui.editor, "playtestDialog"), "dialog"));
                 //editor > info > rules
                 NyfalisStartUpUis.nyfAdditionalRules(Reflect.get((Object)Reflect.get(ui.editor, "infoDialog"), "ruleInfo"));
+                //editor > info > screen shader
+                NyfalisShaderDialog.addToMapInfo(Reflect.get(ui.editor, "infoDialog"));
             });
 
 
@@ -199,6 +202,7 @@ public class NyfalisMain extends Mod{
 
         Events.run(Trigger.draw, () -> {
             NyfWorldFuckingHelper.allDrawers();
+            NyfalisScreenShader.queue();
         });
     }
 
