@@ -17,13 +17,56 @@ import olupis.world.planets.*;
 
 public class NyfalisPlanets {
     public static NyfPlanet nyfalis, seredris, vorgin, system;
+    /** Nyfalis' own star, a pale green-white dwarf, plus the faint debris ring around it */
+    public static Planet viridis, viridisDebris;
     private static final Seq<Sector> systemSector = new Seq<>();
     public static final Seq<Planet> planetList = new Seq<>();
 
     public  static void LoadPlanets(){
+        /*Nyfalis gets its own star system, the planet screen only draws the selected planet's system so it never overlaps the vanilla sun*/
+        viridis = new Planet("viridis", null, 2.2f){{
+            bloom = true;
+            accessible = false;
+            //white dwarfs are tiny, but this is a game :3
+            meshLoader = () -> new SunMesh(
+                this, 4,
+                5, 0.3, 1.7, 1.2, 1,
+                1.05f,
+                Color.valueOf("c6e2b0"),
+                Color.valueOf("d2ecc0"),
+                Color.valueOf("d8f0c6"),
+                Color.valueOf("e4f6d6"),
+                Color.valueOf("eefbe6"),
+                Color.valueOf("f6fff2")
+            );
+        }};
+
+        //Not a real planet, just carries the debris ring's rocks, sits right on top of the star
+        viridisDebris = new Planet("viridis-debris", viridis, 0.01f){{
+            accessible = drawOrbit = hasAtmosphere = updateLighting = false;
+            orbitRadius = 0f;
+            totalRadius = 6.6f;
+            clipRadius = 7f;
+            rotateTime = 60f * 60f * 6f;
+            meshLoader = () -> {
+                Seq<GenericMesh> meshes = new Seq<>();
+                Rand rand = new Rand(id + 7);
+                Color dark = Color.valueOf("2f3a2c"), light = Color.valueOf("5f6e55");
+                for(int i = 0; i < 320; i++){
+                    float ang = rand.random(360f), dst = 4.4f + Mathf.pow(rand.random(1f), 1.6f) * 2f;
+                    meshes.add(new MatMesh(
+                        new NoiseMesh(this, i + 11, 1, 0.01f + Mathf.pow(rand.random(1f), 3f) * 0.04f, 2, 0.6f, 0.38f, 8f, dark, light, 3, 0.6f, 0.38f, 0.5f),
+                        new Mat3D().setToTranslation(Tmp.v31.set(Angles.trnsx(ang, dst), rand.range(0.12f), Angles.trnsy(ang, dst)))
+                    ));
+                }
+                return new MultiMesh(meshes.toArray(GenericMesh.class));
+            };
+        }};
+        viridis.updateTotalRadius();
+
         /*I Exist so Tech Tree's Item pool is shared among the 3 planets
         * Would have made the diffculity picker here, but its ignored and respective planet is used*/
-        system = new NyfPlanet("system", Planets.sun, 0.4f){{
+        system = new NyfPlanet("system", viridis, 0.4f){{
             accessible = unlocked = hasAtmosphere = updateLighting = drawOrbit = allowCampaignRules =false;
             hideDetails = visible =  alwaysUnlocked  = true;
 
@@ -56,7 +99,7 @@ public class NyfalisPlanets {
             campaignRules = new NyfCampaignRules();
         }};
 
-        nyfalis = new NyfPlanet("nyfalis", Planets.sun, 1.1f, 3){{
+        nyfalis = new NyfPlanet("nyfalis", viridis, 1.1f, 3){{
             allowSectorInvasion = allowLaunchLoadout = false;
             allowWaves = enemyCoreSpawnReplace  = prebuildBase = hasAtmosphere = allowCampaignRules = true;
 
