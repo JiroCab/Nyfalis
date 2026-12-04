@@ -76,6 +76,7 @@ public class NyfalisSettingsDialog {
             table.pref(new CollapserSetting("div-gameplay", 6));
             table.checkPref("nyfalis-sandbox-super-weapon-cap", false);
             table.checkPref("nyfalis-auto-ban", true);
+            table.checkPref(olupis.world.planets.CalyxSectors.setting, true);
             table.checkPref("nyfalis-display-bat-helper", false, val -> {
                 for(UnitType b : NyfalisUnits.batHelpers){
                     b.hidden = !val;

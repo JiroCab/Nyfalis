@@ -13,6 +13,7 @@ import mindustry.content.*;
 import mindustry.game.*;
 import mindustry.graphics.*;
 import mindustry.graphics.g3d.*;
+import arc.graphics.g3d.*;
 import mindustry.maps.planet.*;
 import mindustry.type.*;
 import mindustry.world.meta.*;
@@ -199,6 +200,9 @@ public class NyfalisPlanets {
                 return in.add(Tmp.v33.set(Angles.trnsx(angle, orbitRadius), 0f, Angles.trnsy(angle, orbitRadius)).rotate(Vec3.X, -37f));
             }
         };
+
+        //Calyx spreads between sectors on these planets
+        CalyxSectors.planets.add(seredris);
 
         //TODO: rework the planets generators
         //TODO: LUMA THEMED ASTEROID
@@ -513,6 +517,12 @@ public class NyfalisPlanets {
             super(name,parent,radius,sectorSize);
         }
 
+
+        @Override
+        public void renderSectors(VertexBatch3D batch, Camera3D cam, PlanetParams params){
+            super.renderSectors(batch, cam, params);
+            CalyxSectors.render(this, batch, params);
+        }
 
         @Override
         public void loadRules(){

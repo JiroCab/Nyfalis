@@ -1125,6 +1125,11 @@ public class LimitedLauncherSelect extends BaseDialog implements PlanetRenderer.
             stable.add(Core.bundle.get("sectors.threat") + " [accent]" + sector.displayThreat()).row();
         }
 
+        int calyxLevel = olupis.world.planets.CalyxSectors.level(sector);
+        if(calyxLevel > 0 && olupis.world.planets.CalyxSectors.enabled()){
+            stable.add(olupis.world.planets.CalyxSectors.infoText(calyxLevel)).row();
+        }
+
         if(sector.isAttacked()){
             addSurvivedInfo(sector, stable, false);
         }else if(sector.hasBase() && sector.planet.allowSectorInvasion && sector.near().contains(Sector::hasEnemyBase)){

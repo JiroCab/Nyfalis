@@ -73,6 +73,7 @@ public class NyfalisMain extends Mod{
     public NyfalisMain(){
         loadModSupport();
         EnvUpdater.load();
+        CalyxSectors.load();
 
         //Load sounds once they're added to the file tree
         Events.on(FileTreeInitEvent.class, e -> Core.app.post(NyfalisSounds::LoadSounds));
