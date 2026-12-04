@@ -62,6 +62,7 @@ public class NyfalisSettingsDialog {
 
             table.pref(new CollapserSetting("div-visuals", 6));
             table.checkPref(NyfalisMenu.setting, true);
+            table.checkPref(NyfalisUiStyle.setting, true, NyfalisUiStyle::set);
             table.checkPref(NyfalisScreenShader.setting, true);
             table.checkPref("nyfalis-cloud-shadows", true);
             table.checkPref("nyfalis-cloud-shadows-others", false);

@@ -137,6 +137,7 @@ public class NyfalisMain extends Mod{
             NyfalisStartUpUis.saveDisclaimerDialog();
             NyfalisStartUpUis.buildDebugUI(Vars.ui.hudGroup);
             NyfalisMenu.load();
+            NyfalisUiStyle.load();
 
             //Thank you wmf for telling me this exists
             //Delayed for cases like when mapping utils
