@@ -18,6 +18,7 @@ import mindustry.type.*;
 import mindustry.world.meta.*;
 import olupis.world.planets.*;
 
+
 public class NyfalisPlanets {
     public static NyfPlanet nyfalis, seredris, vorgin, system;
     /** Nyfalis' own star, a pale green-white dwarf, plus the faint debris ring around it */
@@ -54,11 +55,11 @@ public class NyfalisPlanets {
 
         //Not real planets, they just carry the rocks and sit right on top of the star
         //Faint debris ring hugging the star
-        viridisDebris = new BeltPlanet("viridis-debris", 0f, 60f * 60f * 6f, 7, 320, 4.4f, 6.4f, 0.12f, 1f, "2f3a2c", "5f6e55");
+        viridisDebris = new BeltPlanet("viridis-debris", 0f, 150f, 220f, 7, 320, 4.4f, 6.4f, 0.12f, 1f, "2f3a2c", "5f6e55");
         //Main asteroid belt, same plane as the planets, between the debris ring and Nyfalis' moons
-        viridisBelt = new BeltPlanet("viridis-belt", 0f, 60f * 60f * 14f, 21, 520, 9f, 13.5f, 0.35f, 1.6f, "3a4234", "6f7a63");
+        viridisBelt = new BeltPlanet("viridis-belt", 0f, 300f, 480f, 21, 520, 9f, 13.5f, 0.35f, 1.6f, "3a4234", "6f7a63");
         //Outer belt, tilted 37 degrees, outside Nyfalis' orbit
-        viridisTiltedBelt = new BeltPlanet("viridis-tilted-belt", 37f, 60f * 60f * 24f, 37, 700, 41f, 46f, 0.6f, 4f, "434a3c", "87927c");
+        viridisTiltedBelt = new BeltPlanet("viridis-tilted-belt", 37f, 720f, 960f, 37, 700, 41f, 46f, 0.6f, 4f, "434a3c", "87927c");
         //belts shouldn't push Nyfalis outwards past the inner belt
         //Hazy dust disc in the planets' plane, thickest around the star, and a thinner haze along the tilted belt
         ((BeltPlanet)viridisDebris).dust = new DustDisc(3.2f, 16f, 0.5f, 0.34f, 61);
@@ -179,9 +180,16 @@ public class NyfalisPlanets {
             {
                 accessible = drawOrbit = hasAtmosphere = updateLighting = false;
                 orbitRadius = 43.6f;
-                orbitTime = Mathf.pow(orbitRadius, 1.5f) * 1000;
+                //about as fast as the tilted belt around it
+                orbitTime = 850f;
                 rotateTime = 60f * 9f;
                 meshLoader = () -> new NoiseMesh(this, 1337, 3, radius, 3, 0.55f, 0.5f, 1.2f, Color.valueOf("6b6f73"), Color.valueOf("a9b4b8"), 3, 0.6f, 0.4f, 0.55f);
+            }
+
+            @Override
+            public float getOrbitAngle(){
+                //app clock, like the belts, so it keeps pace with them
+                return (orbitOffset + Time.globalTime / 60f / (orbitTime / 360f)) % 360f;
             }
 
             @Override
@@ -266,44 +274,78 @@ public class NyfalisPlanets {
 
     /** Holds a ring of rocks around its parent star, optionally tilted off the orbital plane */
     public static class BeltPlanet extends Planet{
-        public float tilt;
+        /** Rocks are split into this many rings, inner rings go around faster so the belt shears and looks alive */
+        public static final int bands = 6;
+        public float tilt, inner, outer, innerPeriod, outerPeriod;
         public @Nullable DustDisc dust;
 
-        public BeltPlanet(String name, float tilt, float spinTime, int seed, int rocks, float inner, float outer, float thickness, float rockScale, String darkHex, String lightHex){
+        /** @param innerPeriod seconds for the inner edge to go around once, outerPeriod for the outer edge */
+        public BeltPlanet(String name, float tilt, float innerPeriod, float outerPeriod, int seed, int rocks, float inner, float outer, float thickness, float rockScale, String darkHex, String lightHex){
             super(name, viridis, 0.01f);
             this.tilt = tilt;
+            this.inner = inner;
+            this.outer = outer;
+            this.innerPeriod = innerPeriod;
+            this.outerPeriod = outerPeriod;
             accessible = drawOrbit = hasAtmosphere = updateLighting = false;
             orbitRadius = 0f;
             //only the debris ring counts towards the star's size, see LoadPlanets
             totalRadius = 0.01f;
             clipRadius = outer + 1f;
-            rotateTime = spinTime;
             meshLoader = () -> {
-                Seq<GenericMesh> meshes = new Seq<>();
+                Seq<Seq<GenericMesh>> rings = new Seq<>();
+                for(int b = 0; b < bands; b++) rings.add(new Seq<GenericMesh>(GenericMesh.class));
                 Rand rand = new Rand(id + seed);
                 Color dark = Color.valueOf(darkHex), light = Color.valueOf(lightHex);
                 for(int i = 0; i < rocks; i++){
                     //denser towards the middle of the belt
-                    float ang = rand.random(360f), dst = Mathf.lerp(inner, outer, (rand.random(1f) + rand.random(1f)) / 2f);
-                    meshes.add(new MatMesh(
+                    float ang = rand.random(360f), f = (rand.random(1f) + rand.random(1f)) / 2f, dst = Mathf.lerp(inner, outer, f);
+                    rings.get(Math.min((int)(f * bands), bands - 1)).add(new MatMesh(
                         new NoiseMesh(this, seed * 1000 + i, 1, (0.01f + Mathf.pow(rand.random(1f), 3f) * 0.04f) * rockScale, 2, 0.6f, 0.38f, 8f, dark, light, 3, 0.6f, 0.38f, 0.5f),
                         new Mat3D().setToTranslation(Tmp.v31.set(Angles.trnsx(ang, dst), rand.range(thickness), Angles.trnsy(ang, dst)))
                     ));
                 }
-                return new MultiMesh(meshes.toArray(GenericMesh.class));
+                GenericMesh[] ringMeshes = new GenericMesh[bands];
+                for(int b = 0; b < bands; b++) ringMeshes[b] = new MultiMesh(rings.get(b).toArray(GenericMesh.class));
+
+                return new GenericMesh(){
+                    final Mat3D tmp = new Mat3D();
+
+                    @Override
+                    public void render(PlanetParams params, Mat3D projection, Mat3D transform){
+                        for(int b = 0; b < bands; b++){
+                            ringMeshes[b].render(params, projection, tmp.set(transform).rotate(Vec3.Y, spin(periodAt((b + 0.5f) / bands), b * 47f)));
+                        }
+                    }
+
+                    @Override
+                    public void dispose(){
+                        for(GenericMesh m : ringMeshes) m.dispose();
+                    }
+                };
             };
+        }
+
+        /** Orbit period in seconds at a fraction of the way out from the inner edge, roughly Kepler-like */
+        public float periodAt(float f){
+            return Mathf.lerp(innerPeriod, outerPeriod, f);
+        }
+
+        /** Same direction as the planets' orbits. Uses the app clock, the campaign clock (universe) is frozen outside of campaign games */
+        public static float spin(float period, float offset){
+            return -((offset + Time.globalTime / 60f / (period / 360f)) % 360f);
         }
 
         @Override
         public void drawClouds(PlanetParams params, Mat3D projection, Mat3D transform){
             super.drawClouds(params, projection, transform);
-            if(dust != null) dust.render(projection, transform);
+            if(dust != null) dust.render(projection, transform, this);
         }
 
         @Override
         public Mat3D getTransform(Mat3D mat){
-            //tilt first, then spin around the tilted axis so the belt orbits along itself instead of wobbling
-            return mat.setToTranslation(position).rotate(Vec3.X, tilt).rotate(Vec3.Y, getRotation());
+            //only tilt here, each ring of rocks and each dust layer spins around the tilted axis on its own
+            return mat.setToTranslation(position).rotate(Vec3.X, tilt);
         }
     }
 
@@ -374,6 +416,7 @@ public class NyfalisPlanets {
         static Shader shader;
         public float inner, outer, thickness, alpha;
         public int seed;
+        public static final int layers = 4;
         public Color color = Color.valueOf("aab3a2"), innerColor = Color.valueOf("b2ec8c");
         @Nullable Mesh mesh;
 
@@ -386,7 +429,8 @@ public class NyfalisPlanets {
         }
 
         void build(){
-            int segs = 220, rings = 28, layers = 4;
+            int segs = 220, rings = 28;
+            layerIndices = segs * rings * 6;
             int vertsPerLayer = segs * (rings + 1);
             float[] verts = new float[vertsPerLayer * layers * 4];
             short[] indices = new short[segs * rings * 6 * layers];
@@ -429,7 +473,10 @@ public class NyfalisPlanets {
             mesh.setIndices(indices);
         }
 
-        public void render(Mat3D projection, Mat3D transform){
+        final Mat3D tmp = new Mat3D();
+        int layerIndices;
+
+        public void render(Mat3D projection, Mat3D transform, BeltPlanet belt){
             if(Vars.headless) return;
             if(shader == null){
                 shader = new Shader(
@@ -445,8 +492,12 @@ public class NyfalisPlanets {
             Gl.depthMask(false);
             shader.bind();
             shader.setUniformMatrix4("u_proj", projection.val);
-            shader.setUniformMatrix4("u_trans", transform.val);
-            mesh.render(shader, Gl.triangles);
+            for(int l = 0; l < layers; l++){
+                //each layer drifts at its own speed so the haze slowly swirls past the rocks
+                float period = belt.periodAt(0.5f) * (0.8f + l * 0.13f);
+                shader.setUniformMatrix4("u_trans", tmp.set(transform).rotate(Vec3.Y, BeltPlanet.spin(period, l * 90f)).val);
+                mesh.render(shader, Gl.triangles, l * layerIndices, layerIndices);
+            }
             Gl.depthMask(true);
             Gl.enable(Gl.cullFace);
         }
