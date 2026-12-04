@@ -374,7 +374,7 @@ public class NyfalisPlanets {
         static Shader shader;
         public float inner, outer, thickness, alpha;
         public int seed;
-        public Color color = Color.valueOf("b4bfa6"), innerColor = Color.valueOf("e6ffd2");
+        public Color color = Color.valueOf("aab3a2"), innerColor = Color.valueOf("b2ec8c");
         @Nullable Mesh mesh;
 
         public DustDisc(float inner, float outer, float thickness, float alpha, int seed){
@@ -409,7 +409,10 @@ public class NyfalisPlanets {
                         verts[v++] = y + (n - 0.5f) * thickness * 0.6f;
                         verts[v++] = z;
                         //lit by the star: the inner edge is brighter and greener
-                        verts[v++] = Tmp.c1.set(innerColor).lerp(color, Mathf.clamp(f * 1.6f)).a(a2).toFloatBits();
+                        //green tint fades out with distance from the star, gone by ~16 units
+                        float green = 1f - Mathf.clamp((dst - 3f) / 13f);
+                        green = green * green * (3f - 2f * green);
+                        verts[v++] = Tmp.c1.set(color).lerp(innerColor, green).a(Mathf.clamp(a2 * (1f + green * 0.6f))).toFloatBits();
                     }
                 }
                 for(int r = 0; r < rings; r++){
