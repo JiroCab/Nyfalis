@@ -2926,6 +2926,7 @@ public class NyfalisBlocks {
         calyxHeart = new GrowingHeart("calyx-heart"){{
             drawTeamOverlay = false;
             size = 3;
+            hasShadow = false;
             alwaysUnlocked =true;
             requirements(Category.logic, BuildVisibility.sandboxOnly, with(silicon, 5));
         }};
@@ -2933,6 +2934,7 @@ public class NyfalisBlocks {
         calyxBrain = new GrowingCore("calyx-brain"){{
             drawTeamOverlay = false;
             size = 3;
+            hasShadow = false;
             alwaysUnlocked =true;
             requirements(Category.logic, BuildVisibility.sandboxOnly, with(silicon, 5));
             unitType = gnat;

@@ -53,6 +53,28 @@ public class GrowingCore extends PropellerCoreTurret{
         }
 
     public class GrowingCoreBuild extends PropellerCoreTurretBuild implements Calyxian{
+        /** Thin, light sprite-shaped shadow instead of the big default block shadow */
+        public void drawThinShadow(){
+            arc.graphics.g2d.Draw.z(mindustry.graphics.Layer.block - 0.01f);
+            //soft blurred shadow: many faint copies of the sprite in rings around a point slightly to the lower left
+            arc.graphics.g2d.Draw.color(0f, 0f, 0f, 0.016f);
+            float cx = x - 0.5f, cy = y - 0.5f;
+            for(int r = 1; r <= 5; r++){
+                for(int i = 0; i < 12; i++){
+                    float ang = i * 30f + r * 15f, len = r * 0.4f;
+                    arc.graphics.g2d.Draw.rect(block.region, cx + arc.math.Angles.trnsx(ang, len), cy + arc.math.Angles.trnsy(ang, len));
+                }
+            }
+            arc.graphics.g2d.Draw.reset();
+            arc.graphics.g2d.Draw.z(mindustry.graphics.Layer.block);
+        }
+
+        @Override
+        public void draw(){
+            drawThinShadow();
+            super.draw();
+        }
+
         @Nullable
         public CalyxModule calyxModule;
         public String calyxSpecies = "";

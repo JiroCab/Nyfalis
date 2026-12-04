@@ -72,8 +72,29 @@ public class CalyxAliveMap{
             out.put(range, bits);
         }
 
+        IntMap<Bits> old = maps;
+        boolean sameSize = cellsWide == cw;
         cellsWide = cw;
         maps = out;
+
+        //floors and overlays are baked into the floor cache, so redraw the cells whose alive state changed or they keep their old tint
+        if(headless || renderer == null || renderer.blocks == null) return;
+        Bits changed = new Bits(cw * ch);
+        for(IntMap.Entry<Bits> e : out){
+            Bits prev = sameSize ? old.get(e.key) : null;
+            for(int c = 0; c < cw * ch; c++){
+                if(e.value.get(c) != (prev != null && prev.get(c))) changed.set(c);
+            }
+        }
+        int size = 1 << cellShift;
+        for(int c = changed.nextSetBit(0); c != -1; c = changed.nextSetBit(c + 1)){
+            int tx = (c % cw) << cellShift, ty = (c / cw) << cellShift;
+            for(int y = ty; y < ty + size; y++){
+                for(int x = tx; x < tx + size; x++){
+                    if(world.tile(x, y) != null) renderer.blocks.floor.recacheTile(x, y);
+                }
+            }
+        }
     }
 
     public static void clear(){
