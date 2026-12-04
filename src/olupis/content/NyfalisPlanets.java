@@ -18,7 +18,7 @@ import olupis.world.planets.*;
 public class NyfalisPlanets {
     public static NyfPlanet nyfalis, seredris, vorgin, system;
     /** Nyfalis' own star, a pale green-white dwarf, plus the faint debris ring around it */
-    public static Planet viridis, viridisDebris, viridisBelt, viridisTiltedBelt;
+    public static Planet viridis, viridisDebris, viridisBelt, viridisTiltedBelt, dwarf;
     private static final Seq<Sector> systemSector = new Seq<>();
     public static final Seq<Planet> planetList = new Seq<>();
 
@@ -158,6 +158,25 @@ public class NyfalisPlanets {
             defaultEnv = Env.oxygen | NyfalisAttributeWeather.nyfalian;
             meshLoader = () -> new HexMesh(this, 5);
         }};
+
+        //There is no dwarf planet in the tilted belt. Don't look for it.
+        //Made after everything else so its orbit doesn't push Nyfalis outwards
+        dwarf = new Planet("dwarf", viridis, 0.32f){
+            {
+                accessible = drawOrbit = hasAtmosphere = updateLighting = false;
+                orbitRadius = 43.6f;
+                orbitTime = Mathf.pow(orbitRadius, 1.5f) * 1000;
+                rotateTime = 60f * 9f;
+                meshLoader = () -> new NoiseMesh(this, 1337, 3, radius, 3, 0.55f, 0.5f, 1.2f, Color.valueOf("6b6f73"), Color.valueOf("a9b4b8"), 3, 0.6f, 0.4f, 0.55f);
+            }
+
+            @Override
+            public Vec3 addParentOffset(Vec3 in){
+                //same 37 degree tilt as viridisTiltedBelt, so it stays inside the belt
+                float angle = getOrbitAngle();
+                return in.add(Tmp.v33.set(Angles.trnsx(angle, orbitRadius), 0f, Angles.trnsy(angle, orbitRadius)).rotate(Vec3.X, -37f));
+            }
+        };
 
         //TODO: rework the planets generators
         //TODO: LUMA THEMED ASTEROID
