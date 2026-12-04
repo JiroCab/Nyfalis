@@ -27,7 +27,15 @@ public class NyfalisPlanets {
 
     public  static void LoadPlanets(){
         /*Nyfalis gets its own star system, the planet screen only draws the selected planet's system so it never overlaps the vanilla sun*/
-        viridis = new Planet("viridis", null, 2.2f){{
+        viridis = new Planet("viridis", null, 2.2f){
+            final StarGlow glow = new StarGlow(Color.valueOf("d9f5c4"), 9.5f);
+
+            @Override
+            public void drawClouds(PlanetParams params, Mat3D projection, Mat3D transform){
+                super.drawClouds(params, projection, transform);
+                glow.render(params, projection, position);
+            }
+            {
             bloom = true;
             accessible = false;
             //white dwarfs are tiny, but this is a game :3
@@ -299,12 +307,74 @@ public class NyfalisPlanets {
         }
     }
 
+    /** Soft camera facing halo with faint slowly turning rays, drawn additively around a star */
+    public static class StarGlow{
+        static Shader shader;
+        static Mesh quad;
+        static final float[] verts = new float[4 * 5];
+        public Color color;
+        public float size;
+
+        public StarGlow(Color color, float size){
+            this.color = color;
+            this.size = size;
+        }
+
+        public void render(PlanetParams params, Mat3D projection, Vec3 center){
+            if(Vars.headless) return;
+            if(shader == null){
+                shader = new Shader(
+                "attribute vec4 a_position;\nattribute vec2 a_texCoord0;\nuniform mat4 u_proj;\nvarying vec2 v_uv;\n" +
+                "void main(){ v_uv = a_texCoord0; gl_Position = u_proj * a_position; }",
+                "varying vec2 v_uv;\nuniform vec4 u_color;\nuniform float u_time;\n" +
+                "void main(){\n" +
+                "  float d = length(v_uv);\n" +
+                "  if(d > 1.0) discard;\n" +
+                "  float fall = 1.0 - d;\n" +
+                "  float core = pow(fall, 3.2) * 0.85 + pow(fall, 9.0) * 0.6;\n" +
+                "  float ang = atan(v_uv.y, v_uv.x);\n" +
+                "  float rays = pow(abs(sin(ang * 5.0 + u_time * 0.05)), 18.0) + pow(abs(sin(ang * 3.0 - u_time * 0.03 + 1.3)), 24.0) * 0.8;\n" +
+                "  float a = core + rays * pow(fall, 2.2) * 0.35;\n" +
+                "  gl_FragColor = vec4(u_color.rgb, u_color.a * a);\n" +
+                "}");
+                quad = new Mesh(false, 4, 6, VertexAttribute.position3, VertexAttribute.texCoords);
+                quad.setIndices(new short[]{0, 1, 2, 2, 3, 0});
+            }
+
+            Vec3 right = Tmp.v31.set(params.camDir).crs(params.camUp).nor().scl(size);
+            Vec3 up = Tmp.v32.set(right).crs(params.camDir).nor().scl(-size);
+            int i = 0;
+            for(int c = 0; c < 4; c++){
+                float sx = (c == 0 || c == 3) ? -1f : 1f, sy = c < 2 ? -1f : 1f;
+                verts[i++] = center.x + right.x * sx + up.x * sy;
+                verts[i++] = center.y + right.y * sx + up.y * sy;
+                verts[i++] = center.z + right.z * sx + up.z * sy;
+                verts[i++] = sx;
+                verts[i++] = sy;
+            }
+            quad.setVertices(verts);
+
+            Gl.enable(Gl.blend);
+            Gl.blendFunc(Gl.srcAlpha, Gl.one);
+            Gl.disable(Gl.cullFace);
+            Gl.depthMask(false);
+            shader.bind();
+            shader.setUniformMatrix4("u_proj", projection.val);
+            shader.setUniformf("u_color", color.r, color.g, color.b, 0.55f);
+            shader.setUniformf("u_time", Time.globalTime);
+            quad.render(shader, Gl.triangles);
+            Gl.depthMask(true);
+            Gl.enable(Gl.cullFace);
+            Gl.blendFunc(Gl.srcAlpha, Gl.oneMinusSrcAlpha);
+        }
+    }
+
     /** Soft see-through dust band, a flat ring split into a few stacked layers with noisy alpha. Built lazily on the GL thread. */
     public static class DustDisc{
         static Shader shader;
         public float inner, outer, thickness, alpha;
         public int seed;
-        public Color color = Color.valueOf("c3cfb4");
+        public Color color = Color.valueOf("b4bfa6"), innerColor = Color.valueOf("e6ffd2");
         @Nullable Mesh mesh;
 
         public DustDisc(float inner, float outer, float thickness, float alpha, int seed){
@@ -338,7 +408,8 @@ public class NyfalisPlanets {
                         verts[v++] = x;
                         verts[v++] = y + (n - 0.5f) * thickness * 0.6f;
                         verts[v++] = z;
-                        verts[v++] = Tmp.c1.set(color).a(a2).toFloatBits();
+                        //lit by the star: the inner edge is brighter and greener
+                        verts[v++] = Tmp.c1.set(innerColor).lerp(color, Mathf.clamp(f * 1.6f)).a(a2).toFloatBits();
                     }
                 }
                 for(int r = 0; r < rings; r++){
