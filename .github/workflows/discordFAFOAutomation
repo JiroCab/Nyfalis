@@ -1,0 +1,38 @@
+name: Send Artifact To Discord (FAFO)
+
+on:
+  workflow_run:
+    workflows: [Build Mod]
+    types: [completed]
+    branches: [Experimental-FAFO]
+  workflow_call:
+
+jobs:
+  on-success:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+
+    steps:
+      - name: 'Download artifact'
+        id: download-artifact
+        uses: dawidd6/action-download-artifact@v27
+        with:
+          workflow: deploy.yml
+          branch: Experimental-FAFO
+
+      - name: send commit info
+        uses: tsickert/discord-webhook@v7.0.0
+        with:
+          webhook-url: ${{ secrets.DISCORD_BETA_CHANNEL_WH }}
+          embed-footer-text: FAFO - nightly expremental build
+          username: (FAFO) -  ${{github.actor}}
+          embed-description: ${{github.event.workflow_run.head_commit.message}}
+          embed-color: 4116634
+          filename: ${{ github.event.repository.name }}/${{ github.event.repository.name }}.jar
+
+
+  on-failure:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    steps:
+      - run: echo 'The triggering workflow failed sadge'
