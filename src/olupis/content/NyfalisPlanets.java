@@ -18,7 +18,7 @@ import olupis.world.planets.*;
 public class NyfalisPlanets {
     public static NyfPlanet nyfalis, seredris, vorgin, system;
     /** Nyfalis' own star, a pale green-white dwarf, plus the faint debris ring around it */
-    public static Planet viridis, viridisDebris;
+    public static Planet viridis, viridisDebris, viridisBelt, viridisTiltedBelt;
     private static final Seq<Sector> systemSector = new Seq<>();
     public static final Seq<Planet> planetList = new Seq<>();
 
@@ -41,28 +41,17 @@ public class NyfalisPlanets {
             );
         }};
 
-        //Not a real planet, just carries the debris ring's rocks, sits right on top of the star
-        viridisDebris = new Planet("viridis-debris", viridis, 0.01f){{
-            accessible = drawOrbit = hasAtmosphere = updateLighting = false;
-            orbitRadius = 0f;
-            totalRadius = 6.6f;
-            clipRadius = 7f;
-            rotateTime = 60f * 60f * 6f;
-            meshLoader = () -> {
-                Seq<GenericMesh> meshes = new Seq<>();
-                Rand rand = new Rand(id + 7);
-                Color dark = Color.valueOf("2f3a2c"), light = Color.valueOf("5f6e55");
-                for(int i = 0; i < 320; i++){
-                    float ang = rand.random(360f), dst = 4.4f + Mathf.pow(rand.random(1f), 1.6f) * 2f;
-                    meshes.add(new MatMesh(
-                        new NoiseMesh(this, i + 11, 1, 0.01f + Mathf.pow(rand.random(1f), 3f) * 0.04f, 2, 0.6f, 0.38f, 8f, dark, light, 3, 0.6f, 0.38f, 0.5f),
-                        new Mat3D().setToTranslation(Tmp.v31.set(Angles.trnsx(ang, dst), rand.range(0.12f), Angles.trnsy(ang, dst)))
-                    ));
-                }
-                return new MultiMesh(meshes.toArray(GenericMesh.class));
-            };
-        }};
+        //Not real planets, they just carry the rocks and sit right on top of the star
+        //Faint debris ring hugging the star
+        viridisDebris = new BeltPlanet("viridis-debris", 0f, 60f * 60f * 6f, 7, 320, 4.4f, 6.4f, 0.12f, 1f, "2f3a2c", "5f6e55");
+        //Main asteroid belt, same plane as the planets, between the debris ring and Nyfalis' moons
+        viridisBelt = new BeltPlanet("viridis-belt", 0f, 60f * 60f * 14f, 21, 520, 9f, 13.5f, 0.35f, 1.6f, "3a4234", "6f7a63");
+        //Outer belt, tilted 37 degrees, outside Nyfalis' orbit
+        viridisTiltedBelt = new BeltPlanet("viridis-tilted-belt", 37f, 60f * 60f * 24f, 37, 700, 41f, 46f, 0.6f, 4f, "434a3c", "87927c");
+        //belts shouldn't push Nyfalis outwards past the inner belt
+        viridisDebris.totalRadius = 14f;
         viridis.updateTotalRadius();
+
 
         /*I Exist so Tech Tree's Item pool is shared among the 3 planets
         * Would have made the diffculity picker here, but its ignored and respective planet is used*/
@@ -239,6 +228,42 @@ public class NyfalisPlanets {
             Log.info("Vorgin Check passed!");
             vorgin.quietUnlock();
             vorgin.alwaysUnlocked = vorgin.visible = true;
+        }
+    }
+
+    /** Holds a ring of rocks around its parent star, optionally tilted off the orbital plane */
+    public static class BeltPlanet extends Planet{
+        public float tilt;
+
+        public BeltPlanet(String name, float tilt, float spinTime, int seed, int rocks, float inner, float outer, float thickness, float rockScale, String darkHex, String lightHex){
+            super(name, viridis, 0.01f);
+            this.tilt = tilt;
+            accessible = drawOrbit = hasAtmosphere = updateLighting = false;
+            orbitRadius = 0f;
+            //only the debris ring counts towards the star's size, see LoadPlanets
+            totalRadius = 0.01f;
+            clipRadius = outer + 1f;
+            rotateTime = spinTime;
+            meshLoader = () -> {
+                Seq<GenericMesh> meshes = new Seq<>();
+                Rand rand = new Rand(id + seed);
+                Color dark = Color.valueOf(darkHex), light = Color.valueOf(lightHex);
+                for(int i = 0; i < rocks; i++){
+                    //denser towards the middle of the belt
+                    float ang = rand.random(360f), dst = Mathf.lerp(inner, outer, (rand.random(1f) + rand.random(1f)) / 2f);
+                    meshes.add(new MatMesh(
+                        new NoiseMesh(this, seed * 1000 + i, 1, (0.01f + Mathf.pow(rand.random(1f), 3f) * 0.04f) * rockScale, 2, 0.6f, 0.38f, 8f, dark, light, 3, 0.6f, 0.38f, 0.5f),
+                        new Mat3D().setToTranslation(Tmp.v31.set(Angles.trnsx(ang, dst), rand.range(thickness), Angles.trnsy(ang, dst)))
+                    ));
+                }
+                return new MultiMesh(meshes.toArray(GenericMesh.class));
+            };
+        }
+
+        @Override
+        public Mat3D getTransform(Mat3D mat){
+            //tilt first, then spin around the tilted axis so the belt orbits along itself instead of wobbling
+            return mat.setToTranslation(position).rotate(Vec3.X, tilt).rotate(Vec3.Y, getRotation());
         }
     }
 
