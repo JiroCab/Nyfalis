@@ -74,6 +74,7 @@ public class NyfalisMain extends Mod{
         loadModSupport();
         EnvUpdater.load();
         CalyxSectors.load();
+        olupis.world.blocks.calyx.ineternal.CalyxSeams.load();
 
         //Load sounds once they're added to the file tree
         Events.on(FileTreeInitEvent.class, e -> Core.app.post(NyfalisSounds::LoadSounds));

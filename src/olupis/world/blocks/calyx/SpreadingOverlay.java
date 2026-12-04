@@ -206,16 +206,24 @@ public class SpreadingOverlay extends OverlayFloor implements UpdatingEnvironmen
         matRegions = new TextureRegion[2][47];
         for(int v = 0; v < 2; v++){
             TextureRegion[][] split = mats[v].split(32, 32);
-            for(int i = 0; i < 47; i++) matRegions[v][i] = split[i % 8][i / 8];
+            for(int i = 0; i < 47; i++) matRegions[v][i] = inset(split[i % 8][i / 8]);
         }
         //roots sheet: one row per thickness tier, 3 arm variants then the knot
         TextureRegion[][] split = roots.split(32, 32);
         armRegions = new TextureRegion[3][3];
         knotRegions = new TextureRegion[3];
         for(int t = 0; t < 3; t++){
-            for(int v = 0; v < 3; v++) armRegions[t][v] = split[v][t];
-            knotRegions[t] = split[3][t];
+            for(int v = 0; v < 3; v++) armRegions[t][v] = inset(split[v][t]);
+            knotRegions[t] = inset(split[3][t]);
         }
+    }
+
+    /** Pulls a sheet cell in by half a texel so linear filtering can't sample its neighbours (those showed up as thin grid lines) */
+    static TextureRegion inset(TextureRegion r){
+        float hu = 0.5f / r.texture.width, hv = 0.5f / r.texture.height;
+        TextureRegion out = new TextureRegion(r);
+        out.set(r.u + hu, r.v + hv, r.u2 - hu, r.v2 - hv);
+        return out;
     }
 
     @Override
@@ -242,7 +250,7 @@ public class SpreadingOverlay extends OverlayFloor implements UpdatingEnvironmen
             Tile other = world.tile(tile.x + maskX[i], tile.y + maskY[i]);
             if(other != null && calyxStage(other) > 0) mat |= 1 << i;
         }
-        Draw.rect(matRegions[Mathf.randomSeed(tile.pos(), 0, 1)][blobIndex[mat]], tile.worldx(), tile.worldy());
+        Draw.rect(matRegions[Mathf.randomSeed(tile.pos(), 0, 1)][blobIndex[mat]], tile.worldx(), tile.worldy(), tilesize, tilesize);
 
         int tier = rootTier(tile);
         for(int i = 0; i < 4; i++){
@@ -253,9 +261,9 @@ public class SpreadingOverlay extends OverlayFloor implements UpdatingEnvironmen
             if(stage <= 0 || stage > 3 || !rootLinked(tile, other, Math.min(calyxStage, stage))) continue;
             //both halves of a root use the thinner tile's thickness, so they meet cleanly at the edge
             int t = Math.min(tier, rootTier(other));
-            Draw.rect(armRegions[t - 1][Mathf.randomSeed(tile.pos() * 4L + i, 0, 2)], tile.worldx(), tile.worldy(), -90f * i);
+            Draw.rect(armRegions[t - 1][Mathf.randomSeed(tile.pos() * 4L + i, 0, 2)], tile.worldx(), tile.worldy(), tilesize, tilesize, -90f * i);
         }
-        Draw.rect(knotRegions[tier - 1], tile.worldx(), tile.worldy());
+        Draw.rect(knotRegions[tier - 1], tile.worldx(), tile.worldy(), tilesize, tilesize);
     }
 
     /** Root thickness 1..3: grows with the stage, +1 when the tile is (nearly) surrounded by calyx */

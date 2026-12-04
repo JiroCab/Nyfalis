@@ -2907,12 +2907,14 @@ public class NyfalisBlocks {
         NyfalisTurrets.LoadSpecialTurrets();
 
         calyxHeart = new GrowingHeart("calyx-heart"){{
+            drawTeamOverlay = false;
             size = 3;
             alwaysUnlocked =true;
             requirements(Category.logic, BuildVisibility.sandboxOnly, with(silicon, 5));
         }};
 
         calyxBrain = new GrowingCore("calyx-brain"){{
+            drawTeamOverlay = false;
             size = 3;
             alwaysUnlocked =true;
             requirements(Category.logic, BuildVisibility.sandboxOnly, with(silicon, 5));

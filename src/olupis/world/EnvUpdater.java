@@ -207,6 +207,8 @@ public class EnvUpdater implements AsyncProcess{
             for(int iy = -spearSpread; iy < spearSpread; iy++){
                 for(int ix = -spearSpread; ix < spearSpread; ix++){
                     tRNG = world.tiles.get(tile.x + ix, tile.y + iy);
+                    //off the map edge
+                    if(tRNG == null) continue;
 
                     //try to break up straight lines
                     rng = Mathf.random( 0, 5);
