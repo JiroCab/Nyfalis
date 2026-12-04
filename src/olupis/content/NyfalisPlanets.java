@@ -2,10 +2,13 @@ package olupis.content;
 
 import arc.*;
 import arc.graphics.*;
+import arc.graphics.gl.*;
 import arc.math.*;
 import arc.math.geom.*;
 import arc.struct.*;
 import arc.util.*;
+import arc.util.noise.*;
+import mindustry.*;
 import mindustry.content.*;
 import mindustry.game.*;
 import mindustry.graphics.*;
@@ -49,6 +52,9 @@ public class NyfalisPlanets {
         //Outer belt, tilted 37 degrees, outside Nyfalis' orbit
         viridisTiltedBelt = new BeltPlanet("viridis-tilted-belt", 37f, 60f * 60f * 24f, 37, 700, 41f, 46f, 0.6f, 4f, "434a3c", "87927c");
         //belts shouldn't push Nyfalis outwards past the inner belt
+        //Hazy dust disc in the planets' plane, thickest around the star, and a thinner haze along the tilted belt
+        ((BeltPlanet)viridisDebris).dust = new DustDisc(3.2f, 16f, 0.5f, 0.34f, 61);
+        ((BeltPlanet)viridisTiltedBelt).dust = new DustDisc(39.5f, 47.5f, 0.8f, 0.16f, 67);
         viridisDebris.totalRadius = 14f;
         viridis.updateTotalRadius();
 
@@ -253,6 +259,7 @@ public class NyfalisPlanets {
     /** Holds a ring of rocks around its parent star, optionally tilted off the orbital plane */
     public static class BeltPlanet extends Planet{
         public float tilt;
+        public @Nullable DustDisc dust;
 
         public BeltPlanet(String name, float tilt, float spinTime, int seed, int rocks, float inner, float outer, float thickness, float rockScale, String darkHex, String lightHex){
             super(name, viridis, 0.01f);
@@ -280,9 +287,94 @@ public class NyfalisPlanets {
         }
 
         @Override
+        public void drawClouds(PlanetParams params, Mat3D projection, Mat3D transform){
+            super.drawClouds(params, projection, transform);
+            if(dust != null) dust.render(projection, transform);
+        }
+
+        @Override
         public Mat3D getTransform(Mat3D mat){
             //tilt first, then spin around the tilted axis so the belt orbits along itself instead of wobbling
             return mat.setToTranslation(position).rotate(Vec3.X, tilt).rotate(Vec3.Y, getRotation());
+        }
+    }
+
+    /** Soft see-through dust band, a flat ring split into a few stacked layers with noisy alpha. Built lazily on the GL thread. */
+    public static class DustDisc{
+        static Shader shader;
+        public float inner, outer, thickness, alpha;
+        public int seed;
+        public Color color = Color.valueOf("c3cfb4");
+        @Nullable Mesh mesh;
+
+        public DustDisc(float inner, float outer, float thickness, float alpha, int seed){
+            this.inner = inner;
+            this.outer = outer;
+            this.thickness = thickness;
+            this.alpha = alpha;
+            this.seed = seed;
+        }
+
+        void build(){
+            int segs = 220, rings = 28, layers = 4;
+            int vertsPerLayer = segs * (rings + 1);
+            float[] verts = new float[vertsPerLayer * layers * 4];
+            short[] indices = new short[segs * rings * 6 * layers];
+            int v = 0, idx = 0;
+            for(int l = 0; l < layers; l++){
+                float y = Mathf.lerp(-thickness, thickness, l / (layers - 1f));
+                //outer layers are fainter so the band looks puffy from the side
+                float layerAlpha = 1f - Math.abs(l / (layers - 1f) - 0.5f) * 1.1f;
+                int base = l * vertsPerLayer;
+                for(int r = 0; r <= rings; r++){
+                    float f = r / (float)rings, dst = Mathf.lerp(inner, outer, f);
+                    //fades in and out at the edges, densest a bit inside the middle
+                    float radial = Mathf.slope(Mathf.pow(f, 0.8f));
+                    for(int a = 0; a < segs; a++){
+                        float ang = a / (float)segs * 360f, x = Angles.trnsx(ang, dst), z = Angles.trnsy(ang, dst);
+                        float n = Simplex.noise2d(seed + l, 3, 0.55, 0.12 / Math.max(outer / 16f, 1f), x, z);
+                        float streak = 0.75f + 0.25f * Mathf.sin(dst * 2.3f + n * 4f);
+                        float a2 = Mathf.clamp(alpha * layerAlpha * radial * streak * Mathf.clamp((n - 0.25f) * 2.2f));
+                        verts[v++] = x;
+                        verts[v++] = y + (n - 0.5f) * thickness * 0.6f;
+                        verts[v++] = z;
+                        verts[v++] = Tmp.c1.set(color).a(a2).toFloatBits();
+                    }
+                }
+                for(int r = 0; r < rings; r++){
+                    for(int a = 0; a < segs; a++){
+                        int a1 = (a + 1) % segs;
+                        int i0 = base + r * segs + a, i1 = base + r * segs + a1, i2 = base + (r + 1) * segs + a, i3 = base + (r + 1) * segs + a1;
+                        indices[idx++] = (short)i0; indices[idx++] = (short)i2; indices[idx++] = (short)i1;
+                        indices[idx++] = (short)i1; indices[idx++] = (short)i2; indices[idx++] = (short)i3;
+                    }
+                }
+            }
+            mesh = new Mesh(true, verts.length / 4, indices.length, VertexAttribute.position3, VertexAttribute.color);
+            mesh.setVertices(verts);
+            mesh.setIndices(indices);
+        }
+
+        public void render(Mat3D projection, Mat3D transform){
+            if(Vars.headless) return;
+            if(shader == null){
+                shader = new Shader(
+                "attribute vec4 a_position;\nattribute vec4 a_color;\nuniform mat4 u_proj;\nuniform mat4 u_trans;\nvarying vec4 v_col;\n" +
+                "void main(){ v_col = a_color; gl_Position = u_proj * u_trans * a_position; }",
+                "varying vec4 v_col;\nvoid main(){ gl_FragColor = v_col; }");
+            }
+            if(mesh == null) build();
+
+            Gl.enable(Gl.blend);
+            Gl.blendFunc(Gl.srcAlpha, Gl.oneMinusSrcAlpha);
+            Gl.disable(Gl.cullFace);
+            Gl.depthMask(false);
+            shader.bind();
+            shader.setUniformMatrix4("u_proj", projection.val);
+            shader.setUniformMatrix4("u_trans", transform.val);
+            mesh.render(shader, Gl.triangles);
+            Gl.depthMask(true);
+            Gl.enable(Gl.cullFace);
         }
     }
 
