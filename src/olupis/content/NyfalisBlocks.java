@@ -135,6 +135,8 @@ public class NyfalisBlocks {
         scarabRadar, floodDisruptor
     ; //endregion
     public static UnstablePowerTurret cascade;
+    public static ShapedPart shapedPart;
+    public static ShapedBlock testLBlock;
     public static Replicator unitReplicator, unitReplicatorSmall;
     public static NyfLegacyBlock  hydrochloricGraphitePress, siliconArcSmelter, mushBlender;
     public static FactoryPlan
@@ -2896,6 +2898,21 @@ public class NyfalisBlocks {
             outlineColor = NyfalisColors.contentOutline;
             requirements(Category.effect, BuildVisibility.sandboxOnly, ItemStack.with(new Object[]{Items.silicon, 1}));
             fogRadius = 20;
+        }};
+
+        //Shaped blocks: any footprint, not just squares. Parts are the invisible filler tiles.
+        shapedPart = new ShapedPart("shaped-part");
+        ShapedBlock.partBlock = shapedPart;
+
+        //TODO test block for shaped blocks, remove or replace once real ones exist
+        testLBlock = new ShapedBlock("test-l-block"){{
+            //tiles from the main tile at rotation 0: a 3 tall bar with a foot to the right
+            shape(0,-1, 0,0, 0,1, 1,-1);
+            requirements(Category.effect, new BuildVisibility(() -> state == null || !state.isCampaign()), with(rustyIron, 60, lead, 30));
+            alwaysUnlocked = true;
+            health = 600;
+            hasItems = true;
+            itemCapacity = 40;
         }};
 
         calyxVein = new GrowingVein("calyx-vein"){{
