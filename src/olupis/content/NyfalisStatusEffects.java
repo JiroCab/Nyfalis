@@ -18,7 +18,7 @@ import java.util.*;
 
 public class NyfalisStatusEffects {
     public static StatusEffect
-        lubed, mossed, deployed, corupt, malfuct, glitch, sloppy, unloaded, drained, marked, concentrated, alternate, comradery, overTuned, magnetized, retreating;
+        lubed, mossed, deployed, corupt, malfuct, glitch, sloppy, unloaded, drained, marked, concentrated, alternate, comradery, overTuned, magnetized, retreating, buffeted;
 
     public static void loadStatusEffects(){
         //lube buff
@@ -276,6 +276,14 @@ public class NyfalisStatusEffects {
         retreating = new StatusEffect("retreating"){{
             color = Pal.boostTo;
             speedMultiplier = 1.25f;
+        }};
+
+        //Dragonfly (aero) line: knocked around by wind and razor wings
+        buffeted = new StatusEffect("buffeted"){{
+            color = Color.valueOf("d8f0d0");
+            speedMultiplier = 0.8f;
+            reloadMultiplier = 0.9f;
+            effectChance = 0.1f;
         }};
     }
 }

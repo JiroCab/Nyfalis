@@ -105,13 +105,13 @@ public class NyfalisUnits {
     public static void LoadUnits() {
 
         //region Air - Aero
-        //Aero -> decently quick and shoot a tiny constant beam, make it fixed and do 10dps
+        //Aero (shown as Flit) -> dragonfly line T1: fast damselfly, circles the target and slashes with razor wings
+        //Wings are not drawn yet; Remington will add buzzing wing parts later
         aero = new NyfalisUnitType("aero"){{
             hitSize = 9f;
             speed = 3.6f;
             health = 180f;
-            engineSize = 3f;
-            engineOffset = 7f;
+            engineSize = 0f; //organic, no engine glow
             rotateSpeed = 30f;
             itemCapacity = 15;
             drag = accel = 0.08f;
@@ -122,49 +122,32 @@ public class NyfalisUnits {
 
             aiController = WaveAiHandler::new;
             defaultCommand = NyfalisUnitCommands.circleCommand;
+            //Razor wing flurry: alternating slashes from each side, ~40 dps to air, ~20 to ground (same as the old cutter)
             weapons.add(new NyfalisWeapon(""){{
-                weaponIconString = "olupis-aero-ui-wep";
-                top = mirror = false;
-                continuous = alwaysContinuous = parentizeEffects  = true;
-                shake = 0f;
-                range = 30f;
-                shootY = 9.1f;
-                y = x = recoil = 0f;
-                reload = shootCone = 30f;
+                top = rotate = false;
+                mirror = alternate = true;
+                x = 2.5f;
+                y = 2f;
+                shootY = 3f;
+                reload = 10f;
+                shootCone = 35f;
+                recoil = shake = 0f;
+                inaccuracy = 12f;
                 ejectEffect = Fx.none;
-                outlineRegion = null;
-                layerOffset = Layer.flyingUnit -1;
-                shootSound = Sounds.loopElectricHum;
+                shootSound = Sounds.none;
 
-                bullet = new ContinuousShrapnelBulletType(){{
-                    serrations = 1;
-                    serrationAngle = 52f;
-                    serrationFirstOffset = -1f;
-                    serrationWidth = 4f;
-                    serrationAlphaMul = 1f;
-                    serrationLengthMul = 0.2f;
-                    serrationLenScl = 5f;
-
-                    shake = 0f;
-                    width = 4f;
-                    length = 20f;
-                    lifetime = 32f;
+                bullet = new SlashBulletType(4f, 40f / 12f){{
+                    lifetime = 8f;
+                    pierce = true;
                     pierceCap = 2;
-                    lightStroke = 10;
-                    frontLength = 10f;
-                    damage = (40 / 12f);
-                    homingPower = 0.06f;
-                    buildingDamageMultiplier = 1.1f;
-                    groundDamageMultiplier = (20 / 12f);
-                    incendAmount = -1;
-                    incendChance = incendSpread = 0f;
-                    pierce = flatDamage = true;
-                    statusDuration = 60 * 8f;
-                    removeAfterPierce = false;
-                    airStatus = StatusEffects.shocked;
-                    smokeEffect = shootEffect = Fx.none;
-                    chargeEffect = hitEffect = Fx.hitLancer;
-                    colors = aeroLaserColours;
+                    hittable = reflectable = false;
+                    collidesTiles = true;
+                    groundDamageMultiplier = 0.5f;
+                    buildingDamageMultiplier = 0.55f;
+                    status = NyfalisStatusEffects.buffeted;
+                    statusDuration = 60f * 2f;
+                    shootEffect = smokeEffect = Fx.none;
+                    trailLength = 0;
                 }};
             }});
         }};
