@@ -9,12 +9,13 @@ import mindustry.graphics.*;
 import mindustry.world.*;
 import mindustry.world.blocks.environment.*;
 import olupis.world.EnvUpdater.*;
+import olupis.world.blocks.environment.*;
 
 import static mindustry.Vars.*;
 import static olupis.NyfalisVars.*;
 import static olupis.world.EnvUpdater.*;
 
-public class GrownFloor extends Floor implements UpdatingEnvironment{
+public class GrownFloor extends NyfalisFloor implements UpdatingEnvironment{
     public int connectionRange = tilesize * 10;
     public Color noHeartColour = Pal.accentBack;
 

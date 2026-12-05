@@ -9,7 +9,7 @@ import olupis.input.*;
 
 import static olupis.content.NyfalisAttributeWeather.*;
 
-public class FloodPlaneFloor extends Floor{
+public class FloodPlaneFloor extends NyfalisFloor{
 
     public FloodPlaneFloor(String name){
         super(name);

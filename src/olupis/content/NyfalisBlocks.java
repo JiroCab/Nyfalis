@@ -174,7 +174,7 @@ public class NyfalisBlocks {
             variants = 2;
         }};
 
-        glowSprouts = new OverlayFloor("glow-sprout") {{
+        glowSprouts = new NyfalisOverlayFloor("glow-sprout") {{
             emitLight = true;
             needsSurface = false;
             variants = 1;
@@ -183,27 +183,27 @@ public class NyfalisBlocks {
             //is sad that BlockRenderer.java does not render light from overlays, but ill keep it incase TnT
         }};
 
-        lumaSprouts = new OverlayFloor("luma-sprout") {{
+        lumaSprouts = new NyfalisOverlayFloor("luma-sprout") {{
             variants = 1;
             needsSurface = false;
         }};
 
-        redCorals = new OverlayFloor("red-corals") {{
+        redCorals = new NyfalisOverlayFloor("red-corals") {{
             variants = 1;
             needsSurface = false;
         }};
 
-        blueCorals = new OverlayFloor("blue-corals") {{
+        blueCorals = new NyfalisOverlayFloor("blue-corals") {{
             variants = 1;
             needsSurface = false;
         }};
 
-        greenCorals = new OverlayFloor("green-corals") {{
+        greenCorals = new NyfalisOverlayFloor("green-corals") {{
             variants = 1;
             needsSurface = false;
         }};
 
-        kelp = new OverlayFloor("kelp") {{
+        kelp = new NyfalisOverlayFloor("kelp") {{
             variants = 1;
             needsSurface = false;
         }};
@@ -214,19 +214,19 @@ public class NyfalisBlocks {
         * Liquid/wet > normal > vent  || sub-grouped tiles with ther variants */
 
         // region > watered sands
-        snowySand = new Floor("snowy-sand") {{
+        snowySand = new NyfalisFloor("snowy-sand") {{
             attributes.set(Attribute.water, 0.1f);
             variants = 3;
         }};
 
-        beachSandFloor = new Floor("beach-sand-floor") {{
+        beachSandFloor = new NyfalisFloor("beach-sand-floor") {{
             itemDrop = Items.sand;
             playerUnmineable = true;
             variants = 4;
             attributes.set(Attribute.oil, 0.75f);
         }};
 
-        riverSand = new Floor("river-sand") {{
+        riverSand = new NyfalisFloor("river-sand") {{
             itemDrop = Items.sand;
             attributes.set(Attribute.oil, 1.2f);
         }};
@@ -239,7 +239,7 @@ public class NyfalisBlocks {
         }};
         // endregion
         // region > red sand
-        redSandWater = new Floor("red-sand-water") {{
+        redSandWater = new NyfalisFloor("red-sand-water") {{
             isLiquid = supportsOverlay = true;
 
             variants = 0;
@@ -251,48 +251,48 @@ public class NyfalisBlocks {
             cacheLayer = CacheLayer.water;
         }};
 
-        redSand = new Floor("red-sand-floor") {{
+        redSand = new NyfalisFloor("red-sand-floor") {{
             itemDrop = Items.sand;
             playerUnmineable = true;
             attributes.set(Attribute.oil, 1.5f);
         }};
 
-        redSandSnow = new Floor("red-sand-snow") {{
+        redSandSnow = new NyfalisFloor("red-sand-snow") {{
             itemDrop = Items.sand;
             playerUnmineable = true;
             attributes.set(Attribute.oil, 1.5f);
         }};
 
-        redSandVent = new SteamVent("red-sand-vent") {{
+        redSandVent = new NyfalisSteamVent("red-sand-vent") {{
             effectColor = Color.white;
             parent = blendGroup = redSand;
             attributes.set(Attribute.steam, 1f);
         }};
         //endregion
         //region > ore stones
-        gypsumFloor = new Floor("gypsum-floor") {{
+        gypsumFloor = new NyfalisFloor("gypsum-floor") {{
             variants = 4;
         }};
 
-        galenaFloor = new Floor("galena-floor") {{
+        galenaFloor = new NyfalisFloor("galena-floor") {{
             variants = 4;
         }};
 
-        pumiceFloor = new Floor("pumice-floor") {{
+        pumiceFloor = new NyfalisFloor("pumice-floor") {{
             variants = 4;
         }};
         //endregion
         // region > metal & rusts
-        rustyFloor = new Floor("rusty-floor") {{
+        rustyFloor = new NyfalisFloor("rusty-floor") {{
             variants = 4;
         }};
 
-        rustFloor = new Floor("rust-floor") {{
+        rustFloor = new NyfalisFloor("rust-floor") {{
             variants = 4;
         }};
         //endregion
         //region > grasses
-        grassyVent = new SteamVent("grassy-vent") {{
+        grassyVent = new NyfalisSteamVent("grassy-vent") {{
             effectColor = Color.white;
             parent = blendGroup = grass;
             attributes.set(Attribute.steam, 1f);
@@ -304,7 +304,7 @@ public class NyfalisBlocks {
             rotateDraw =false;
         }};
 
-        lumaGrassWater = new Floor("luma-grass-water") {{
+        lumaGrassWater = new NyfalisFloor("luma-grass-water") {{
             isLiquid = supportsOverlay = true;
             liquidDrop = Liquids.water;
             status = StatusEffects.wet;
@@ -315,13 +315,13 @@ public class NyfalisBlocks {
             albedo = 0.9f;
         }};
 
-        lumaGrass = new Floor("luma-grass") {{
+        lumaGrass = new NyfalisFloor("luma-grass") {{
             variants = 3;
             attributes.set(bio, 0.08f);
             attributes.set(Attribute.water, 0.15f);
         }};
 
-        yellowMossyWater = new Floor("yellow-mossy-water") {{
+        yellowMossyWater = new NyfalisFloor("yellow-mossy-water") {{
             isLiquid = supportsOverlay = true;
 
             variants = 0;
@@ -333,13 +333,13 @@ public class NyfalisBlocks {
             cacheLayer = CacheLayer.water;
         }};
 
-        yellowGrass = new Floor("yellow-grass") {{
+        yellowGrass = new NyfalisFloor("yellow-grass") {{
             variants = 4;
             attributes.set(bio, 0.08f);
             attributes.set(Attribute.water, 0.15f);
         }};
 
-        pinkGrassWater = new Floor("pink-grass-water") {{
+        pinkGrassWater = new NyfalisFloor("pink-grass-water") {{
             isLiquid = supportsOverlay = true;
 
             statusDuration = 50f;
@@ -351,44 +351,44 @@ public class NyfalisBlocks {
             cacheLayer = CacheLayer.water;
         }};
 
-        pinkGrass = new Floor("pink-grass") {{
+        pinkGrass = new NyfalisFloor("pink-grass") {{
             variants = 4;
             attributes.set(bio, 0.08f);
             attributes.set(Attribute.water, 0.15f);
         }};
 
-        frozenGrass = new Floor("frozen-grass") {{
+        frozenGrass = new NyfalisFloor("frozen-grass") {{
             attributes.set(Attribute.water, 0.15f);
             attributes.set(bio, 0.08f);
             wall = shrubs;
         }};
         //endregion
         //region > cinder bloom
-        cinderBloomy = new Floor("cinder-bloomy") {{
+        cinderBloomy = new NyfalisFloor("cinder-bloomy") {{
             variants = 3;
             attributes.set(bio, 0.03f);
             attributes.set(Attribute.water, -0.15f);
         }};
 
-        cinderBloomier = new Floor("cinder-bloomier") {{
+        cinderBloomier = new NyfalisFloor("cinder-bloomier") {{
             variants = 3;
             attributes.set(bio, 0.02f);
             attributes.set(Attribute.water, -0.05f);
         }};
 
-        cinderBloomiest = new Floor("cinder-bloomiest") {{
+        cinderBloomiest = new NyfalisFloor("cinder-bloomiest") {{
             variants = 3;
             attributes.set(bio, 0.01f);
         }};
 
-        cinderBloomGrass = new Floor("cinder-bloom") {{
+        cinderBloomGrass = new NyfalisFloor("cinder-bloom") {{
             variants = 3;
             attributes.set(bio, 0.06f);
             attributes.set(Attribute.water, 0.25f);
         }};
         //endregion
         //region > moss Stone
-        algaeWater = new Floor("mossy-water") {{
+        algaeWater = new NyfalisFloor("mossy-water") {{
             isLiquid = supportsOverlay = true;
 
             variants = 3;
@@ -400,7 +400,7 @@ public class NyfalisBlocks {
             cacheLayer = CacheLayer.water; //cacheLayer = NyfalisShaders.algaeC;
         }};
 
-        algaeWaterDeep = new Floor("mossy-water-deep") {{ //Remind rushie to update the bundles thx -past rushie
+        algaeWaterDeep = new NyfalisFloor("mossy-water-deep") {{ //Remind rushie to update the bundles thx -past rushie
             variants = 3;
             albedo = 0.9f;
             drownTime = 200f;
@@ -428,7 +428,7 @@ public class NyfalisBlocks {
             attributes.set(Attribute.water, 0.1f);
         }};
 
-        mossStone = new Floor("moss-stone") {{
+        mossStone = new NyfalisFloor("moss-stone") {{
             attributes.set(bio, 0.1f);
             attributes.set(Attribute.water, 0.1f);
         }};
@@ -452,7 +452,7 @@ public class NyfalisBlocks {
             attributes.set(Attribute.water, 0.1f);
         }};
 
-        mossyVent = new SteamVent("mossy-vent") {{
+        mossyVent = new NyfalisSteamVent("mossy-vent") {{
             variants = 3;
             effectColor = Color.white;
             parent = blendGroup = mossStone;
@@ -461,12 +461,12 @@ public class NyfalisBlocks {
 
         //endregion
         //region > dirt
-        frozenDirt = new Floor("frozen-dirt") {{
+        frozenDirt = new NyfalisFloor("frozen-dirt") {{
             attributes.set(bio, 0.1f);
             attributes.set(Attribute.water, 0.3f);
         }};
 
-        dirtVent = new SteamVent("dirt-vent") {{
+        dirtVent = new NyfalisSteamVent("dirt-vent") {{
             variants = 3;
             effectColor = Color.white;
             parent = blendGroup = dirt;
@@ -474,7 +474,7 @@ public class NyfalisBlocks {
         }};
         //endregion
         //region > muds
-        frozenMud = new Floor("frozen-mud") {{
+        frozenMud = new NyfalisFloor("frozen-mud") {{
             attributes.set(bio, 0.1f);
             attributes.set(Attribute.water, 0.3f);
         }};
@@ -483,12 +483,12 @@ public class NyfalisBlocks {
             variants = 3;
         }};
 
-        hardenMud = new Floor("harden-mud") {{
+        hardenMud = new NyfalisFloor("harden-mud") {{
             attributes.set(Attribute.water, 0.1f);
             variants = 3;
         }};
 
-        hardenMuddyVent = new SteamVent("harden-muddy-vent") {{
+        hardenMuddyVent = new NyfalisSteamVent("harden-muddy-vent") {{
             effectColor = Color.white;
             parent = blendGroup = hardenMud;
             attributes.set(Attribute.steam, 1f);
@@ -499,44 +499,44 @@ public class NyfalisBlocks {
             variants = 3;
         }};
 
-        stoneVent = new SteamVent("stone-vent") {{
+        stoneVent = new NyfalisSteamVent("stone-vent") {{
             effectColor = Color.white;
             parent = blendGroup = stone;
             attributes.set(Attribute.steam, 1f);
         }};
 
-        basaltVent = new SteamVent("basalt-vent") {{
+        basaltVent = new NyfalisSteamVent("basalt-vent") {{
             effectColor = Color.white;
             parent = blendGroup = basalt;
             attributes.set(Attribute.steam, 1f);
         }};
         //endregion
         //region > frozen
-        crackedIce = new Floor("cracked-ice") {{
+        crackedIce = new NyfalisFloor("cracked-ice") {{
             attributes.set(Attribute.water, 0.3f);
             variants = 3;
         }};
 
-        snowVent = new SteamVent("snow-vent") {{
+        snowVent = new NyfalisSteamVent("snow-vent") {{
             effectColor = Color.white;
             parent = blendGroup = snow;
             attributes.set(Attribute.steam, 1f);
         }};
 
-        frozenTar = new Floor("frozen-tar") {{
+        frozenTar = new NyfalisFloor("frozen-tar") {{
             attributes.set(Attribute.water, 0.3f);
             attributes.set(Attribute.oil, 1.2f);
             variants = 3;
         }};
 
-        frozenSlop = new Floor("frozen-slop") {{
+        frozenSlop = new NyfalisFloor("frozen-slop") {{
             attributes.set(Attribute.water, 0.6f);
             attributes.set(Attribute.oil, 0.6f);
             variants = 3;
         }};
         // endregion
         //region > special liquid floors
-        slop = new Floor("slop") {{
+        slop = new NyfalisFloor("slop") {{
             isLiquid = supportsOverlay = true;
 
             variants = 0;
@@ -549,7 +549,7 @@ public class NyfalisBlocks {
             walkEffect = NyfalisFxs.envBubbleSlow;
         }};
 
-        slopDeep = new Floor("slop-deep") {{
+        slopDeep = new NyfalisFloor("slop-deep") {{
             isLiquid = supportsOverlay = true;
 
             variants = 0;
@@ -563,7 +563,7 @@ public class NyfalisBlocks {
             walkEffect = NyfalisFxs.envBubbleSlow;
         }};
 
-        coralReef = new Floor("coral-reef") {{
+        coralReef = new NyfalisFloor("coral-reef") {{
             variants = 0;
             albedo = 0.9f;
             drownTime = 200f;
@@ -576,7 +576,7 @@ public class NyfalisBlocks {
             cacheLayer = CacheLayer.water;
         }};
 
-        brimstoneSlag = new Floor("brimstone-slag") {{
+        brimstoneSlag = new NyfalisFloor("brimstone-slag") {{
             isLiquid = emitLight = true;
 
             variants = 0;
@@ -592,7 +592,7 @@ public class NyfalisBlocks {
             lightColor = Color.valueOf("D54B3B").a(0.38f);
         }};
 
-        lubricantPool = new Floor("lubricant-pool") {{
+        lubricantPool = new NyfalisFloor("lubricant-pool") {{
             drownTime = 180f;
             status = NyfalisStatusEffects.lubed;
             statusDuration = 120f;
@@ -633,7 +633,7 @@ public class NyfalisBlocks {
             cacheLayer = CacheLayer.water;
         }};
 
-        waterFloodPlane = new Floor("water-flood-plane") {{
+        waterFloodPlane = new NyfalisFloor("water-flood-plane") {{
             speedMultiplier = 0.7f;
             variants = 3;
             statusDuration = 15f;
