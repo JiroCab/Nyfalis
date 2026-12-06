@@ -76,6 +76,7 @@ public class NyfalisBlocks {
         grassyVent, mossyVent, stoneVent, basaltVent, hardenMuddyVent, dirtVent,
         redSandVent, snowVent, mycelium, yourcelium, ourcelium, theircelium,
         beachSandFloor, gypsumFloor, pumiceFloor, galenaFloor, rustyFloor, rustFloor, forestGrass,
+        moddedGrass, moddedGrassDense, moddedGrassForest, roughDirt, roughDirtAlt, hardenMudAlt, sunkenMud, wateryMud,
 
         /*Liquid floors*/
         redSandWater, lumaGrassWater, brimstoneSlag, algaeWater, algaeWaterDeep, pinkGrassWater, yellowMossyWater, coralReef, slop, slopDeep, lubricantPool,
@@ -298,6 +299,18 @@ public class NyfalisBlocks {
             attributes.set(Attribute.steam, 1f);
         }};
 
+        moddedGrass = new NyfalisFloor("modded-grass") {{
+            variants = 3;
+        }};
+
+        moddedGrassDense = new NyfalisFloor("modded-grass-dense") {{
+            variants = 3;
+        }};
+
+        moddedGrassForest = new NyfalisFloor("modded-grass-forest") {{
+            variants = 3;
+        }};
+
         forestGrass = new RotatingFloor("forest-grass") {{
             attributes.set(Attribute.water, 0.1f);
             variants = 3;
@@ -486,6 +499,29 @@ public class NyfalisBlocks {
         hardenMud = new NyfalisFloor("harden-mud") {{
             attributes.set(Attribute.water, 0.1f);
             variants = 3;
+        }};
+
+        hardenMudAlt = new NyfalisFloor("harden-mud-alt") {{
+            attributes.set(Attribute.water, 0.1f);
+            variants = 3;
+        }};
+
+        roughDirt = new NyfalisFloor("rough-dirt") {{
+            variants = 0;
+        }};
+
+        roughDirtAlt = new NyfalisFloor("rough-dirt-alt") {{
+            variants = 4;
+        }};
+
+        sunkenMud = new NyfalisFloor("sunken-mud") {{
+            variants = 3;
+            cacheLayer = CacheLayer.water;
+        }};
+
+        wateryMud = new NyfalisFloor("watery-mud") {{
+            variants = 3;
+            cacheLayer = CacheLayer.water;
         }};
 
         hardenMuddyVent = new NyfalisSteamVent("harden-muddy-vent") {{
