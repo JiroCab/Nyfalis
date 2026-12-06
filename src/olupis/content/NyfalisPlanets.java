@@ -56,11 +56,11 @@ public class NyfalisPlanets {
 
         //Not real planets, they just carry the rocks and sit right on top of the star
         //Faint debris ring hugging the star
-        viridisDebris = new BeltPlanet("viridis-debris", 0f, 150f, 220f, 7, 320, 4.4f, 6.4f, 0.12f, 1f, "2f3a2c", "5f6e55");
+        viridisDebris = new BeltPlanet("viridis-debris", 0f, 300f, 440f, 7, 320, 4.4f, 6.4f, 0.12f, 1f, "2f3a2c", "5f6e55");
         //Main asteroid belt, same plane as the planets, between the debris ring and Nyfalis' moons
-        viridisBelt = new BeltPlanet("viridis-belt", 0f, 300f, 480f, 21, 520, 9f, 13.5f, 0.35f, 1.6f, "3a4234", "6f7a63");
+        viridisBelt = new BeltPlanet("viridis-belt", 0f, 600f, 960f, 21, 520, 9f, 13.5f, 0.35f, 1.6f, "3a4234", "6f7a63");
         //Outer belt, tilted 37 degrees, outside Nyfalis' orbit
-        viridisTiltedBelt = new BeltPlanet("viridis-tilted-belt", 37f, 720f, 960f, 37, 700, 41f, 46f, 0.6f, 4f, "434a3c", "87927c");
+        viridisTiltedBelt = new BeltPlanet("viridis-tilted-belt", 37f, 1440f, 1920f, 37, 700, 41f, 46f, 0.6f, 4f, "434a3c", "87927c");
         //belts shouldn't push Nyfalis outwards past the inner belt
         //Hazy dust disc in the planets' plane, thickest around the star, and a thinner haze along the tilted belt
         ((BeltPlanet)viridisDebris).dust = new DustDisc(3.2f, 16f, 0.5f, 0.34f, 61);
@@ -182,7 +182,7 @@ public class NyfalisPlanets {
                 accessible = drawOrbit = hasAtmosphere = updateLighting = false;
                 orbitRadius = 43.6f;
                 //about as fast as the tilted belt around it
-                orbitTime = 850f;
+                orbitTime = 1700f;
                 rotateTime = 60f * 9f;
                 meshLoader = () -> new NoiseMesh(this, 1337, 3, radius, 3, 0.55f, 0.5f, 1.2f, Color.valueOf("6b6f73"), Color.valueOf("a9b4b8"), 3, 0.6f, 0.4f, 0.55f);
             }
