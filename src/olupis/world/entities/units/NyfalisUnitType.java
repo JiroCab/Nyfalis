@@ -64,10 +64,10 @@ public class NyfalisUnitType extends UnitType {
     /** Outer haze, middle and bright centre streak colours of the wing blur. */
     public Color buzzWingColor = Color.valueOf("2f6e45"), buzzWingMidColor = Color.valueOf("4f9a66"), buzzWingStreakColor = Color.valueOf("c8ecd0");
     /** Peak alpha of the smear, wing beat speed, and how far (degrees) a wing sweeps back and forth. */
-    public float buzzWingAlpha = 0.9f, buzzWingSpeed = 1.4f, buzzWingSweep = 28f;
+    public float buzzWingAlpha = 0.9f, buzzWingSpeed = 0.7f, buzzWingSweep = 28f;
     public int buzzWingCopies = 7;
     /** Alpha of each haze copy, alpha and relative width of the thin moving wing. */
-    public float buzzWingHazeAlpha = 0.24f, buzzWingThinAlpha = 1f, buzzWingThinWidth = 0.5f;
+    public float buzzWingHazeAlpha = 0.24f, buzzWingThinAlpha = 0.5f, buzzWingThinWidth = 1f;
     /*secondary light  parameters*/
     public boolean emitSecondaryLight = false,
                             generateDisplayFactory = true,
@@ -355,11 +355,12 @@ public float secondaryLightRadius = lightRadius  * 2, deathRegrowChance = 0.1f;
                 }
                 //2: the thin wing itself, sweeping back and forth inside the blur
                 float ang = base + side * buzzWingSweep * beat + rot;
-                Draw.mixcol();
+                Draw.mixcol(buzzWingMidColor, 0.25f); //only slightly brighter than the haze
                 Draw.color(1f, 1f, 1f, buzzWingThinAlpha);
                 Draw.rect(region, ox + Angles.trnsx(ang, len / 2f), oy + Angles.trnsy(ang, len / 2f), len, w[4] * buzzWingThinWidth, ang);
             }
         }
+        Draw.mixcol();
         Draw.reset();
         Draw.z(z);
     }
