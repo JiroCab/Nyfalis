@@ -67,7 +67,7 @@ public class NyfalisUnitType extends UnitType {
     public float buzzWingAlpha = 0.9f, buzzWingSpeed = 0.875f, buzzWingSweep = 28f;
     public int buzzWingCopies = 7;
     /** Alpha of each haze copy, alpha and relative width of the thin moving wing. */
-    public float buzzWingHazeAlpha = 0.2f, buzzWingThinAlpha = 0.5f, buzzWingThinWidth = 1f;
+    public float buzzWingHazeAlpha = 0.42f, buzzWingThinAlpha = 0.5f, buzzWingThinWidth = 1f;
     /*secondary light  parameters*/
     public boolean emitSecondaryLight = false,
                             generateDisplayFactory = true,
@@ -362,7 +362,7 @@ public float secondaryLightRadius = lightRadius  * 2, deathRegrowChance = 0.1f;
                 for(int y = 0; y < h; y++){
                     float fy = (y - (h - 1) / 2f) / ((h - 1) / 2f) / halfW;
                     float gauss = Mathf.pow(2.718f, -fy * fy * 2.6f);
-                    float core = true ? 0f : 1.3f * Mathf.pow(2.718f, -fy * fy * 9f) * Mathf.clamp((fx - 0.1f) / 0.3f) * Mathf.clamp((0.95f - fx) / 0.35f);
+                    float core = 1.3f * Mathf.pow(2.718f, -fy * fy * 9f) * Mathf.clamp((fx - 0.1f) / 0.3f) * Mathf.clamp((0.95f - fx) / 0.35f);
                     float grain = 0.7f + rand.random(0.55f);
                     float alpha = Mathf.clamp(along * gauss * grain * buzzWingAlpha);
                     if(alpha < 0.02f) continue;
@@ -407,7 +407,7 @@ public float secondaryLightRadius = lightRadius  * 2, deathRegrowChance = 0.1f;
                     float spread = buzzWingCopies <= 1 ? 0f : (c / (buzzWingCopies - 1f) - 0.5f) * 2f;
                     float ang = base + side * buzzWingSweep * spread + rot;
                     Draw.color(1f, 1f, 1f, buzzWingHazeAlpha);
-                    Draw.mixcol(buzzWingStreakColor, 0.3f); //pale enough to read as an arc on green floors
+                    Draw.mixcol(buzzWingMidColor, 0.2f);
                     Draw.rect(haze, ox + Angles.trnsx(ang, len / 2f), oy + Angles.trnsy(ang, len / 2f), len, w[4] * side, ang);
                 }
                 //2: the thin wing itself, sweeping back and forth inside the blur
