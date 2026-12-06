@@ -67,7 +67,7 @@ public class NyfalisUnitType extends UnitType {
     public float buzzWingAlpha = 0.9f, buzzWingSpeed = 0.875f, buzzWingSweep = 28f;
     public int buzzWingCopies = 7;
     /** Alpha of each haze copy, alpha and relative width of the thin moving wing. */
-    public float buzzWingHazeAlpha = 0.24f, buzzWingThinAlpha = 0.65f, buzzWingThinWidth = 1f;
+    public float buzzWingHazeAlpha = 0.2f, buzzWingThinAlpha = 0.5f, buzzWingThinWidth = 1f;
     /*secondary light  parameters*/
     public boolean emitSecondaryLight = false,
                             generateDisplayFactory = true,
@@ -300,7 +300,7 @@ public float secondaryLightRadius = lightRadius  * 2, deathRegrowChance = 0.1f;
     protected void makeBuzzWingRegions(){
         buzzWingRegions = makeWingSmears(true);
         //the haze has no bright streak, so the only streak on screen is the moving wing
-        buzzHazeRegions = makeWingSmears(false);
+        buzzHazeRegions = makeArcHaze();
     }
 
     protected TextureRegion[] makeWingSmears(boolean streak){
@@ -344,6 +344,41 @@ public float secondaryLightRadius = lightRadius  * 2, deathRegrowChance = 0.1f;
         return out;
     }
 
+    /** The original soft, straight smear, used for the haze that fills the arc. */
+    protected TextureRegion[] makeArcHaze(){
+        int w = 96, h = 40, variants = 3;
+        TextureRegion[] out = new TextureRegion[variants];
+        Rand rand = new Rand(id * 31L + 11);
+        Color c = new Color();
+        for(int v = 0; v < variants; v++){
+            Pixmap pix = new Pixmap(w, h);
+            for(int x = 0; x < w; x++){
+                float fx = x / (w - 1f);
+                //fade in at the root, soft rounded tip
+                float along = Mathf.clamp(fx / 0.18f) * Mathf.clamp((1f - fx) / 0.3f);
+                along = along * along * (3f - 2f * along);
+                //the smear is a little wider towards the tip
+                float halfW = 0.55f + 0.45f * fx;
+                for(int y = 0; y < h; y++){
+                    float fy = (y - (h - 1) / 2f) / ((h - 1) / 2f) / halfW;
+                    float gauss = Mathf.pow(2.718f, -fy * fy * 2.6f);
+                    float core = true ? 0f : 1.3f * Mathf.pow(2.718f, -fy * fy * 9f) * Mathf.clamp((fx - 0.1f) / 0.3f) * Mathf.clamp((0.95f - fx) / 0.35f);
+                    float grain = 0.7f + rand.random(0.55f);
+                    float alpha = Mathf.clamp(along * gauss * grain * buzzWingAlpha);
+                    if(alpha < 0.02f) continue;
+                    c.set(buzzWingColor).lerp(buzzWingMidColor, Mathf.clamp(gauss * 1.2f)).lerp(buzzWingStreakColor, Mathf.clamp(core * grain));
+                    c.a = alpha;
+                    pix.set(x, y, c.rgba8888());
+                }
+            }
+            Texture tex = new Texture(pix);
+            tex.setFilter(Texture.TextureFilter.nearest);
+            pix.dispose();
+            out[v] = new TextureRegion(tex);
+        }
+        return out;
+    }
+
     static float smooth(float t){
         t = Mathf.clamp(t);
         return t * t * (3f - 2f * t);
@@ -372,7 +407,7 @@ public float secondaryLightRadius = lightRadius  * 2, deathRegrowChance = 0.1f;
                     float spread = buzzWingCopies <= 1 ? 0f : (c / (buzzWingCopies - 1f) - 0.5f) * 2f;
                     float ang = base + side * buzzWingSweep * spread + rot;
                     Draw.color(1f, 1f, 1f, buzzWingHazeAlpha);
-                    Draw.mixcol(buzzWingMidColor, 0.45f);
+                    Draw.mixcol(buzzWingStreakColor, 0.3f); //pale enough to read as an arc on green floors
                     Draw.rect(haze, ox + Angles.trnsx(ang, len / 2f), oy + Angles.trnsy(ang, len / 2f), len, w[4] * side, ang);
                 }
                 //2: the thin wing itself, sweeping back and forth inside the blur
