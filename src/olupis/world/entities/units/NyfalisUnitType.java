@@ -64,8 +64,8 @@ public class NyfalisUnitType extends UnitType {
     /** Outer haze, middle and bright centre streak colours of the wing blur. */
     public Color buzzWingColor = Color.valueOf("2f6e45"), buzzWingMidColor = Color.valueOf("4f9a66"), buzzWingStreakColor = Color.valueOf("c8ecd0");
     /** Peak alpha of the smear, wing beat speed, and how far (degrees) a wing sweeps back and forth. */
-    public float buzzWingAlpha = 0.9f, buzzWingSpeed = 1.9f, buzzWingSweep = 32f;
-    public int buzzWingCopies = 5;
+    public float buzzWingAlpha = 0.9f, buzzWingSpeed = 1.4f, buzzWingSweep = 32f;
+    public int buzzWingCopies = 3;
     /*secondary light  parameters*/
     public boolean emitSecondaryLight = false,
                             generateDisplayFactory = true,
@@ -346,7 +346,7 @@ public float secondaryLightRadius = lightRadius  * 2, deathRegrowChance = 0.1f;
                 for(int c = 0; c < buzzWingCopies; c++){
                     //a few overlapping smears across the sweep make one wide blurred band
                     float spread = buzzWingCopies <= 1 ? 0f : (c / (buzzWingCopies - 1f) - 0.5f) * 2f;
-                    float ang = base + side * buzzWingSweep * (spread * 0.5f + beat * 0.5f) + rot;
+                    float ang = base + side * buzzWingSweep * (beat * 0.85f + spread * 0.2f) + rot; //narrow smear that visibly sweeps the whole arc
                     Draw.color(1f, 1f, 1f, 1f / Mathf.sqrt(buzzWingCopies));
                     Draw.rect(region, ox + Angles.trnsx(ang, len / 2f), oy + Angles.trnsy(ang, len / 2f), len, w[4], ang);
                 }
