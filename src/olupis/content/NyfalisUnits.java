@@ -110,8 +110,8 @@ public class NyfalisUnits {
             hitSize = 11f;
             //two pairs of motion-blurred wings, positions from Remington's sprite guide
             buzzWings.addAll(
-                new float[]{-1.5f, 4f, -11.5f, 8.5f, 4.2f},
-                new float[]{-1.25f, 0.75f, -10.25f, -3f, 3.8f}
+                new float[]{-1.5f, 4f, -25.21f, 14.67f, 8f},
+                new float[]{-1.25f, 0.75f, -23.40f, -8.48f, 7.5f}
             );
             drawCell = false; //no team colour cell on the organic sprite
             speed = 3.6f;
