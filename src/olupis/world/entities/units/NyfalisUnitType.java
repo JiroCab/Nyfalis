@@ -67,9 +67,7 @@ public class NyfalisUnitType extends UnitType {
     public float buzzWingAlpha = 0.9f, buzzWingSpeed = 0.875f, buzzWingSweep = 28f;
     public int buzzWingCopies = 7;
     /** Alpha of each haze copy, alpha and relative width of the thin moving wing. */
-    public float buzzWingHazeAlpha = 0.24f, buzzWingThinAlpha = 0.72f, buzzWingThinWidth = 0.55f;
-    /** Shading of the moving wing: lit leading edge, darker trailing edge and tip so it reads as angled down. */
-    public Color buzzWingLightColor = Color.valueOf("8fd0a0");
+    public float buzzWingHazeAlpha = 0.24f, buzzWingThinAlpha = 0.65f, buzzWingThinWidth = 1f;
     /*secondary light  parameters*/
     public boolean emitSecondaryLight = false,
                             generateDisplayFactory = true,
@@ -300,7 +298,7 @@ public float secondaryLightRadius = lightRadius  * 2, deathRegrowChance = 0.1f;
     protected TextureRegion[] buzzWingRegions, buzzHazeRegions;
 
     protected void makeBuzzWingRegions(){
-        buzzWingRegions = makeWingShapes();
+        buzzWingRegions = makeWingSmears(true);
         //the haze has no bright streak, so the only streak on screen is the moving wing
         buzzHazeRegions = makeWingSmears(false);
     }
@@ -314,61 +312,27 @@ public float secondaryLightRadius = lightRadius  * 2, deathRegrowChance = 0.1f;
             Pixmap pix = new Pixmap(w, h);
             for(int x = 0; x < w; x++){
                 float fx = x / (w - 1f);
-                //fade in at the root, soft rounded tip
-                float along = Mathf.clamp(fx / 0.18f) * Mathf.clamp((1f - fx) / 0.3f);
-                along = along * along * (3f - 2f * along);
-                //the smear is a little wider towards the tip
-                float halfW = 0.55f + 0.45f * fx;
+                //wing-shaped smear: narrow stalk at the root, straight leading edge (+), fuller trailing edge (-), rounded tip
+                float tipr = Mathf.clamp((1f - fx) / 0.2f), tipRound = Mathf.sqrt(Math.max(0f, 1f - Mathf.sqr(1f - tipr)));
+                float lead = ((0.22f + 0.2f * smooth(fx / 0.25f)) * tipRound + 0.02f) * 0.88f + 0.06f;
+                float trail = (-(0.18f + 0.7f * smooth((fx - 0.03f) / 0.4f) - 0.2f * smooth((fx - 0.5f) / 0.4f)) * tipRound - 0.02f) * 0.88f + 0.06f;
+                float along = smooth(fx / 0.08f);
+                float cen = (lead + trail) / 2f, half = (lead - trail) / 2f;
                 for(int y = 0; y < h; y++){
-                    float fy = (y - (h - 1) / 2f) / ((h - 1) / 2f) / halfW;
-                    float gauss = Mathf.pow(2.718f, -fy * fy * 2.6f);
-                    float core = !streak ? 0f : 1.3f * Mathf.pow(2.718f, -fy * fy * 9f) * Mathf.clamp((fx - 0.1f) / 0.3f) * Mathf.clamp((0.95f - fx) / 0.35f);
+                    float raw = -(y - (h - 1) / 2f) / ((h - 1) / 2f);
+                    float fy = (raw - cen) / half;
+                    //flat-topped falloff so the wing outline reads, still soft at the edge
+                    float gauss = Mathf.pow(2.718f, -fy * fy * fy * fy * 2.2f);
+                    //the bright part fills the wing outline (dimmer on the trailing side), instead of a thin line
+                    float f6 = fy * 1.25f; f6 = f6 * f6 * f6; f6 *= f6;
+                    float core = !streak ? 0f : 0.75f * Mathf.pow(2.718f, -f6) * (1f - 0.55f * Mathf.clamp(-fy * 1.3f)) * Mathf.clamp((fx - 0.06f) / 0.2f);
                     float grain = 0.7f + rand.random(0.55f);
                     float alpha = Mathf.clamp(along * gauss * grain * buzzWingAlpha);
                     if(alpha < 0.02f) continue;
-                    c.set(buzzWingColor).lerp(buzzWingMidColor, Mathf.clamp(gauss * 1.2f)).lerp(buzzWingStreakColor, Mathf.clamp(core * grain));
+                    c.set(buzzWingColor).lerp(buzzWingMidColor, Mathf.clamp(gauss * 1.2f));
+                    c.lerp(buzzWingColor, Mathf.clamp(-fy) * 0.5f); //trailing side darker, as if tilted down
+                    c.lerp(buzzWingStreakColor, Mathf.clamp(core * grain));
                     c.a = alpha;
-                    pix.set(x, y, c.rgba8888());
-                }
-            }
-            Texture tex = new Texture(pix);
-            tex.setFilter(Texture.TextureFilter.nearest);
-            pix.dispose();
-            out[v] = new TextureRegion(tex);
-        }
-        return out;
-    }
-
-    /** The moving wing: a dragonfly-wing silhouette (narrow stalk, straight leading edge, bulging trailing edge,
-     * rounded tip). Shaded lit at the leading edge, dark at the trailing edge and the outer wing, so it reads as
-     * tilted a little downwards. Dark leading vein and a small wing spot near the tip. */
-    protected TextureRegion[] makeWingShapes(){
-        int w = 128, h = 48, variants = 3;
-        TextureRegion[] out = new TextureRegion[variants];
-        Rand rand = new Rand(id * 17L + 3);
-        Color c = new Color();
-        for(int v = 0; v < variants; v++){
-            Pixmap pix = new Pixmap(w, h);
-            for(int x = 0; x < w; x++){
-                float fx = x / (w - 1f);
-                float tipr = Mathf.clamp((1f - fx) / 0.16f), tipRound = Mathf.sqrt(Math.max(0f, 1f - Mathf.sqr(1f - tipr)));
-                float lead = (0.18f + 0.22f * smooth(fx / 0.2f)) * tipRound;
-                float trail = -(0.15f + 0.75f * smooth((fx - 0.04f) / 0.4f) - 0.25f * smooth((fx - 0.5f) / 0.4f)) * tipRound;
-                float rootFade = Mathf.clamp(fx / 0.05f);
-                for(int y = 0; y < h; y++){
-                    float fy = -(y - (h - 1) / 2f) / ((h - 1) / 2f) + 0.15f; //+ = leading side
-                    float soft = Mathf.clamp(Math.min(lead - fy, fy - trail) / 0.07f);
-                    if(soft <= 0f) continue;
-                    float grain = 0.88f + rand.random(0.24f);
-                    float across = Mathf.clamp((fy - trail) / Math.max(lead - trail, 0.001f)); //1 = leading edge
-                    float light = across - 0.35f * smooth((fx - 0.45f) / 0.5f); //outer wing tips down, so darker
-                    if(light > 0.62f) c.set(buzzWingMidColor).lerp(buzzWingLightColor, Mathf.clamp((light - 0.62f) / 0.15f));
-                    else if(light > 0.3f) c.set(buzzWingMidColor);
-                    else c.set(buzzWingColor).lerp(buzzWingMidColor, Mathf.clamp((light - 0.15f) / 0.15f));
-                    float costa = Mathf.clamp(1f - Math.abs(lead - fy - 0.03f) / 0.04f);
-                    float stigma = Mathf.clamp(2f * (1f - Mathf.len((fx - 0.86f) / 0.05f, (lead - fy - 0.09f) / 0.07f)));
-                    c.lerp(buzzWingColor, Math.max(costa * 0.8f, stigma));
-                    c.a = Mathf.clamp(soft * rootFade * grain);
                     pix.set(x, y, c.rgba8888());
                 }
             }
@@ -409,13 +373,12 @@ public float secondaryLightRadius = lightRadius  * 2, deathRegrowChance = 0.1f;
                     float ang = base + side * buzzWingSweep * spread + rot;
                     Draw.color(1f, 1f, 1f, buzzWingHazeAlpha);
                     Draw.mixcol(buzzWingMidColor, 0.45f);
-                    Draw.rect(haze, ox + Angles.trnsx(ang, len / 2f), oy + Angles.trnsy(ang, len / 2f), len, w[4], ang);
+                    Draw.rect(haze, ox + Angles.trnsx(ang, len / 2f), oy + Angles.trnsy(ang, len / 2f), len, w[4] * side, ang);
                 }
                 //2: the thin wing itself, sweeping back and forth inside the blur
                 float ang = base + side * buzzWingSweep * beat + rot;
-                Draw.mixcol();
+                Draw.mixcol(buzzWingMidColor, 0.15f); //a little brighter than the haze, with the only pale streak
                 Draw.color(1f, 1f, 1f, buzzWingThinAlpha);
-                //flip the texture on one side so the lit leading edge always faces the head
                 Draw.rect(region, ox + Angles.trnsx(ang, len / 2f), oy + Angles.trnsy(ang, len / 2f), len, w[4] * buzzWingThinWidth * side, ang);
             }
         }
