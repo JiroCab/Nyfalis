@@ -340,10 +340,12 @@ public float secondaryLightRadius = lightRadius  * 2, deathRegrowChance = 0.1f;
     public void drawBuzzWings(Unit unit){
         if(buzzWings.isEmpty() || headless) return;
         if(buzzWingRegions == null) makeBuzzWingRegions();
-        float rot = unit.rotation - 90f, t = Time.time * buzzWingSpeed * 0.35f + unit.id * 13f;
+        //keep the phase small: unit ids climb into the millions in long games (bullets and effects use ids too),
+        //and adding id * 13 to the clock made float precision round each frame's step to 0, freezing the wing
+        float rot = unit.rotation - 90f, t = (Time.time * buzzWingSpeed * 0.35f) % (Mathf.PI2 * 100f) + Mathf.randomSeed(unit.id, 0f, Mathf.PI2);
         float z = Draw.z();
         Draw.z(z + 0.0015f);
-        int variant = (int)((Time.time / 5f + unit.id) % buzzWingRegions.length);
+        int variant = (int)(((long)(Time.time / 5f) + unit.id) % buzzWingRegions.length);
         TextureRegion region = buzzWingRegions[variant], haze = buzzHazeRegions[variant];
         for(int i = 0; i < buzzWings.size; i++){
             float[] w = buzzWings.get(i);
