@@ -64,8 +64,10 @@ public class NyfalisUnitType extends UnitType {
     /** Outer haze, middle and bright centre streak colours of the wing blur. */
     public Color buzzWingColor = Color.valueOf("2f6e45"), buzzWingMidColor = Color.valueOf("4f9a66"), buzzWingStreakColor = Color.valueOf("c8ecd0");
     /** Peak alpha of the smear, wing beat speed, and how far (degrees) a wing sweeps back and forth. */
-    public float buzzWingAlpha = 0.9f, buzzWingSpeed = 1.4f, buzzWingSweep = 32f;
-    public int buzzWingCopies = 3;
+    public float buzzWingAlpha = 0.9f, buzzWingSpeed = 1.4f, buzzWingSweep = 28f;
+    public int buzzWingCopies = 7;
+    /** Alpha of each haze copy, alpha and relative width of the thin moving wing. */
+    public float buzzWingHazeAlpha = 0.24f, buzzWingThinAlpha = 1f, buzzWingThinWidth = 0.5f;
     /*secondary light  parameters*/
     public boolean emitSecondaryLight = false,
                             generateDisplayFactory = true,
@@ -343,13 +345,19 @@ public float secondaryLightRadius = lightRadius  * 2, deathRegrowChance = 0.1f;
                 float beat = Mathf.sin(t + i * 1.3f);
                 Tmp.v1.set(rx, ry).rotate(rot).add(unit.x, unit.y);
                 float ox = Tmp.v1.x, oy = Tmp.v1.y;
+                //1: soft blur filling the whole arc the wing travels through
                 for(int c = 0; c < buzzWingCopies; c++){
-                    //a few overlapping smears across the sweep make one wide blurred band
                     float spread = buzzWingCopies <= 1 ? 0f : (c / (buzzWingCopies - 1f) - 0.5f) * 2f;
-                    float ang = base + side * buzzWingSweep * (beat * 0.85f + spread * 0.2f) + rot; //narrow smear that visibly sweeps the whole arc
-                    Draw.color(1f, 1f, 1f, 1f / Mathf.sqrt(buzzWingCopies));
+                    float ang = base + side * buzzWingSweep * spread + rot;
+                    Draw.color(1f, 1f, 1f, buzzWingHazeAlpha);
+                    Draw.mixcol(buzzWingMidColor, 0.45f);
                     Draw.rect(region, ox + Angles.trnsx(ang, len / 2f), oy + Angles.trnsy(ang, len / 2f), len, w[4], ang);
                 }
+                //2: the thin wing itself, sweeping back and forth inside the blur
+                float ang = base + side * buzzWingSweep * beat + rot;
+                Draw.mixcol();
+                Draw.color(1f, 1f, 1f, buzzWingThinAlpha);
+                Draw.rect(region, ox + Angles.trnsx(ang, len / 2f), oy + Angles.trnsy(ang, len / 2f), len, w[4] * buzzWingThinWidth, ang);
             }
         }
         Draw.reset();
