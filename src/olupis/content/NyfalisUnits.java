@@ -114,6 +114,16 @@ public class NyfalisUnits {
                 new float[]{-1.25f, 0.75f, -23.40f, -8.48f, 13f}
             );
             drawCell = false; //no team colour cell on the organic sprite
+            //legs tuck in towards the body while flying, pivoting near the shoulder
+            parts.add(new RegionPart("-leg"){{
+                mirror = under = true;
+                x = 7.625f;
+                y = -0.875f;
+                progress = NyfPartParms.NyfPartProgress.speedP;
+                moveX = -3.05f;
+                moveY = -0.35f;
+                moveRot = -22f;
+            }});
             speed = 3.6f;
             health = 180f;
             engineSize = 0f; //organic, no engine glow

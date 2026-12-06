@@ -64,7 +64,9 @@ public class NyfalisUnitType extends UnitType {
     /** Outer haze, middle and bright centre streak colours of the wing blur. */
     public Color buzzWingColor = Color.valueOf("2f6e45"), buzzWingMidColor = Color.valueOf("4f9a66"), buzzWingStreakColor = Color.valueOf("c8ecd0");
     /** Peak alpha of the smear, wing beat speed, and how far (degrees) a wing sweeps back and forth. */
-    public float buzzWingAlpha = 0.9f, buzzWingSpeed = 1.9f, buzzWingSweep = 14f;
+    public float buzzWingAlpha = 0.9f, buzzWingSpeed = 0.9f, buzzWingSweep = 30f;
+    /** How much shorter a wing looks at the top/bottom of its stroke (0-1). */
+    public float buzzWingForeshorten = 0.35f;
     public int buzzWingCopies = 3;
     /*secondary light  parameters*/
     public boolean emitSecondaryLight = false,
@@ -340,15 +342,20 @@ public float secondaryLightRadius = lightRadius  * 2, deathRegrowChance = 0.1f;
             for(int side = -1; side <= 1; side += 2){
                 float rx = w[0] * -side, ry = w[1], tx = w[2] * -side, ty = w[3];
                 float len = Mathf.dst(rx, ry, tx, ty), base = Angles.angle(rx, ry, tx, ty);
-                float beat = Mathf.sin(t + i * 1.3f);
+                //front and back pairs beat out of step; seen from above a wing swings fore/aft and
+                //looks shorter at the top and bottom of each stroke
+                float phase = t + i * 2.1f, upDown = Mathf.sin(phase), foreAft = Mathf.cos(phase);
+                float lenScl = 1f - buzzWingForeshorten * Math.abs(upDown);
+                float bright = 0.75f + 0.35f * (1f - Math.abs(upDown));
                 Tmp.v1.set(rx, ry).rotate(rot).add(unit.x, unit.y);
                 float ox = Tmp.v1.x, oy = Tmp.v1.y;
                 for(int c = 0; c < buzzWingCopies; c++){
-                    //a few overlapping smears across the sweep make one wide blurred band
+                    //overlapping smears trailing behind the stroke make one blurred band
                     float spread = buzzWingCopies <= 1 ? 0f : (c / (buzzWingCopies - 1f) - 0.5f) * 2f;
-                    float ang = base + side * buzzWingSweep * (spread * 0.5f + beat * 0.5f) + rot;
-                    Draw.color(1f, 1f, 1f, 1f / Mathf.sqrt(buzzWingCopies));
-                    Draw.rect(region, ox + Angles.trnsx(ang, len / 2f), oy + Angles.trnsy(ang, len / 2f), len, w[4], ang);
+                    float ang = base + side * buzzWingSweep * (foreAft + spread * 0.22f) + rot;
+                    float l = len * lenScl;
+                    Draw.color(1f, 1f, 1f, bright / Mathf.sqrt(buzzWingCopies));
+                    Draw.rect(region, ox + Angles.trnsx(ang, l / 2f), oy + Angles.trnsy(ang, l / 2f), l, w[4], ang);
                 }
             }
         }
