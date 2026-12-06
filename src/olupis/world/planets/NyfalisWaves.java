@@ -26,7 +26,7 @@ public class NyfalisWaves {
                       unitScaling = 1.5f;
                       end = 20;
                   }},
-                  new SpawnGroup(aero){{
+                  new SpawnGroup(flit){{
                       max = 40;
                       unitScaling = 2.5f;
                       begin = spacing = 3;
@@ -101,7 +101,7 @@ public class NyfalisWaves {
         UnitType[][] species = {
                 {supella, germanica, luridiblatta},
                 {venom, serpent, reaper},
-                {aero, regioner, falcon},
+                {flit, regioner, falcon},
                 {zoner, regioner, district},
                 {pteropus, acerodon, nyctalus},
                 {sentry, warden, guardian},

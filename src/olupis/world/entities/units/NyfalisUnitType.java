@@ -57,6 +57,14 @@ public class NyfalisUnitType extends UnitType {
     public StatusEffect spawnStatus = StatusEffects.none;
     public float spawnStatusDuration = 60f * 5f;
     public Seq<UnlockableContent> displayFactory = new Seq<>();
+    /** Motion-blurred buzzing insect wings, mirrored to the other side.
+     * Drawn over the body, like a dragonfly's wings on its back.
+     * Each entry is {rootX, rootY, tipX, tipY, width} in world units for the LEFT wing, with the unit facing up. */
+    public Seq<float[]> buzzWings = new Seq<>();
+    public Color buzzWingColor = Color.valueOf("cfe8bd");
+    /** Alpha of each blur copy, wing beat speed, and how far (degrees) a wing sweeps back and forth. */
+    public float buzzWingAlpha = 0.2f, buzzWingSpeed = 1.9f, buzzWingSweep = 16f;
+    public int buzzWingCopies = 4;
     /*secondary light  parameters*/
     public boolean emitSecondaryLight = false,
                             generateDisplayFactory = true,
@@ -279,6 +287,39 @@ public float secondaryLightRadius = lightRadius  * 2, deathRegrowChance = 0.1f;
         TextureRegion e = !unit.hasEffect(StatusEffects.boss) || bossRegion == null ? region : bossRegion;
         Draw.rect(e, unit.x, unit.y, unit.rotation - 90);
 
+        Draw.reset();
+        drawBuzzWings(unit);
+    }
+
+    private static final float[] wingPoly = new float[24];
+
+    public void drawBuzzWings(Unit unit){
+        if(buzzWings.isEmpty()) return;
+        float rot = unit.rotation - 90f, t = Time.time * buzzWingSpeed * 0.35f + unit.id * 13f;
+        for(int i = 0; i < buzzWings.size; i++){
+            float[] w = buzzWings.get(i);
+            for(int side = -1; side <= 1; side += 2){
+                float rx = w[0] * -side, ry = w[1], tx = w[2] * -side, ty = w[3];
+                float len = Mathf.dst(rx, ry, tx, ty), base = Angles.angle(rx, ry, tx, ty);
+                float beat = Mathf.sin(t + i * 1.3f);
+                for(int c = 0; c < buzzWingCopies; c++){
+                    //copies spread over the sweep, plus a fast flicker, reads as motion blur
+                    float spread = buzzWingCopies <= 1 ? 0f : (c / (buzzWingCopies - 1f) - 0.5f) * 2f;
+                    float ang = base + side * buzzWingSweep * (spread * 0.75f + beat * 0.25f) + rot;
+                    Tmp.v1.set(rx, ry).rotate(rot).add(unit.x, unit.y);
+                    float cx = Tmp.v1.x + Angles.trnsx(ang, len / 2f), cy = Tmp.v1.y + Angles.trnsy(ang, len / 2f);
+                    for(int p = 0; p < 12; p++){
+                        float a = p / 12f * 360f;
+                        //teardrop: a bit wider towards the tip
+                        float along = Mathf.cosDeg(a) * len / 2f, across = Mathf.sinDeg(a) * w[4] / 2f * (1f + 0.3f * Mathf.cosDeg(a));
+                        wingPoly[p * 2] = cx + Angles.trnsx(ang, along) + Angles.trnsx(ang + 90f, across);
+                        wingPoly[p * 2 + 1] = cy + Angles.trnsy(ang, along) + Angles.trnsy(ang + 90f, across);
+                    }
+                    Draw.color(buzzWingColor, buzzWingAlpha * (0.85f + Mathf.absin(Time.time + c * 3f, 2f, 0.3f)));
+                    Fill.poly(wingPoly, 24);
+                }
+            }
+        }
         Draw.reset();
     }
 

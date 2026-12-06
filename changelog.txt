@@ -4,7 +4,7 @@ Last updated on 12/07/2026 (+0utc) by Remington
 
 = Version 2-0-1 () =
     ! Heads up: Don't update on maps with Calyx yet, it is still wip and will break them
-    ~ Units: Aero is now Flit (dragonfly line remaster, T1): organic damselfly, no engine glow, razor wing slashes instead of the cutting laser (internal name stays aero so saves keep working)
+    ~ Units: Aero is now Flit (dragonfly line remaster, T1): new organic damselfly sprite, motion-blurred buzzing wings, no engine glow, razor wing slashes instead of the cutting laser. Internal name is now flit; old saves map aero to flit
     + Status added: Buffeted (slower movement & reload), applied by the dragonfly line
     ~ Engine: Updated through v150, b152, v153, b154.3, b156.2, b157.3, v159 & v160.4. minGameVersion is now 154.3
     ~ Internal: Migrated from build.gradle to build.gradle.kts, updated the gradle wrapper & gradle versions

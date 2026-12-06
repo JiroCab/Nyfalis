@@ -51,6 +51,8 @@ public class NyfalisMain extends Mod{
         NyfalisColors.load();
         NyfalisPathfind.load();
         NyfalisUnits.LoadUnits();
+        //Renamed units: old saves still load the new unit
+        mindustry.io.SaveFileReader.fallback.put("olupis-aero", "olupis-flit");
         NyfalisPathfind.assignFlowfields();
         NyfalisBlocks.LoadWorldTiles();
         NyfalisBlocks.LoadBlocks();
@@ -179,7 +181,7 @@ public class NyfalisMain extends Mod{
                 //Vars.renderer.maxZoom  = 100; //just going to leave this here so aligning, screenshot are easier
                 //if(control.saves.getSaveSlots().first() != null) ui.load.runLoadSave(control.saves.getSaveSlots().first());
                 ui.planet.debugSelect = true;
-                //ui.content.show(NyfalisUnits.aero);
+                //ui.content.show(NyfalisUnits.flit);
                 //drawDebugHitboxes = true;
                 enableDarkness = false;
             }
@@ -221,7 +223,7 @@ public class NyfalisMain extends Mod{
 
     public void loadModSupport(){
         //https://github.com/WMF-Industries/Extremity/
-        Core.settings.put("extremity-unitdex-olupis", "olupis-germanica=olupis-supella:olupis-acerodon=olupis-pteropus:olupis-striker=olupis-aero:olupis-serpent=olupis-venom:olupis-blitz=olupis-bay:olupis-warden=olupis-sentry:olupis-pedicia=olupis-gnat:olupis-phorid=olupis-pedicia:olupis-diptera=olupis-phorid");
+        Core.settings.put("extremity-unitdex-olupis", "olupis-germanica=olupis-supella:olupis-acerodon=olupis-pteropus:olupis-striker=olupis-flit:olupis-serpent=olupis-venom:olupis-blitz=olupis-bay:olupis-warden=olupis-sentry:olupis-pedicia=olupis-gnat:olupis-phorid=olupis-pedicia:olupis-diptera=olupis-phorid");
 
         //https://github.com/JiroCab/PlanetVPlanetComplablityLayer
         Core.settings.put( "pcl-ores-olupis",

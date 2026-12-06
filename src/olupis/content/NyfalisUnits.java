@@ -54,7 +54,7 @@ public class NyfalisUnits {
     public static NyfalisUnitType
         /*Air units*/
         //Spearhead
-        aero, striker, falcon, vortex, tempest,
+        flit, striker, falcon, vortex, tempest,
         //Zoning / area denial - very funny i know
         zoner, regioner, district, division, territory,
         //Tank
@@ -105,10 +105,15 @@ public class NyfalisUnits {
     public static void LoadUnits() {
 
         //region Air - Aero
-        //Aero (shown as Flit) -> dragonfly line T1: fast damselfly, circles the target and slashes with razor wings
-        //Wings are not drawn yet; Remington will add buzzing wing parts later
-        aero = new NyfalisUnitType("aero"){{
-            hitSize = 9f;
+        //Flit (was Aero) -> dragonfly line T1: fast damselfly, circles the target and slashes with razor wings
+        flit = new NyfalisUnitType("flit"){{
+            hitSize = 11f;
+            //two pairs of motion-blurred wings, positions from Remington's sprite guide
+            buzzWings.addAll(
+                new float[]{-1.5f, 4f, -11.5f, 8.5f, 4.2f},
+                new float[]{-1.25f, 0.75f, -10.25f, -3f, 3.8f}
+            );
+            drawCell = false; //no team colour cell on the organic sprite
             speed = 3.6f;
             health = 180f;
             engineSize = 0f; //organic, no engine glow

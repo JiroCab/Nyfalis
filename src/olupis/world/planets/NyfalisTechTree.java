@@ -178,7 +178,7 @@ public class NyfalisTechTree {
                     });
                 });
 
-                node(aero, Seq.with(
+                node(flit, Seq.with(
                     new  Objectives.Research(arialConstruct)
                 ), () -> {
                     node(striker, Seq.with(

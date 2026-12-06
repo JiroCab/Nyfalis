@@ -1717,7 +1717,7 @@ public class NyfalisBlocks {
                 lead, new SpawnHelperBulletType(){{
                     shootEffect = Fx.shootBig;
                     ammoMultiplier = 2f;
-                    spawnUnit = aero;
+                    spawnUnit = flit;
                     alternateType = new SpawnHelperBulletType(){{
                         shootEffect = Fx.shootBig;
                         ammoMultiplier = 2f;
@@ -1859,7 +1859,7 @@ public class NyfalisBlocks {
                 new UnitType[]{germanica, luridiblatta},
                 new UnitType[]{acerodon, nyctalus},
                 //t4
-                new UnitType[]{aero, vortex, falcon},
+                new UnitType[]{flit, vortex, falcon},
                 new UnitType[]{supella, vaga, luridiblatta},
                 new UnitType[]{bay, torrent, crusader},
                 new UnitType[]{sentry, domination, guardian}
