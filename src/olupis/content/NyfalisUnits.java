@@ -114,9 +114,10 @@ public class NyfalisUnits {
                 new float[]{-1.25f, 0.75f, -23.40f, -8.48f, 13f}
             );
             drawCell = false; //no team colour cell on the organic sprite
-            //legs tuck in towards the body while flying, pivoting near the shoulder
+            //legs fold in under the body while flying, pivoting near the shoulder
             parts.add(new RegionPart("-leg"){{
                 mirror = under = true;
+                layerOffset = -0.005f; //under the body ('under' alone only works with turret shading)
                 x = 7.625f;
                 y = -0.875f;
                 progress = NyfPartParms.NyfPartProgress.speedP;
