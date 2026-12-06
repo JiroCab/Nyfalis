@@ -58,14 +58,14 @@ public class NyfalisUnitType extends UnitType {
     public float spawnStatusDuration = 60f * 5f;
     public Seq<UnlockableContent> displayFactory = new Seq<>();
     /** Motion-blurred buzzing insect wings, mirrored to the other side.
-     * Drawn under the body so the sprite stays crisp.
+     * Drawn on top of the body as soft, grainy blurred smears.
      * Each entry is {rootX, rootY, tipX, tipY, width} in world units for the LEFT wing, with the unit facing up. */
     public Seq<float[]> buzzWings = new Seq<>();
     /** Outer haze, middle and bright centre streak colours of the wing blur. */
-    public Color buzzWingColor = Color.valueOf("2e6b3a"), buzzWingMidColor = Color.valueOf("4c9a55"), buzzWingStreakColor = Color.valueOf("9fd89a");
-    /** Alpha of each blur copy, wing beat speed, and how far (degrees) a wing sweeps back and forth. */
-    public float buzzWingAlpha = 0.09f, buzzWingSpeed = 1.9f, buzzWingSweep = 24f;
-    public int buzzWingCopies = 10;
+    public Color buzzWingColor = Color.valueOf("2f6e45"), buzzWingMidColor = Color.valueOf("4f9a66"), buzzWingStreakColor = Color.valueOf("c8ecd0");
+    /** Peak alpha of the smear, wing beat speed, and how far (degrees) a wing sweeps back and forth. */
+    public float buzzWingAlpha = 0.9f, buzzWingSpeed = 1.9f, buzzWingSweep = 14f;
+    public int buzzWingCopies = 3;
     /*secondary light  parameters*/
     public boolean emitSecondaryLight = false,
                             generateDisplayFactory = true,
@@ -284,19 +284,57 @@ public float secondaryLightRadius = lightRadius  * 2, deathRegrowChance = 0.1f;
 
     @Override
     public void drawBody(Unit unit){
-        drawBuzzWings(unit);
         applyColor(unit);
         TextureRegion e = !unit.hasEffect(StatusEffects.boss) || bossRegion == null ? region : bossRegion;
         Draw.rect(e, unit.x, unit.y, unit.rotation - 90);
 
         Draw.reset();
+        drawBuzzWings(unit);
     }
 
-    private static final float[] wingPoly = new float[32];
+    /** Baked soft, grainy wing smears (a few noise variants that flicker), made on first draw. */
+    protected TextureRegion[] buzzWingRegions;
+
+    protected void makeBuzzWingRegions(){
+        int w = 96, h = 40, variants = 3;
+        buzzWingRegions = new TextureRegion[variants];
+        Rand rand = new Rand(id * 31L + 7);
+        Color c = new Color();
+        for(int v = 0; v < variants; v++){
+            Pixmap pix = new Pixmap(w, h);
+            for(int x = 0; x < w; x++){
+                float fx = x / (w - 1f);
+                //fade in at the root, soft rounded tip
+                float along = Mathf.clamp(fx / 0.18f) * Mathf.clamp((1f - fx) / 0.3f);
+                along = along * along * (3f - 2f * along);
+                //the smear is a little wider towards the tip
+                float halfW = 0.55f + 0.45f * fx;
+                for(int y = 0; y < h; y++){
+                    float fy = (y - (h - 1) / 2f) / ((h - 1) / 2f) / halfW;
+                    float gauss = Mathf.pow(2.718f, -fy * fy * 2.6f);
+                    float core = 1.3f * Mathf.pow(2.718f, -fy * fy * 9f) * Mathf.clamp((fx - 0.1f) / 0.3f) * Mathf.clamp((0.95f - fx) / 0.35f);
+                    float grain = 0.7f + rand.random(0.55f);
+                    float alpha = Mathf.clamp(along * gauss * grain * buzzWingAlpha);
+                    if(alpha < 0.02f) continue;
+                    c.set(buzzWingColor).lerp(buzzWingMidColor, Mathf.clamp(gauss * 1.2f)).lerp(buzzWingStreakColor, Mathf.clamp(core * grain));
+                    c.a = alpha;
+                    pix.set(x, y, c.rgba8888());
+                }
+            }
+            Texture tex = new Texture(pix);
+            tex.setFilter(Texture.TextureFilter.nearest);
+            pix.dispose();
+            buzzWingRegions[v] = new TextureRegion(tex);
+        }
+    }
 
     public void drawBuzzWings(Unit unit){
-        if(buzzWings.isEmpty()) return;
+        if(buzzWings.isEmpty() || headless) return;
+        if(buzzWingRegions == null) makeBuzzWingRegions();
         float rot = unit.rotation - 90f, t = Time.time * buzzWingSpeed * 0.35f + unit.id * 13f;
+        float z = Draw.z();
+        Draw.z(z + 0.0015f);
+        TextureRegion region = buzzWingRegions[(int)((Time.time / 2.5f + unit.id) % buzzWingRegions.length)];
         for(int i = 0; i < buzzWings.size; i++){
             float[] w = buzzWings.get(i);
             for(int side = -1; side <= 1; side += 2){
@@ -306,34 +344,16 @@ public float secondaryLightRadius = lightRadius  * 2, deathRegrowChance = 0.1f;
                 Tmp.v1.set(rx, ry).rotate(rot).add(unit.x, unit.y);
                 float ox = Tmp.v1.x, oy = Tmp.v1.y;
                 for(int c = 0; c < buzzWingCopies; c++){
-                    //copies spread over the sweep plus a fast beat read as motion blur
+                    //a few overlapping smears across the sweep make one wide blurred band
                     float spread = buzzWingCopies <= 1 ? 0f : (c / (buzzWingCopies - 1f) - 0.5f) * 2f;
-                    float ang = base + side * buzzWingSweep * (spread * 0.7f + beat * 0.3f) + rot;
-                    float flicker = 0.85f + Mathf.absin(Time.time + c * 3f + i, 2f, 0.3f);
-                    //soft edge: wide faint outer layer, then narrower brighter layers towards the centre streak
-                    for(int l = 0; l < 3; l++){
-                        float widthScl = l == 0 ? 1f : l == 1 ? 0.62f : 0.28f;
-                        float lenScl = l == 0 ? 1f : l == 1 ? 0.9f : 0.75f;
-                        Draw.color(l == 0 ? buzzWingColor : l == 1 ? buzzWingMidColor : buzzWingStreakColor, buzzWingAlpha * flicker * (l == 2 ? 1.6f : 1f));
-                        softWing(ox, oy, ang, len * lenScl, w[4] * widthScl);
-                    }
+                    float ang = base + side * buzzWingSweep * (spread * 0.5f + beat * 0.5f) + rot;
+                    Draw.color(1f, 1f, 1f, 1f / Mathf.sqrt(buzzWingCopies));
+                    Draw.rect(region, ox + Angles.trnsx(ang, len / 2f), oy + Angles.trnsy(ang, len / 2f), len, w[4], ang);
                 }
             }
         }
         Draw.reset();
-    }
-
-    /** One teardrop wing blade from its root along an angle. */
-    private static void softWing(float ox, float oy, float ang, float len, float width){
-        float cx = ox + Angles.trnsx(ang, len / 2f), cy = oy + Angles.trnsy(ang, len / 2f);
-        for(int p = 0; p < 16; p++){
-            float a = p / 16f * 360f;
-            //narrow at the root, widest past the middle, rounded tip
-            float along = Mathf.cosDeg(a) * len / 2f, across = Mathf.sinDeg(a) * width / 2f * (1f + 0.35f * Mathf.cosDeg(a));
-            wingPoly[p * 2] = cx + Angles.trnsx(ang, along) + Angles.trnsx(ang + 90f, across);
-            wingPoly[p * 2 + 1] = cy + Angles.trnsy(ang, along) + Angles.trnsy(ang + 90f, across);
-        }
-        Fill.poly(wingPoly, 32);
+        Draw.z(z);
     }
 
     @Override
