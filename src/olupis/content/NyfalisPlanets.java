@@ -379,7 +379,7 @@ public class NyfalisPlanets {
                 "  float fall = 1.0 - d;\n" +
                 "  float core = pow(fall, 3.2) * 0.85 + pow(fall, 9.0) * 0.6;\n" +
                 "  float ang = atan(v_uv.y, v_uv.x);\n" +
-                "  float rays = pow(abs(sin(ang * 5.0 + u_time * 0.05)), 18.0) + pow(abs(sin(ang * 3.0 - u_time * 0.03 + 1.3)), 24.0) * 0.8;\n" +
+                "  float rays = pow(abs(sin(ang * 5.0 + u_time * 0.005)), 18.0) + pow(abs(sin(ang * 3.0 - u_time * 0.003 + 1.3)), 24.0) * 0.8;\n" +
                 "  float a = core + rays * pow(fall, 2.2) * 0.35;\n" +
                 "  gl_FragColor = vec4(u_color.rgb, u_color.a * a);\n" +
                 "}");
