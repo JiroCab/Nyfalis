@@ -64,6 +64,7 @@ public class NyfalisSettingsDialog {
             table.checkPref(NyfalisMenu.setting, true);
             table.checkPref(NyfalisUiStyle.setting, true, NyfalisUiStyle::set);
             table.checkPref(NyfalisScreenShader.setting, true);
+            table.checkPref(olupis.world.NyfFlow.setting, true);
             table.checkPref("nyfalis-cloud-shadows", true);
             table.checkPref("nyfalis-cloud-shadows-others", false);
             slider(table, "nyfalis-pdl-status-trans",15, 0, 100, 1, i -> i == 0 ? "@off" : i + "%");

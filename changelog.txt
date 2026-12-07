@@ -1,6 +1,6 @@
 == Nyfalis Major change log ==
 https://github.com/JiroCab/Olupis
-Last updated on 12/04/2026 (+0utc) by Remington
+Last updated on 12/07/2026 (+0utc) by Remington
 
 = Version 2-0-1 () =
     ! Heads up: Don't update on maps with Calyx yet, it is still wip and will break them
@@ -28,6 +28,7 @@ Last updated on 12/04/2026 (+0utc) by Remington
     + Added: Nyfalis now has its own star system around Viridis, a pale green-white dwarf star with a faint debris ring, a hazy dust disc & two asteroid belts (one tilted 37 degrees), instead of sharing Serpulo & Erekir's sun
     + Added: Shaped blocks, blocks can now have any footprint (L, T, etc.) instead of only squares. The whole shape shows as one build scaffold until it is done, rotates, takes damage/items on any tile & deconstructs as one. A test L block is in the effect tab outside the campaign (placeholder sprite)
     + Added: Nyfalis UI style, the whole UI (HUD, settings, editor, research, planet screen, database & all dialogs) now uses the main menu's look: flat square stone panels, moss borders & moss green highlights instead of yellow. Can be turned off live in settings > Nyfalis > Nyfalis UI style
+    + Added: Flowing water, water now visibly streams in a direction. Editor > water flow tool (under the tools): drag along a river or click points to draw flow paths, drag points to move them, set each path's reach & speed. Flow water tiles stream the way they point too. Optional "current pushes units" per map pushes ground & naval units along. Saved in the map & can be turned off in settings
     ~ Changed: Calyx core & heart use the new sprite with a soft blurred shadow instead of the hard one, & moss around them no longer loads with a dying tint
     ~ Reworked: Ammo, ammo units now use a in house system instead of vanilla's & got reasonable ammo caps instead of the default 500
     ~ Reworked: Zoner & Regioner, regioner is now a strafing craft that unloads a clip before running back to a carrier, both got updated sprites with a purple accent

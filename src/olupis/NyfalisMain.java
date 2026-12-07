@@ -82,6 +82,7 @@ public class NyfalisMain extends Mod{
         Events.on(ContentInitEvent.class, e -> NyfWorldFuckingHelper.initLevelMap());
 
         Events.on(WorldLoadEvent.class, l ->{
+            NyfFlow.load();
             /*Delayed since custom games, for some reason needs it*/
             NyfalisVars.reset();
             Time.run(0.5f * Time.toSeconds, NyfalisMain::sandBoxCheck);
@@ -152,6 +153,8 @@ public class NyfalisMain extends Mod{
                 NyfalisStartUpUis.nyfAdditionalRules(Reflect.get((Object)Reflect.get(ui.editor, "infoDialog"), "ruleInfo"));
                 //editor > info > screen shader
                 NyfalisShaderDialog.addToMapInfo(Reflect.get(ui.editor, "infoDialog"));
+                //editor > tools > water flow paths
+                NyfFlowEditor.install();
             });
 
 
@@ -201,6 +204,8 @@ public class NyfalisMain extends Mod{
         Events.run(Trigger.update, () -> {
             NyfalisSettingsDialog.updateSettings();
             NyfWorldFuckingHelper.allUpdaters();
+            NyfFlow.update();
+            NyfFlow.updateShader();
         });
 
         Events.run(Trigger.draw, () -> {

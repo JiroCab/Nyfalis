@@ -17,6 +17,8 @@ import mindustry.world.blocks.environment.*;
 import olupis.content.*;
 
 public class FlowWaterTile extends Floor{
+    /** how fast the water shader streams over flow tiles, 0..1, see NyfFlow */
+    public static float flowSpeed = 0.5f;
     public @Nullable Block parent;
     public Effect effect = NyfalisFxs.envFlowWater;
     public Sound soundEffect = Sounds.none;
