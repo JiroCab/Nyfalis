@@ -25,7 +25,12 @@ public class NyfWeatherRenderer{
     static @Nullable TextureRegion wetRegion;
     static @Nullable FogShader fogShader;
     static boolean fogFailed;
-    static float fogOffX, fogOffY, sheetOffX, sheetOffY;
+    static float fogOffX, fogOffY, sheetOffX, sheetOffY, sporeOffX, sporeOffY;
+    /** how far each rain layer has fallen and drifted, built up frame by frame so the rain never jumps when the wind changes */
+    static final double[] layerOffX = new double[3], layerOffY = new double[3];
+    /** eased wind push so gusts lean the rain in gradually */
+    static float pushSmooth;
+    static @Nullable TextureRegion sheetRegion;
     static final Color tmp = new Color(), tmp2 = new Color();
 
     /** rain layers far to near: drops per world unit squared, length, fall speed, stroke, alpha */
@@ -209,7 +214,6 @@ public class NyfWeatherRenderer{
         float pad = 30f;
         float S = Mathf.ceil((Math.max(cam.width, cam.height) + pad * 2f) / 16f) * 16f;
         float ox = cam.x - pad, oy = cam.y - pad;
-        float t = Time.time;
         int q = quality();
         Color rainCol = NyfWeatherType.rain.color, acidCol = NyfWeatherType.acidRain.color;
 
@@ -218,6 +222,8 @@ public class NyfWeatherRenderer{
         float wlen = Mathf.len(windX, windY);
         float dirx = wlen > 0.001f ? windX / wlen : 0f;
         float push = Math.min(wlen, 1f) * slant;
+        pushSmooth = Mathf.lerpDelta(pushSmooth, push, 0.02f);
+        push = pushSmooth;
 
         for(int l = (q == 0 ? 1 : 0); l < layers.length; l++){
             float[] lay = layers[l];
@@ -225,12 +231,14 @@ public class NyfWeatherRenderer{
             float speed = lay[2];
             float vx = dirx * push * speed * 1.1f, vy = -speed;
             float ang = Angles.angle(vx, vy);
+            layerOffX[l] += vx * Time.delta;
+            layerOffY[l] += vy * Time.delta;
             Lines.stroke(lay[3]);
             for(int i = 0; i < count; i++){
                 float h1 = hash(i, l * 7 + 1), h2 = hash(i, l * 7 + 2), h3 = hash(i, l * 7 + 3), h4 = hash(i, l * 7 + 4);
                 float spd = 0.85f + 0.3f * h3;
-                float px = wrap(h1 * S + t * vx * spd - ox, S) + ox;
-                float py = wrap(h2 * S + t * vy * spd - oy, S) + oy;
+                float px = wrap((float)((h1 * S + layerOffX[l] * spd - ox) % S), S) + ox;
+                float py = wrap((float)((h2 * S + layerOffY[l] * spd - oy) % S), S) + oy;
                 float r = rainAt(px, py);
                 if(h4 >= r) continue;
                 float acid = sample(acidGrid, px, py);
@@ -311,10 +319,22 @@ public class NyfWeatherRenderer{
             cloudNoise.setWrap(Texture.TextureWrap.repeat);
             cloudNoise.setFilter(Texture.TextureFilter.linear);
         }
+        if(sheetRegion == null) sheetRegion = new TextureRegion(cloudNoise);
+        sheetOffX += windX * pushSmooth * 2.2f * Time.delta;
+        sheetOffY += -1.4f * Time.delta;
         tmp.set(0.68f, 0.74f, 0.8f, 1f);
-        Weather.drawNoise(cloudNoise, tmp, 520f, s * 0.11f * alpha, 2.4f, 1f, windX * 1.5f, -0.6f, 0.13f);
-        Weather.drawNoise(cloudNoise, tmp, 300f, s * 0.06f * alpha, 3.6f, 1f, windX * 1.8f, -0.8f, 0.61f);
+        sheet(520f, s * 0.11f * alpha, sheetOffX, sheetOffY, 0.13f);
+        sheet(300f, s * 0.06f * alpha, sheetOffX * 1.3f, sheetOffY * 1.4f, 0.61f);
         Draw.reset();
+    }
+
+    /** one scrolling layer of the cloud texture over the camera */
+    static void sheet(float scl, float opacity, float offx, float offy, float offset){
+        Rect cam = Core.camera.bounds(Tmp.r2);
+        float u = (cam.x - offx) / scl + offset, v = -(cam.y - offy) / scl + offset;
+        sheetRegion.set(u, v, u + cam.width / scl, v - cam.height / scl);
+        Draw.color(tmp, opacity);
+        Draw.rect(sheetRegion, cam.x + cam.width / 2f, cam.y + cam.height / 2f, cam.width, cam.height);
     }
 
     static void drawFog(float alpha){
@@ -343,9 +363,11 @@ public class NyfWeatherRenderer{
         float ox = cam.x - 10f, oy = cam.y - 10f;
         int count = (int)(S * S / 1800f * (quality() == 0 ? 0.4f : 1f));
         float t = Time.time;
+        sporeOffX += windX * 0.25f * Time.delta;
+        sporeOffY += (windY * 0.12f + 0.05f) * Time.delta;
         for(int i = 0; i < count; i++){
-            float px = wrap(hash(i, 51) * S + t * (windX * 0.25f + Mathf.sin(t / 90f + i, 1f, 0.15f)) - ox, S) + ox;
-            float py = wrap(hash(i, 52) * S + t * (windY * 0.12f + 0.05f) + Mathf.cos(t / 70f + i * 1.3f) * 3f - oy, S) + oy;
+            float px = wrap(hash(i, 51) * S + sporeOffX + Mathf.sin(t / 90f + i) * 6f - ox, S) + ox;
+            float py = wrap(hash(i, 52) * S + sporeOffY + Mathf.cos(t / 70f + i * 1.3f) * 3f - oy, S) + oy;
             float m = sample(mossGrid, px, py) * fogAt(px, py);
             if(hash(i, 53) >= m) continue;
             float tw = Mathf.absin(t / 40f + i, 1f, 1f);
