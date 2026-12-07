@@ -287,7 +287,10 @@ public class NyfWeather{
             }else s.radius = s.rMax;
         }
 
-        float env = Mathf.curve(t, 0f, 0.18f) * (1f - Mathf.curve(t, 0.82f, 1f));
+        //fog gathers slowly and lingers, rain arrives a bit quicker
+        float in = s.fadeIn > 0f ? Mathf.clamp(s.age / s.fadeIn) : Mathf.curve(t, 0f, s.type.isRain ? 0.18f : 0.32f);
+        float out = 1f - Mathf.curve(t, s.type.isRain ? 0.82f : 0.75f, 1f);
+        float env = in * out;
         env = env * env * (3f - 2f * env);
 
         float amp, period;
@@ -317,7 +320,8 @@ public class NyfWeather{
 
         float target = dynamic() ? Mathf.clamp((base + s.gust) * env) : s.peak * env;
         if(s.dying) target = 0f;
-        s.strength = Mathf.approachDelta(Mathf.lerpDelta(s.strength, target, 0.015f), target, 0.0004f);
+        float rate = s.type.isRain ? 0.015f : 0.006f;
+        s.strength = Mathf.approachDelta(Mathf.lerpDelta(s.strength, target, rate), target, 0.0002f);
 
         //mist after heavy rain
         if(s.type.isRain && !s.spawnedMist && !s.dying && profile.mistAfterRain && t > 0.7f && s.peak > 0.45f){
@@ -580,7 +584,7 @@ public class NyfWeather{
         @Override
         public void write(DataOutput stream) throws IOException{
             Writes w = new Writes(stream);
-            w.b(1);
+            w.b(2);
             writeStorms(w);
         }
 
@@ -614,6 +618,9 @@ public class NyfWeather{
         s.radius = s.r0 = s.rMax;
         s.age = s.life * 0.25f;
         s.breakUp = false;
+        //still builds up instead of popping in
+        s.strength = 0f;
+        s.fadeIn = s.age + (type.isRain ? 10f : 30f) * 60f;
         return s;
     }
 

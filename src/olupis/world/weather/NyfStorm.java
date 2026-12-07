@@ -29,6 +29,8 @@ public class NyfStorm{
     /** mist left behind by heavy rain, doesn't count towards the storm limit */
     public boolean child;
     public boolean spawnedMist;
+    /** if > 0, ticks to build up instead of the usual share of its life (previews) */
+    public float fadeIn;
 
     /** short gust state (rain) */
     public float gust, gustTarget, gustTimer;
@@ -64,6 +66,7 @@ public class NyfStorm{
         w.f(strength); w.f(peak); w.f(min);
         w.f(age); w.f(life);
         w.i(seed);
+        w.f(fadeIn);
         w.b((breakUp ? 1 : 0) | (dying ? 2 : 0) | (child ? 4 : 0) | (spawnedMist ? 8 : 0));
     }
 
@@ -80,6 +83,7 @@ public class NyfStorm{
         s.strength = r.f(); s.peak = r.f(); s.min = r.f();
         s.age = r.f(); s.life = r.f();
         s.seed = r.i();
+        s.fadeIn = r.f();
         int flags = r.b();
         s.breakUp = (flags & 1) != 0;
         s.dying = (flags & 2) != 0;

@@ -50,7 +50,8 @@ void main(){
     }
 
     // how thick the fog is here: pools in low wet ground, thins on rock
-    float dens = clamp(d * (0.45 + 0.8 * pool), 0.0, 1.0);
+    // thin fog forms over water and low ground first, then spreads onto higher ground as it thickens
+    float dens = clamp(d * mix(pool * 1.3, 0.45 + 0.8 * pool, smoothstep(0.15, 0.8, d)), 0.0, 1.0);
 
     float t = u_time;
     float n = 0.0, wsum = 0.0;
