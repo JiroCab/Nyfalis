@@ -56,6 +56,7 @@ public class NyfalisMain extends Mod{
         NyfalisBlocks.LoadBlocks();
         NyfalisSchematic.LoadSchematics();
         NyfalisAttributeWeather.loadWeather();
+        olupis.world.weather.NyfWeatherType.load();
         NyfalisPlanets.LoadPlanets();
         NyfalisSectors.LoadSectors();
         NyfalisPackets.LoadPackets();
@@ -74,6 +75,7 @@ public class NyfalisMain extends Mod{
         loadModSupport();
         EnvUpdater.load();
         CalyxSectors.load();
+        olupis.world.weather.NyfWeather.load();
         olupis.world.blocks.calyx.ineternal.CalyxSeams.load();
 
         //Load sounds once they're added to the file tree
@@ -210,6 +212,7 @@ public class NyfalisMain extends Mod{
 
         Events.run(Trigger.draw, () -> {
             NyfWorldFuckingHelper.allDrawers();
+            olupis.world.weather.NyfWeatherRenderer.draw();
             NyfalisScreenShader.queue();
         });
     }

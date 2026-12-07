@@ -1,5 +1,7 @@
 package olupis.world.planets;
 
+import olupis.world.weather.*;
+
 import arc.graphics.*;
 import arc.math.*;
 import arc.math.geom.*;
@@ -690,12 +692,31 @@ public class SeredrisPlanetGenerator extends PlanetGenerator{
         }
     }
 
+    static int sectorStyle(Sector sector){
+        int r = Mathf.randomSeed(sector.id, 7, 100);
+        return r < 15 ? NyfWeatherProfile.steady : r < 75 ? NyfWeatherProfile.changing : NyfWeatherProfile.stormy;
+    }
+
     @Override
     public void addWeather(Sector sector, Rules rules){
         //prefer custom weather set by mapmakers
+        //Nyfalis sectors use Nyfalis weather (olupis.world.weather), vanilla entries of the same kinds are converted
         if(sector.preset != null){
-            rules.weather = sector.preset.generator.map.rules().weather.copy();
-            if(rules.weather.size >= 1) return;
+            Rules mapRules = sector.preset.generator.map.rules();
+            rules.weather = mapRules.weather.copy();
+            if(mapRules.tags.containsKey(NyfWeather.tag)){
+                rules.tags.put(NyfWeather.tag, mapRules.tags.get(NyfWeather.tag));
+                NyfWeather.fromVanilla(rules.weather, true);
+                return;
+            }
+            if(rules.weather.size >= 1){
+                NyfWeatherProfile p = NyfWeather.fromVanilla(rules.weather, true);
+                if(!p.isEmpty()){
+                    p.style = sectorStyle(sector);
+                    rules.tags.put(NyfWeather.tag, p.write());
+                }
+                return;
+            }
         }
 
         //apply weather based on terrain
@@ -737,21 +758,21 @@ public class SeredrisPlanetGenerator extends PlanetGenerator{
         boolean hasDesert = floors.length > 0 && !hasSnow && !hasRain && floors[0] == Blocks.sand;
         boolean hasSpores = floors.length > 0 && (floors[0].name.contains("calyx") || floors[0].name.contains("moss") || floors[0].name.contains("tainted"));
 
+        NyfWeatherProfile p = new NyfWeatherProfile();
+        p.style = sectorStyle(sector);
+        p.calm = 0.35f + Mathf.randomSeed(sector.id, 6, 30) / 100f;
         //constant
-        WeatherEntry ar = new WeatherEntry(NyfalisAttributeWeather.acidRain);
-        ar.minDuration = (10 + Mathf.randomSeed(sector.id, 1, 10)) * Time.toMinutes;
-        ar.maxDuration = (20 + Mathf.randomSeed(sector.id, 2, 20)) * Time.toMinutes;
-        ar.minFrequency = (10 + Mathf.randomSeed(sector.id, 5, 16)) * Time.toMinutes;
-        ar.maxFrequency = (70 + Mathf.randomSeed(sector.id, 3, 21)) * Time.toMinutes;
-        rules.weather.add(ar);
+        p.add(NyfWeatherType.acidRain, 1f, 0.12f, 0.9f);
 
         if(hasSnow){
             rules.weather.add(new WeatherEntry(Weathers.snow));
         }
 
         if(hasRain){
-            rules.weather.add(new WeatherEntry(Weathers.rain));
-            rules.weather.add(new WeatherEntry(Weathers.fog));
+            p.add(NyfWeatherType.rain, 1.2f, 0.12f, 1f);
+            p.add(NyfWeatherType.fog, 0.8f, 0.2f, 0.9f);
+            //wetlands get wilder weather
+            if(floors.length > 0 && floors[0] instanceof Floor ff && ff.isLiquid) p.style = NyfWeatherProfile.stormy;
         }
 
         if(hasDesert){
@@ -759,7 +780,8 @@ public class SeredrisPlanetGenerator extends PlanetGenerator{
         }
 
         if(hasSpores){
-            rules.weather.add(new WeatherEntry(NyfalisAttributeWeather.mossMist));
+            p.add(NyfWeatherType.mossMist, 1f, 0.2f, 0.85f);
         }
+        rules.tags.put(NyfWeather.tag, p.write());
     }
 }

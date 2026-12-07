@@ -11,6 +11,7 @@ public class NyfalisPackets {
         Net.registerPacket(NyfalisDebugPackets::new);
         Net.registerPacket(ConstructorCheatConfigPacket::new);
         Net.registerPacket(NyfalisNetRedirectPaylodPacket::new);
+        Net.registerPacket(olupis.world.weather.NyfWeatherSyncPacket::new);
 
     }
 

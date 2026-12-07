@@ -215,7 +215,7 @@ public class NyfFlow{
         public void apply(){
             setUniformf("u_campos", Core.camera.position.x - Core.camera.width / 2, Core.camera.position.y - Core.camera.height / 2);
             setUniformf("u_resolution", Core.camera.width, Core.camera.height);
-            setUniformf("u_time", Time.time);
+            setUniformf("u_time", olupis.world.weather.NyfWeather.flowTime);
             setUniformf("u_flowsize", Math.max(fw, 1), Math.max(fh, 1));
             texture().bind(1);
             renderer.effectBuffer.getTexture().bind(0);

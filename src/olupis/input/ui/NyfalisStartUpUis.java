@@ -366,6 +366,7 @@
             }, () -> rules.hasEnv(NyfalisAttributeWeather.nyfalian));
 
             tagCheck(in, rules, "@rules.nyf-damagingweather", b -> nyfRule.damagingWeather = b, () -> nyfRule.damagingWeather);
+            olupis.world.weather.NyfWeatherRulesUI.build(in, rules);
 
             tagCheck(in, rules, "@rules.nyf-calyxspreading", b -> nyfRule.calyxSpreading = b, () -> nyfRule.calyxSpreading);
             tagNumber(in, rules, "@rules.nyf-calyxspreadingfactor", f -> nyfRule.calyxSpreadingFactor = f, () -> nyfRule.calyxSpreadingFactor );

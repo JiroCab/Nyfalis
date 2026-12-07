@@ -65,6 +65,9 @@ public class NyfalisSettingsDialog {
             table.checkPref(NyfalisUiStyle.setting, true, NyfalisUiStyle::set);
             table.checkPref(NyfalisScreenShader.setting, true);
             table.checkPref(olupis.world.NyfFlow.setting, true);
+            table.checkPref(olupis.world.weather.NyfWeather.settingDynamic, true);
+            table.sliderPref(olupis.world.weather.NyfWeather.settingQuality, 2, 0, 2, 1, i -> Core.bundle.get("setting.nyfalis-weather-quality." + i));
+            table.checkPref(olupis.world.weather.NyfWeather.settingWet, true);
             table.checkPref("nyfalis-cloud-shadows", true);
             table.checkPref("nyfalis-cloud-shadows-others", false);
             slider(table, "nyfalis-pdl-status-trans",15, 0, 100, 1, i -> i == 0 ? "@off" : i + "%");

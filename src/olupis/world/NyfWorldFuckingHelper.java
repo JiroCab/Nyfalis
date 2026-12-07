@@ -329,28 +329,22 @@ public class NyfWorldFuckingHelper{
     }
 
     public static void updateFloodPlane(){
-
-        if(Groups.weather.isEmpty()){
-            floodPlaneLevel = Mathf.lerpDelta(floodPlaneLevel, 0.0f, 0.0025f);
-            return;
-        }
-
-
-        if(Groups.weather.contains(w -> w.weather instanceof RainWeather)){
-            int cnt = 0;
-            float avrg = 0f;
-
-            for(int i = 0; i < Groups.weather.size(); i++){
-                WeatherState w = Groups.weather.index(i);
-
-                if(w.weather instanceof RainWeather){
-                    cnt++;
-                    avrg += w.intensity;
-                }
+        //vanilla rain, if a map still has it
+        float vanilla = 0f;
+        int cnt = 0;
+        for(int i = 0; i < Groups.weather.size(); i++){
+            WeatherState w = Groups.weather.index(i);
+            if(w.weather instanceof RainWeather){
+                cnt++;
+                vanilla += w.intensity * w.opacity;
             }
-
-            floodPlaneLevel = Mathf.lerpDelta(floodPlaneLevel, Math.max(0.0f, avrg/cnt), 0.0025f);
         }
+        if(cnt > 0) vanilla /= cnt;
+
+        //Nyfalis rain: how much of the map it is raining on and how hard
+        float nyf = Mathf.clamp(olupis.world.weather.NyfWeather.mapRain * 1.6f);
+
+        floodPlaneLevel = Mathf.lerpDelta(floodPlaneLevel, Math.max(vanilla, nyf), 0.0025f);
     }
 
     static Seq<Tile> trees  = new Seq<>();
