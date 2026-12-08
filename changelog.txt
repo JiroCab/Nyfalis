@@ -4,6 +4,7 @@ Last updated on 12/08/2026 (+0utc) by Remington
 
 = Version 2-0-1 () = Weaving Water & Weather update
     ! Heads up: Don't update on maps with Calyx yet, it is still wip and will break them
+    ~ Fixed: Nyfalis main menu crashing the game on Foo's Client (its save preview works differently)
     ~ Units: Aero is now Flit (dragonfly line remaster, T1): new organic damselfly sprite, motion-blurred buzzing wings (wing-shaped blur sweeping inside a soft arc), legs fold under the body while flying, no engine glow, razor wing slashes instead of the cutting laser. Internal name is now flit; old saves map aero to flit
     ~ Fixed: Flit wings no longer freeze on units spawned late in long games (waves, commands)
     + Status added: Buffeted (slower movement & reload), applied by the dragonfly line

@@ -192,8 +192,10 @@ public class NyfalisMenu{
                 preview.update(() -> {
                     //saving rewrites the preview and disposes the old texture, so fall back and fetch it again
                     if(draw.getRegion().texture.isDisposed()) draw.setRegion(def);
-                    Texture tex = slot.previewTexture();
-                    if(draw.getRegion() == def && tex != null) draw.setRegion(new TextureRegion(tex));
+                    if(draw.getRegion() == def){
+                        TextureRegion tex = previewOf(slot);
+                        if(tex != null) draw.setRegion(tex);
+                    }
                 });
                 b.table(new Panel(Color.valueOf("0b0d0aff"), rustDark), p -> p.add(preview).grow().pad(3f * u)).size(128f * u, 88f * u);
 
@@ -512,5 +514,23 @@ public class NyfalisMenu{
             Fill.crect(x + width - s, y, s, height);
             Draw.color(1f, 1f, 1f, a);
         }
+    }
+
+    static java.lang.reflect.Method previewMethod;
+    static boolean previewFailed;
+
+    /** A save's preview. Vanilla returns a Texture, some clients (Foo's) return a TextureRegion, so look it up at runtime. */
+    static @arc.util.Nullable TextureRegion previewOf(SaveSlot slot){
+        if(previewFailed) return null;
+        try{
+            if(previewMethod == null) previewMethod = SaveSlot.class.getMethod("previewTexture");
+            Object o = previewMethod.invoke(slot);
+            if(o instanceof TextureRegion r) return r;
+            if(o instanceof Texture t) return new TextureRegion(t);
+        }catch(Throwable e){
+            previewFailed = true;
+            arc.util.Log.err("[Nyfalis] couldn't get the save preview for the main menu", e);
+        }
+        return null;
     }
 }
