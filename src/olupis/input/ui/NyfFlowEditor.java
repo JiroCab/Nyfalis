@@ -47,6 +47,8 @@ public class NyfFlowEditor{
         ui.editor.hidden(() -> setActive(false));
         Events.run(mindustry.game.EventType.Trigger.update, () -> {
             if(active && (!ui.editor.isShown() || view().getTool() != EditorTool.pick)) setActive(false);
+            //a Wulfs Mapping Editor tool was picked: it keeps the parked tool, we step aside
+            if(active && WulfsMappingCompat.toolActive()) setActive(false);
             if(active && !Core.scene.hasField() && Core.scene.getDialog() == ui.editor){
                 if(Core.input.keyTap(KeyCode.del) || Core.input.keyTap(KeyCode.forwardDel)) deletePoint();
             }
@@ -95,6 +97,8 @@ public class NyfFlowEditor{
         if(active == on) return;
         active = on;
         if(on){
+            //only one tool that parks the vanilla tool at a time
+            WulfsMappingCompat.deselect();
             String raw = state.rules.tags.get(NyfFlow.tag);
             data = raw == null ? new FlowData() : FlowData.read(raw);
             selPath = selPoint = -1;
@@ -102,7 +106,7 @@ public class NyfFlowEditor{
             //park the vanilla tool on "pick" so it doesn't paint underneath
             view().setTool(EditorTool.pick);
             NyfFlow.build(data);
-        }else if(ui.editor.isShown() && view().getTool() == EditorTool.pick){
+        }else if(ui.editor.isShown() && view().getTool() == EditorTool.pick && !WulfsMappingCompat.toolActive()){
             view().setTool(EditorTool.pencil);
         }
         rebuild();
@@ -375,7 +379,9 @@ public class NyfFlowEditor{
                 if(view.getScene() == null) return;
                 Vec2 p = view.localToStageCoordinates(Tmp.v1.set(0, view.getHeight()));
                 panel.pack();
-                panel.setPosition(p.x + 8f, p.y - 8f, Align.topLeft);
+                //under the Wulfs Mapping Editor's options when those are open in the same corner
+                Table other = WulfsMappingCompat.visiblePanel();
+                panel.setPosition(p.x + 8f, (other != null ? Math.min(p.y, other.y) : p.y) - 8f, Align.topLeft);
             });
             panel.toFront();
             return;
@@ -431,7 +437,9 @@ public class NyfFlowEditor{
             if(view.getScene() == null) return;
             Vec2 p = view.localToStageCoordinates(Tmp.v1.set(0, view.getHeight()));
             panel.pack();
-            panel.setPosition(p.x + 8f, p.y - 8f, Align.topLeft);
+            //under the Wulfs Mapping Editor's options when those are open in the same corner
+            Table other = WulfsMappingCompat.visiblePanel();
+            panel.setPosition(p.x + 8f, (other != null ? Math.min(p.y, other.y) : p.y) - 8f, Align.topLeft);
         });
         panel.toFront();
     }

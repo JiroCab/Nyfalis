@@ -63,6 +63,19 @@ public class NyfWeatherEditor{
             overlay = new Overlay(view());
             ui.editor.addChild(overlay);
         }
+        //weather goes under the tool overlays (water flow paths, Wulfs Mapping Editor selections) so those stay readable
+        int first = -1;
+        for(int i = 0; i < ui.editor.getChildren().size; i++){
+            Element e = ui.editor.getChildren().get(i);
+            if(e != overlay && e.getClass().getSimpleName().equals("Overlay")){
+                first = i;
+                break;
+            }
+        }
+        if(first >= 0 && ui.editor.getChildren().indexOf(overlay) > first){
+            overlay.remove();
+            ui.editor.addChildAt(first, overlay);
+        }
         if(panel == null || panel.parent != ui.editor){
             panel = new Table(Styles.black8);
             panel.touchable = Touchable.enabled;
