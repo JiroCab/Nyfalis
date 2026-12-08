@@ -181,6 +181,7 @@ public class NyfWeather{
         }
 
         NyfWeatherRenderer.updateSound();
+        NyfLightning.update();
     }
 
     // region scheduler + director

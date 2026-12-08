@@ -49,6 +49,10 @@ public class NyfWeatherRulesUI{
                 p.mistAfterRain = b;
                 save.run();
             }).row();
+            t.check("@rules.nyf-weather.lightning", p.lightning, b -> {
+                p.lightning = b;
+                save.run();
+            }).row();
 
             for(NyfWeatherType type : NyfWeatherType.all){
                 t.table(Tex.whiteui, row -> {

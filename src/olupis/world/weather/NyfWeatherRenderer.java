@@ -141,6 +141,7 @@ public class NyfWeatherRenderer{
             });
         }
 
+        NyfLightning.draw();
         if(storms.isEmpty()) return;
 
         if(camRain > 0.005f || maxVisible(rainGrid) > 0.005f){

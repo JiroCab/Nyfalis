@@ -4,7 +4,7 @@ import arc.struct.*;
 import arc.util.*;
 
 /** What weather a map gets. Stored in the map's rules tags (key {@link NyfWeather#tag}) as
- * "1;style;calm;mist|type,chance,min,max|...". */
+ * "1;style;calm;mist;lightning|type,chance,min,max|...". */
 public class NyfWeatherProfile{
     public static final int steady = 0, changing = 1, stormy = 2;
     public static final String[] styleNames = {"steady", "changing", "stormy"};
@@ -15,6 +15,8 @@ public class NyfWeatherProfile{
     public float calm = 0.5f;
     /** heavy rain leaves mist behind */
     public boolean mistAfterRain = true;
+    /** downpours bring lightning and thunder */
+    public boolean lightning = true;
     public Seq<Entry> entries = new Seq<>();
 
     public static class Entry{
@@ -55,12 +57,13 @@ public class NyfWeatherProfile{
         p.style = style;
         p.calm = calm;
         p.mistAfterRain = mistAfterRain;
+        p.lightning = lightning;
         for(Entry e : entries) p.entries.add(e.copy());
         return p;
     }
 
     public String write(){
-        StringBuilder b = new StringBuilder("1;").append(style).append(';').append(f(calm)).append(';').append(mistAfterRain ? 1 : 0);
+        StringBuilder b = new StringBuilder("1;").append(style).append(';').append(f(calm)).append(';').append(mistAfterRain ? 1 : 0).append(';').append(lightning ? 1 : 0);
         for(Entry e : entries){
             b.append('|').append(e.type.name).append(',').append(f(e.chance)).append(',').append(f(e.min)).append(',').append(f(e.max));
         }
@@ -79,6 +82,7 @@ public class NyfWeatherProfile{
             if(head.length > 1) p.style = Math.max(0, Math.min(2, Strings.parseInt(head[1], changing)));
             if(head.length > 2) p.calm = Strings.parseFloat(head[2], 0.5f);
             if(head.length > 3) p.mistAfterRain = !head[3].equals("0");
+            if(head.length > 4) p.lightning = !head[4].equals("0");
             for(int i = 1; i < parts.length; i++){
                 String[] v = parts[i].split(",");
                 NyfWeatherType type = NyfWeatherType.get(v[0]);
