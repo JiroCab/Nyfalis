@@ -21,7 +21,9 @@ import static olupis.world.weather.NyfWeather.*;
  * and fog through assets/shaders/nyffog.frag. Everything is procedural, no sprites. */
 public class NyfWeatherRenderer{
     static @Nullable Texture wetTexture, poolTexture, fieldTexture, cloudNoise;
-    static @Nullable Pixmap wetPix, fieldPix;
+    static @Nullable Pixmap wetPix, fieldPix, rainPix;
+    static @Nullable Texture rainTexture;
+    static @Nullable TextureRegion rainRegion;
     static @Nullable TextureRegion wetRegion;
     static @Nullable FogShader fogShader;
     static boolean fogFailed;
@@ -79,6 +81,14 @@ public class NyfWeatherRenderer{
         poolTexture = new Texture(pp);
         poolTexture.setFilter(Texture.TextureFilter.linear);
         pp.dispose();
+
+        if(rainPix != null) rainPix.dispose();
+        rainPix = new Pixmap(gw, gh);
+        if(rainTexture != null) rainTexture.dispose();
+        rainTexture = new Texture(rainPix);
+        rainTexture.setFilter(Texture.TextureFilter.linear);
+        rainRegion = new TextureRegion(rainTexture);
+        rainDirty = true;
 
         if(fieldPix != null) fieldPix.dispose();
         fieldPix = new Pixmap(gw, gh);
@@ -301,13 +311,22 @@ public class NyfWeatherRenderer{
         Draw.reset();
     }
 
-    /** the sky darkens under heavy rain */
+    /** the sky darkens under heavy rain, following the storm itself so a passing storm casts its own shadow */
     static void drawGloom(float alpha){
-        float g = Mathf.curve(camRain, 0.2f, 1f);
-        if(g <= 0.001f) return;
-        Rect cam = Core.camera.bounds(Tmp.r2);
-        Draw.color(0.03f, 0.05f, 0.09f, g * 0.24f * alpha);
-        Fill.crect(cam.x, cam.y, cam.width, cam.height);
+        if(rainRegion == null) return;
+        if(rainDirty && rainPix != null && rainPix.width == gw && rainPix.height == gh){
+            rainDirty = false;
+            for(int y = 0; y < gh; y++){
+                for(int x = 0; x < gw; x++){
+                    float g = Mathf.curve(rainGrid[x + y * gw], 0.15f, 1f);
+                    rainPix.set(x, gh - 1 - y, 0xffffff00 | (int)(g * 255));
+                }
+            }
+            rainTexture.draw(rainPix);
+        }
+        float w = gw * cell * tilesize, h = gh * cell * tilesize;
+        Draw.color(0.04f, 0.06f, 0.12f, 0.36f * alpha);
+        Draw.rect(rainRegion, w / 2f - tilesize / 2f, h / 2f - tilesize / 2f, w, h);
         Draw.reset();
     }
 

@@ -47,7 +47,7 @@ public class NyfWeather{
     public static float[] rainGrid = {}, acidGrid = {}, fogGrid = {}, mossGrid = {};
     /** per tile ground wetness 0..1, rises with rain and dries afterwards */
     public static float[] wet = {};
-    public static boolean fieldDirty, wetDirty;
+    public static boolean fieldDirty, wetDirty, rainDirty;
     /** average rain over the whole map, drives flood plains */
     public static float mapRain;
     /** around the camera */
@@ -457,6 +457,7 @@ public class NyfWeather{
         }
         mapRain = n > 0 ? total / n : 0f;
         fieldDirty = true;
+        rainDirty = true;
     }
 
     /** bilinear sample of a cell field at a world position */

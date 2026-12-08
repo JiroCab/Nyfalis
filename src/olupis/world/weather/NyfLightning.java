@@ -39,7 +39,7 @@ public class NyfLightning{
     }
 
     static class Thunder{
-        float delay, volume, pan, pitch;
+        float delay, volume, pan, pitch, x, y, power;
         boolean close;
     }
 
@@ -119,11 +119,23 @@ public class NyfLightning{
         t.volume = Mathf.clamp(1f - dst / (tilesize * 260f)) * (0.35f + 0.65f * st.power);
         t.pan = Mathf.clamp((x - Core.camera.position.x) / (Core.camera.width * 1.5f), -1f, 1f);
         t.pitch = Mathf.random(0.5f, 0.7f);
+        t.x = x;
+        t.y = y;
+        t.power = st.power;
         if(t.volume > 0.02f) thunders.add(t);
         return st;
     }
 
+    /** strikes closer than this to the player shake the screen, strongest right on top of them */
+    static final float shakeRange = 30f * 8f;
+
     static void play(Thunder t){
+        //screen shake for strikes near the player (uses the game's screen shake setting)
+        float px = player != null && player.unit() != null && !player.unit().dead ? player.unit().x : Core.camera.position.x;
+        float py = player != null && player.unit() != null && !player.unit().dead ? player.unit().y : Core.camera.position.y;
+        float near = 1f - Mathf.clamp(Mathf.dst(t.x, t.y, px, py) / shakeRange);
+        if(near > 0f) renderer.shake(near * near * (3f + 4f * t.power), 18f + 22f * near);
+
         float vol = t.volume * Core.settings.getInt("sfxvol", 100) / 100f * Core.settings.getInt("ambientvol", 100) / 100f;
         if(vol <= 0.01f) return;
         if(t.close) (Mathf.randomBoolean() ? Sounds.acceleratorLightning1 : Sounds.acceleratorLightning2).play(vol * 0.55f, Mathf.random(0.7f, 0.85f), t.pan);
