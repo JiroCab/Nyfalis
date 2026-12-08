@@ -53,8 +53,8 @@ public class NyfLightning{
     }
 
     public static void update(){
-        if(headless || !state.isGame()) return;
-        float delta = state.isPaused() ? 0f : Time.delta;
+        if(headless || !(state.isGame() || NyfWeather.editorPreview)) return;
+        float delta = NyfWeather.editorPreview ? Time.delta : state.isPaused() ? 0f : Time.delta;
 
         if(delta > 0f && allowed()){
             for(int i = 0; i < NyfWeather.storms.size; i++){
@@ -118,6 +118,12 @@ public class NyfLightning{
         return v;
     }
 
+    public static void clear(){
+        strikes.clear();
+        thunders.clear();
+        lastWindow.clear();
+    }
+
     /** Starts a strike at a world position. */
     public static Strike strike(float x, float y, float power, long seed){
         Strike st = new Strike();
@@ -151,7 +157,7 @@ public class NyfLightning{
         float px = player != null && player.unit() != null && !player.unit().dead ? player.unit().x : Core.camera.position.x;
         float py = player != null && player.unit() != null && !player.unit().dead ? player.unit().y : Core.camera.position.y;
         float near = 1f - Mathf.clamp(Mathf.dst(t.x, t.y, px, py) / shakeRange);
-        if(near > 0f) renderer.shake(near * near * (3f + 4f * t.power), 18f + 22f * near);
+        if(near > 0f && !NyfWeather.editorPreview) renderer.shake(near * near * (3f + 4f * t.power), 18f + 22f * near);
 
         float vol = t.volume * Core.settings.getInt("sfxvol", 100) / 100f * Core.settings.getInt("ambientvol", 100) / 100f;
         if(vol <= 0.01f) return;
@@ -206,7 +212,7 @@ public class NyfLightning{
     public static void draw(){
         if(headless || strikes.isEmpty() || level() == 0) return;
         float soft = level() == 1 ? 0.4f : 1f;
-        float alpha = renderer.weatherAlpha;
+        float alpha = NyfWeather.editorPreview ? 1f : renderer.weatherAlpha;
 
         Draw.draw(Layer.weather + 0.5f, () -> {
             Rect cam = Core.camera.bounds(Tmp.r2);
@@ -240,7 +246,7 @@ public class NyfLightning{
         });
 
         //light up the ground where the map uses lighting
-        if(state.rules.lighting){
+        if(state.rules.lighting && !NyfWeather.editorPreview){
             for(Strike st : strikes){
                 float f = flash(st) * st.power;
                 if(f > 0.01f) Drawf.light(st.x, st.y, 160f * f, glowColor, f);

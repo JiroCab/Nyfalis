@@ -82,6 +82,11 @@ public class NyfWeather{
             nextId = 1;
         }
         loadedFromSave = false;
+        allocate();
+    }
+
+    /** sizes the fields and textures for the current world */
+    static void allocate(){
         int w = world.width(), h = world.height();
         gw = Math.max(1, Mathf.ceil(w / (float)cell));
         gh = Math.max(1, Mathf.ceil(h / (float)cell));
@@ -146,21 +151,62 @@ public class NyfWeather{
     }
 
     public static void update(){
-        if(!state.isGame()) return;
+        if(!state.isGame() || editorPreview) return;
+        step(state.isPaused() ? 0f : Time.delta, state.isPaused());
+    }
 
+    // region editor preview
+
+    /** weather running over the map editor's view, see {@link olupis.input.ui.NyfWeatherEditor} */
+    public static boolean editorPreview;
+    /** in the editor preview: whether the map's weather rules spawn storms on their own */
+    public static boolean previewSchedule = true;
+
+    public static void beginEditorPreview(){
+        editorPreview = true;
+        storms.clear();
+        nextId = 1;
+        readProfile();
+        //first storm soon instead of minutes in
+        cooldown = 2f * 60f;
+        pendingWet = null;
+        allocate();
+        NyfLightning.clear();
+    }
+
+    /** restarts with the current terrain and rules, keeping nothing */
+    public static void restartEditorPreview(){
+        if(editorPreview) beginEditorPreview();
+    }
+
+    public static void endEditorPreview(){
+        if(!editorPreview) return;
+        editorPreview = false;
+        storms.clear();
+        wet = new float[0];
+        camRain = camFog = mapRain = 0f;
+        NyfLightning.clear();
+    }
+
+    /** one editor frame; speed 0 pauses */
+    public static void editorStep(float speed){
+        if(!editorPreview || world.width() * world.height() != wet.length) return;
+        step(Time.delta * speed, speed <= 0f);
+    }
+
+    // endregion
+
+    static void step(float delta, boolean paused){
         //map rules changed while playing (pause menu rules dialog)
         String raw = state.rules.tags.get(tag);
         if(raw != lastTag && (raw == null || !raw.equals(lastTag))) readProfile();
 
-        boolean paused = state.isPaused();
-        float delta = paused ? 0f : Time.delta;
-
         if(!paused){
             if(authority()){
-                schedule(delta);
+                if(!editorPreview || previewSchedule) schedule(delta);
                 for(int i = 0; i < storms.size; i++) direct(storms.get(i), delta);
                 storms.removeAll(s -> (s.dying || s.age >= s.life) && s.strength <= 0.004f);
-                effects(delta);
+                if(!editorPreview) effects(delta);
                 if(net.server() && (syncTimer += delta) >= 30f){
                     syncTimer = 0f;
                     net.send(new NyfWeatherSyncPacket(), false);
@@ -634,7 +680,8 @@ public class NyfWeather{
 
         @Override
         public boolean shouldWrite(){
-            return storms.any() || anyWet();
+            //the editor preview's storms never go into the map file
+            return !editorPreview && (storms.any() || anyWet());
         }
 
         @Override

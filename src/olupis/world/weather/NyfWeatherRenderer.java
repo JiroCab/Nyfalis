@@ -140,8 +140,16 @@ public class NyfWeatherRenderer{
 
     public static void draw(){
         if(!visible() || wetTexture == null) return;
-        float alpha = renderer.weatherAlpha;
+        drawAll(renderer.weatherAlpha);
+    }
 
+    /** the map editor's preview, drawn straight away in layer order */
+    public static void drawEditor(){
+        if(wetTexture == null) return;
+        drawAll(1f);
+    }
+
+    static void drawAll(float alpha){
         if(Core.settings.getBool(settingWet, true)){
             uploadWet();
             Draw.draw(Layer.scorch - 1f, () -> {
@@ -151,20 +159,23 @@ public class NyfWeatherRenderer{
             });
         }
 
+        if(storms.any()){
+            boolean rain = camRain > 0.005f || maxVisible(rainGrid) > 0.005f, fog = maxVisible(fogGrid) > 0.005f;
+            if(rain){
+                Draw.draw(Layer.debris + 0.5f, () -> drawSplashes(alpha));
+                Draw.draw(Layer.weather - 1f, () -> drawGloom(alpha));
+            }
+            if(fog){
+                uploadField();
+                Draw.draw(Layer.weather - 0.3f, () -> drawFog(alpha));
+                Draw.draw(Layer.weather - 0.2f, () -> drawSpores(alpha));
+            }
+            if(rain){
+                Draw.draw(Layer.weather, () -> drawRain(alpha));
+                if(quality() >= 1) Draw.draw(Layer.weather + 0.1f, () -> drawSheets(alpha));
+            }
+        }
         NyfLightning.draw();
-        if(storms.isEmpty()) return;
-
-        if(camRain > 0.005f || maxVisible(rainGrid) > 0.005f){
-            Draw.draw(Layer.debris + 0.5f, () -> drawSplashes(alpha));
-            Draw.draw(Layer.weather - 1f, () -> drawGloom(alpha));
-            Draw.draw(Layer.weather, () -> drawRain(alpha));
-            if(quality() >= 1) Draw.draw(Layer.weather + 0.1f, () -> drawSheets(alpha));
-        }
-        if(maxVisible(fogGrid) > 0.005f){
-            uploadField();
-            Draw.draw(Layer.weather - 0.3f, () -> drawFog(alpha));
-            Draw.draw(Layer.weather - 0.2f, () -> drawSpores(alpha));
-        }
     }
 
     /** rough max of a field over the camera */
@@ -238,7 +249,8 @@ public class NyfWeatherRenderer{
 
         for(int l = (q == 0 ? 1 : 0); l < layers.length; l++){
             float[] lay = layers[l];
-            int count = (int)(S * S * lay[0] * (q == 0 ? 0.5f : q == 1 ? 0.75f : 1f));
+            //zoomed far out (map editor) the drops get sparser instead of countless
+            int count = Math.min((int)(S * S * lay[0] * (q == 0 ? 0.5f : q == 1 ? 0.75f : 1f)), 40000);
             float speed = lay[2];
             float vx = dirx * push * speed * 1.1f, vy = -speed;
             float ang = Angles.angle(vx, vy);
@@ -268,7 +280,7 @@ public class NyfWeatherRenderer{
         float S = Mathf.ceil((Math.max(cam.width, cam.height) + pad * 2f) / 16f) * 16f;
         float ox = cam.x - pad, oy = cam.y - pad;
         int q = quality();
-        int count = (int)(S * S / (q == 0 ? 900f : q == 1 ? 600f : 420f));
+        int count = Math.min((int)(S * S / (q == 0 ? 900f : q == 1 ? 600f : 420f)), 12000);
         float period = 46f;
         for(int i = 0; i < count; i++){
             float phase = Time.time / period + hash(i, 91);
@@ -398,6 +410,7 @@ public class NyfWeatherRenderer{
     }
 
     public static void updateSound(){
+        if(NyfWeather.editorPreview) return;
         if(!visible()){
             return;
         }

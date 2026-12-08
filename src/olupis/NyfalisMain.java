@@ -157,6 +157,8 @@ public class NyfalisMain extends Mod{
                 NyfalisShaderDialog.addToMapInfo(Reflect.get(ui.editor, "infoDialog"));
                 //editor > tools > water flow paths
                 NyfFlowEditor.install();
+                //editor > tools > weather preview
+                olupis.input.ui.NyfWeatherEditor.install();
             });
 
 

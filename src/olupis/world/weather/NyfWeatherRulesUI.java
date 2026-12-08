@@ -80,7 +80,10 @@ public class NyfWeatherRulesUI{
                                 pv.left();
                                 pv.add("@rules.nyf-weather.preview").padRight(6f);
                                 for(float level : new float[]{0.2f, 0.5f, 0.75f, 1f}){
-                                    pv.button((int)(level * 100) + "%", Styles.flatt, () -> NyfWeather.preview(type, level)).size(64f, 36f).pad(1f);
+                                    pv.button((int)(level * 100) + "%", Styles.flatt, () -> {
+                                        if(ui.editor.isShown()) olupis.input.ui.NyfWeatherEditor.ensureActive();
+                                        NyfWeather.preview(type, level);
+                                    }).size(64f, 36f).pad(1f);
                                 }
                             }).left().row();
                         }
