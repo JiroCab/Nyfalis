@@ -36,6 +36,8 @@ public class NyfStorm{
     public float gust, gustTarget, gustTimer;
     /** strength sent by the server, clients ease towards it */
     public float netStrength;
+    /** came with the world when joining a server, not saved or synced */
+    public boolean fromJoin;
 
     public float progress(){
         return life <= 0f ? 1f : Mathf.clamp(age / life);

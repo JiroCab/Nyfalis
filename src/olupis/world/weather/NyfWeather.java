@@ -40,6 +40,8 @@ public class NyfWeather{
     static float cooldown;
     static int nextId = 1;
     static boolean loadedFromSave;
+    /** ground wetness from a save or the server, applied once the map's size is known */
+    static byte[] pendingWet;
     static String lastTag;
 
     /** per cell strength fields for drawing: all rain, acid part of it, all fog, moss part of it */
@@ -65,6 +67,8 @@ public class NyfWeather{
         Events.run(Trigger.update, NyfWeather::update);
         Events.on(ResetEvent.class, e -> {
             storms.clear();
+            wet = new float[0];
+            pendingWet = null;
             profile = new NyfWeatherProfile();
         });
     }
@@ -86,6 +90,7 @@ public class NyfWeather{
         fogGrid = new float[gw * gh];
         mossGrid = new float[gw * gh];
         wet = new float[w * h];
+        applyPendingWet();
         damageTimers.clear();
         regrowTimers.clear();
         updateFields();
@@ -547,6 +552,7 @@ public class NyfWeather{
         cooldown = cd;
         nextId = nid;
         if(!live){
+            if(net.client()) read.each(s -> s.fromJoin = true);
             storms.set(read);
             return;
         }
@@ -582,30 +588,58 @@ public class NyfWeather{
         storms.removeAll(s -> !read.contains(o -> o.id == s.id));
     }
 
+    static void applyPendingWet(){
+        if(pendingWet != null && pendingWet.length == wet.length){
+            for(int i = 0; i < wet.length; i++) wet[i] = (pendingWet[i] & 0xff) / 255f;
+            wetDirty = true;
+        }
+        pendingWet = null;
+    }
+
+    static boolean anyWet(){
+        for(float v : wet) if(v > 0.004f) return true;
+        return false;
+    }
+
     public static class WeatherChunk implements SaveFileReader.CustomChunk{
         @Override
         public void write(DataOutput stream) throws IOException{
             Writes w = new Writes(stream);
-            w.b(2);
+            w.b(3);
             writeStorms(w);
+            //wet ground, so it stays wet after loading and joining players see the same puddles
+            boolean anyWet = anyWet();
+            w.i(anyWet ? wet.length : 0);
+            if(anyWet){
+                byte[] b = new byte[wet.length];
+                for(int i = 0; i < wet.length; i++) b[i] = (byte)Mathf.clamp((int)(wet[i] * 255f + 0.5f), 0, 255);
+                w.b(b);
+            }
         }
 
         @Override
         public void read(DataInput stream) throws IOException{
             Reads r = new Reads(stream);
-            r.b();
+            int version = r.b();
             readStorms(r, false);
+            pendingWet = null;
+            if(version >= 3){
+                int len = r.i();
+                if(len > 0) pendingWet = r.b(len);
+            }
+            //custom chunks are read after the map, so the world is usually loaded already
+            if(wet.length == world.width() * world.height()) applyPendingWet();
             loadedFromSave = true;
         }
 
         @Override
         public boolean shouldWrite(){
-            return storms.any();
+            return storms.any() || anyWet();
         }
 
         @Override
         public boolean writeNet(){
-            return storms.any();
+            return storms.any() || anyWet();
         }
     }
 

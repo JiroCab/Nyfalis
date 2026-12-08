@@ -59,15 +59,23 @@ public class NyfLightning{
         if(delta > 0f && allowed()){
             for(int i = 0; i < NyfWeather.storms.size; i++){
                 NyfStorm s = NyfWeather.storms.get(i);
-                if(!s.type.isRain || s.strength < threshold) continue;
+                //clients ease storm strength for drawing, lightning goes by the server's value so strikes match
+                float str = net.client() ? s.netStrength : s.strength;
+                if(!s.type.isRain || str < threshold) continue;
                 int w = (int)(s.age / window);
-                if(lastWindow.get(s.id, -1) == w) continue;
+                int last = lastWindow.get(s.id, -1);
+                if(last == w) continue;
+                //a client that just joined skips the window it arrived in, the server may have struck there already
+                if(last == -1 && net.client() && s.fromJoin){
+                    lastWindow.put(s.id, w);
+                    continue;
+                }
                 //strike time inside this window is fixed by the seed, wait for it
                 rand.setSeed(s.seed * 7919L + w * 104729L);
                 float when = rand.random(window);
                 if(s.age - w * window < when) continue;
                 lastWindow.put(s.id, w);
-                float chance = Mathf.curve(s.strength, threshold, 1f) * 0.75f + 0.08f;
+                float chance = Mathf.curve(str, threshold, 1f) * 0.75f + 0.08f;
                 if(rand.chance(chance)){
                     //strikes land where it's actually pouring, a few tries towards the storm's middle
                     float x = s.x, y = s.y;
@@ -75,12 +83,12 @@ public class NyfLightning{
                         float ang = rand.random(360f), dst = s.radius * Mathf.sqrt(rand.random(1f)) * 0.75f / (k + 1);
                         x = s.x + Angles.trnsx(ang, dst);
                         y = s.y + Angles.trnsy(ang, dst);
-                        if(s.at(x, y) >= threshold * 0.85f) break;
+                        if(atStrength(s, str, x, y) >= threshold * 0.85f) break;
                     }
                     //blanket storms are centred anywhere, keep strikes on the map
                     x = Mathf.clamp(x, 0f, world.unitWidth());
                     y = Mathf.clamp(y, 0f, world.unitHeight());
-                    strike(x, y, Mathf.curve(s.strength, threshold, 1f) * 0.6f + 0.4f, rand.nextLong());
+                    strike(x, y, Mathf.curve(str, threshold, 1f) * 0.6f + 0.4f, rand.nextLong());
                 }
             }
         }
@@ -99,6 +107,15 @@ public class NyfLightning{
                 play(t);
             }
         }
+    }
+
+    /** storm strength at a point as if the storm were at strength str (clients use the server's value) */
+    static float atStrength(NyfStorm s, float str, float x, float y){
+        float keep = s.strength;
+        s.strength = str;
+        float v = s.at(x, y);
+        s.strength = keep;
+        return v;
     }
 
     /** Starts a strike at a world position. */
