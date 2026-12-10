@@ -208,45 +208,8 @@ public class NyfalisMain extends Mod{
 
     public void loadModSupport(){
         //https://github.com/WMF-Industries/Extremity/
-        Core.settings.put("extremity-unitdex-olupis", "olupis-germanica=olupis-supella:olupis-acerodon=olupis-pteropus:olupis-striker=olupis-aero:olupis-serpent=olupis-venom:olupis-blitz=olupis-bay:olupis-warden=olupis-sentry:olupis-pedicia=olupis-gnat:olupis-phorid=olupis-pedicia:olupis-diptera=olupis-phorid");
-
-        //https://github.com/JiroCab/PlanetVPlanetComplablityLayer
-        Core.settings.put( "pcl-ores-olupis",
-            "olupis-ore-iron," + //any
-            "olupis-ore-iron," + //metal floor
-            "olupis-ore-iron," +
-            "olupis-ore-oxidized-lead," +
-            "olupis-ore-oxidized-lead," +
-            "olupis-ore-oxidized-lead," +
-            "olupis-ore-oxidized-copper," +
-            "olupis-ore-oxidized-copper," + // dmg mtl flr
-            "olupis-ore-quartz," + // dark panel
-            "olupis-ore-quartz," +
-            "olupis-ore-alco," +
-            "olupis-ore-alco," +
-            "olupis-ore-cobalt," +
-            "olupis-ore-cobalt," +
-            "," + // any wall
-            "," + // darkmetal
-            "," + // dacite
-            "," + // dirt
-            "," + // snow
-            "," + // salt
-            "," + // regolith
-            "," + // stone
-            ","  // ferric stne
-        );
-
-        Core.settings.put("pcl-spread-olupis", "olupis-moss-stone");
-
-        Core.settings.put( "pcl-blacklist-olupis",
-        "grassy-vent," +
-        "mossy-vent," +
-        "harden-muddy-vent," +
-        "basalt-vent," +
-        "red-sand-vent," +
-        "dirt-vent"
-        );
+        Core.settings.put("extremity-unitdex-olupis", "olupis-striker=olupis-aero:olupis-falcon=olupis-striker:olupis-vortex=olupis-aero&olupis-falcon:olupis-acerodon=olupis-pteropus:olupis-nyctalus=olupis-acerodon:olupis-mirimiri=olupis-nyctalus&olupis-pteropus:olupis-regioner=olupis-zoner:olupis-district=olupis-regioner:olupis-division=olupis-district:olupis-germanica=olupis-supella:olupis-luridiblatta=olupis-germanica:olupis-vaga=olupis-supella&olupis-luridiblatta:olupis-parcoblatta=olupis-vaga:olupis-warden=olupis-sentry:olupis-guardian=olupis-warden:olupis-domination=olupis-sentry&olupis-guardian:olupis-blitz=olupis-bay:olupis-crusader=olupis-blitz:olupis-torrent=olupis-crusader&olupis-bay:olupis-vanguard=olupis-torrent:olupis-flea:olupis-spirit=olupis-shade:olupis-phantom=olupis-shade:olupis-banshee=olupis-shade:olupis-revenant=olupis-shade:olupis-diptera=olupis-phorid:olupis-phorid=olupis-pedicia:olupis-pedicia=olupis-gnat:olupis-gnat=olupis-shade");
+//
     }
 
 

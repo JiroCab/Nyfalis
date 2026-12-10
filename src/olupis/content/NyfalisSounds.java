@@ -4,6 +4,7 @@ import arc.Core;
 import arc.audio.Sound;
 import arc.struct.Seq;
 import mindustry.content.Planets;
+import mindustry.gen.*;
 import mindustry.type.Planet;
 import mindustry.world.Block;
 
@@ -41,7 +42,7 @@ public class NyfalisSounds {
         mossSpread = new Sound(),
         dunk = new Sound();
     ;
-    public static Seq<Sound> spaces;
+    public static Seq<Sound> spaces, menuFunny;
 
     public static void  LoadSounds(){
         //Note: Vars.tree.loadSound only works with .mp3 and .ogg
@@ -71,6 +72,7 @@ public class NyfalisSounds {
         dunk =  tree.loadSound("dunk1");
 
         spaces = Seq.with(space, space2);
+        menuFunny = Seq.with(dunk, mossSpread, Sounds.plantBreak, shootPVC1, shootSnip, shootPVC2, shootMicrowave, space);
     }
 
 

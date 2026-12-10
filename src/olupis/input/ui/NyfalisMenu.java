@@ -24,6 +24,7 @@ import mindustry.type.*;
 import mindustry.ui.*;
 import mindustry.ui.dialogs.*;
 import mindustry.ui.fragments.MenuFragment.*;
+import olupis.content.*;
 
 import static mindustry.Vars.*;
 
@@ -170,7 +171,11 @@ public class NyfalisMenu{
 
         //logo + subtitle, centred over the buttons
         if(logo != null){
-            t.image(logo).size(cw, cw * logo.getRegion().height / logo.getRegion().width).center().row();
+            t.image(logo).size(cw, cw * logo.getRegion().height / logo.getRegion().width).center().get().clicked(() -> {
+                //Funny
+                NyfalisSounds.menuFunny.random().play();
+            });
+            t.row();
         }else{
             t.add(label("NYFALIS", mossLight, 3f * u)).center().row();
         }
@@ -238,10 +243,10 @@ public class NyfalisMenu{
         t.table(g -> {
             float hw = (cw - g8) / 2f;
             g.defaults().size(hw, 64f * u).padTop(g8);
-            g.button(b -> card(b, Icon.book, "@database", null, u), cardStyle, ui.database::show).padRight(g8);
-            g.button(b -> card(b, Icon.paste, "@schematics", null, u), cardStyle, ui.schematics::show).row();
+            g.button(b -> card(b, Icon.book, "@database", null, u), cardStyle, ()-> audioFeedBack(ui.database::show)).padRight(g8);
+            g.button(b -> card(b, Icon.paste, "@schematics", null, u), cardStyle, ()-> audioFeedBack(ui.schematics::show)).row();
             g.button(b -> card(b, Icon.terrain, "@editor", null, u), cardStyle, () -> checkPlay(ui.maps::show)).padRight(g8);
-            g.button(b -> card(b, Icon.box, "@mods", null, u), cardStyle, ui.mods::show).row();
+            g.button(b -> card(b, Icon.box, "@mods", null, u), cardStyle, ()-> audioFeedBack(ui.mods::show)).row();
 
             //buttons other mods added through ui.menufrag.addButton()
             Seq<MenuButton> customs = Reflect.get(ui.menufrag, "customButtons");
@@ -258,13 +263,13 @@ public class NyfalisMenu{
                 //narrow screens: icon only; iOS apps can't quit themselves, so no quit button there
                 boolean compact = u < 0.9f;
                 if(ios){
-                    s.button(b -> small(b, Icon.settings, "@settings", u), smallStyle, ui.settings::show).size(hw, 56f * u);
+                    s.button(b -> small(b, Icon.settings, "@settings", u), smallStyle, ()-> audioFeedBack(ui.settings::show)).size(hw, 56f * u);
                 }else{
-                    s.button(b -> small(b, Icon.settings, compact ? null : "@settings", u), smallStyle, ui.settings::show).padRight(g8);
-                    s.button(b -> small(b, Icon.exit, compact ? null : "@quit", u), smallStyle, Core.app::exit);
+                    s.button(b -> small(b, Icon.settings, compact ? null : "@settings", u), smallStyle, ()-> audioFeedBack(ui.settings::show)).padRight(g8);
+                    s.button(b -> small(b, Icon.exit, compact ? null : "@quit", u), smallStyle, ()-> audioFeedBack(Core.app::exit));
                 }
             }).size(hw, 56f * u).padRight(g8);
-            g.button(b -> card(b, Icon.info, "@about.button", null, u), cardStyle, ui.about::show).size(hw, 56f * u);
+            g.button(b -> card(b, Icon.info, "@about.button", null, u), cardStyle, ()-> audioFeedBack(ui.about::show)).size(hw, 56f * u);
         }).left().row();
 
         //what's new, stretched across the column under the buttons
@@ -296,8 +301,12 @@ public class NyfalisMenu{
             head.table(b -> {
                 if(stack) b.left().defaults().height(36f * sc).padRight(gap).padTop(6f * sc);
                 else b.right().defaults().height(36f * sc).padLeft(gap);
-                b.button(r -> small(r, Icon.book, "@nyf-menu.readall", sc), smallStyle, () -> showChangelog(changelog)).disabled(x -> changelog.isEmpty());
+                b.button(r -> small(r, Icon.book, "@nyf-menu.readall", sc), smallStyle, () ->{
+                    audioFeedBack();
+                    showChangelog(changelog);
+                }).disabled(x -> changelog.isEmpty());
                 b.button(r -> small(r, Icon.discord, "@nyf-menu.discord", sc), smallStyle, () -> {
+                    audioFeedBack();
                     if(!Core.app.openURI(NyfalisSettingsDialog.nyfalisDiscordInvite)) ui.showInfo(NyfalisSettingsDialog.nyfalisDiscordInvite);
                 });
             }).growX();
@@ -384,6 +393,19 @@ public class NyfalisMenu{
         return s;
     }
 
+    static void audioFeedBack(){
+        if(Mathf.randomBoolean(0.03f)){
+            NyfalisSounds.shootMicrowave.play();
+        }if(Mathf.randomBoolean(0.03f)){
+            NyfalisSounds.cascadeDangerWarning.play();
+        } else Sounds.uiButton.play();
+    }
+
+    static void audioFeedBack(Runnable run){
+        audioFeedBack();
+        run.run();
+    }
+
     static @Nullable SaveSlot findLastSave(){
         if(control == null || control.saves == null) return null;
         SaveSlot best = null;
@@ -421,6 +443,7 @@ public class NyfalisMenu{
             if(mb.runnable != null) mb.runnable.run();
             return;
         }
+        audioFeedBack();
         BaseDialog d = new BaseDialog(Core.bundle.get(mb.text.startsWith("@") ? mb.text.substring(1) : mb.text, mb.text));
         d.addCloseButton();
         for(MenuButton sub : mb.submenu){
@@ -433,6 +456,7 @@ public class NyfalisMenu{
     }
 
     static void checkPlay(Runnable run){
+        audioFeedBack();
         if(!mods.hasContentErrors()){
             run.run();
         }else{

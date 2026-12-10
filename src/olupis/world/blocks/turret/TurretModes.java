@@ -4,6 +4,7 @@ import arc.func.*;
 import arc.struct.*;
 import mindustry.gen.*;
 
+//Generic Class Used for all Kinds of modes for simplicty sake
 public class TurretModes{
     public static TurretMode
         modeNormal = new TurretMode("mode-normal"),
@@ -12,6 +13,8 @@ public class TurretModes{
 
         modeLineOfSight = new TurretMode("mode-lineOfSight")
 
+        //Core Modes
+//todo, rushie lazi TmT
     ;
 
     public static final Seq<TurretMode> modes = Seq.with(
