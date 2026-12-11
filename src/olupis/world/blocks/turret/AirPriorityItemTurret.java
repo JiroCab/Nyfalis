@@ -1,9 +1,11 @@
 package olupis.world.blocks.turret;
 
+import arc.func.*;
 import arc.math.*;
 import arc.scene.style.*;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
+import arc.struct.*;
 import arc.util.*;
 import arc.util.io.*;
 import mindustry.*;
@@ -12,46 +14,48 @@ import mindustry.gen.*;
 import mindustry.graphics.*;
 import mindustry.ui.*;
 import olupis.world.*;
+import olupis.world.blocks.turret.TurretModes.*;
+import olupis.world.interfaces.*;
+
+import java.util.*;
 
 import static mindustry.Vars.*;
 
-public class AirPriorityItemTurret extends NyfalisItemTurret {
+public class AirPriorityItemTurret extends NyfalisItemTurret implements TurretModeable{
     public float discoveryTime = 60f * 60f * 1f;
     public float illuminateTime = 30f;
-    public boolean slowFogOfWar = false, supportsModes = true;
-    public static TextureRegionDrawable[] icon;
+    public boolean slowFogOfWar = false;
 
     public AirPriorityItemTurret(String name){
         super(name);
 
-        if(supportsModes){
-            configurable = copyConfig = saveConfig = clearOnDoubleTap =  true;
-            config(Byte.class, (AirPriorityTurretItemBuild build, Byte b )-> build.attackMode = b);
-            configClear((AirPriorityTurretItemBuild build) -> build.attackMode = 0);
-        }
-        icon = new TextureRegionDrawable[]{Icon.modeAttack, Icon.planeOutline, Icon.turret};
+        configurable = copyConfig = saveConfig = clearOnDoubleTap =  true;
+        config(TurretMode.class, (AirPriorityTurretItemBuild build, TurretMode b )-> build.mode = b);
+        configClear((AirPriorityTurretItemBuild build) -> build.mode = modes().first());
+    }
+
+    @Override
+    public Seq<TurretMode> modes(){
+        return TurretModes.modeTypes[0];
     }
 
     @Override
     public void load(){
         super.load();
-        icon = new TextureRegionDrawable[]{Icon.modeAttack, Icon.planeOutline, Icon.turret};
     }
 
-    public class AirPriorityTurretItemBuild extends ItemTurretBuild{
+    public class AirPriorityTurretItemBuild extends ItemTurretBuild {
 
         public float progressFog;
         public float progressLight;
         public float lastRadius = 0f;
         public float smoothEfficiency = 1f;
-        //{both, airOnly, GroundOnly}
-        public int attackMode = 0;
+        public TurretMode mode = modes().first();
 
 
         @Override
         public void placed(){
             super.placed();
-            attackMode = 0;
         }
 
         @Override
@@ -89,7 +93,7 @@ public class AirPriorityItemTurret extends NyfalisItemTurret {
             super.write(write);
 
             if(slowFogOfWar) write.f(progressFog);
-            if(supportsModes) write.i(attackMode);
+            write.str(mode !=null ? mode.name : "");
         }
 
         @Override
@@ -104,7 +108,7 @@ public class AirPriorityItemTurret extends NyfalisItemTurret {
 
         @Override
         public byte version(){
-            return 5;
+            return 6;
         }
 
         @Override
@@ -112,9 +116,15 @@ public class AirPriorityItemTurret extends NyfalisItemTurret {
             super.read(read, revision);
 
             if(revision >= 3 && slowFogOfWar) progressFog = read.f();
-            if(supportsModes){
-                if(revision == 4) attackMode = read.b();
-                if(revision >= 5) attackMode = read.i();
+
+
+            if(revision <= 5){
+                if(revision == 4) read.b();
+                if(revision == 5){
+                    mode = modes().get(Mathf.clamp(read.i(), 0, modes().size -1));
+                }
+            } else{
+                mode = TurretModes.findMode(read.str(), modes());
             }
         }
 
@@ -122,13 +132,14 @@ public class AirPriorityItemTurret extends NyfalisItemTurret {
         protected void findTarget(){
             float range = range();
 
-            if(targetAir && (!targetGround || attackMode == 1)){
-                target = Units.bestEnemy(team, x, y, range, e -> !e.dead() && !e.isGrounded() && unitFilter.get(e), unitSort);
-            }else{
-                if(attackMode != 2) target = Units.bestEnemy(team, x, y, range, e -> !e.dead() && !e.isGrounded() && unitFilter.get(e), unitSort);
-                //hit air 1st before doing ground
-                if(target == null) target = Units.bestTarget(team, x, y, range, e -> !e.dead() && unitFilter.get(e) && (e.isGrounded() || targetAir) && (!e.isGrounded() || targetGround), b -> targetGround && buildingFilter.get(b), unitSort);
-            }
+            Boolf<Unit> uwu = u -> true;
+            if(mode != null) uwu = mode.unitFilter;
+            Boolf<Unit> owo = uwu;
+
+            target = Units.bestEnemy(team, x, y, range, e -> !e.dead() && !e.isGrounded() && unitFilter.get(e) && owo.get(e), unitSort);
+            //hit air 1st before doing ground
+            if(target == null) target = Units.bestTarget(team, x, y, range, e -> !e.dead() && unitFilter.get(e) && owo.get(e) && (e.isGrounded() || targetAir) && (!e.isGrounded() || targetGround), b -> targetGround && buildingFilter.get(b), unitSort);
+
 
             if(target == null && canHeal()){
                 target = Units.findAllyTile(team, x, y, range, b -> b.damaged() && b != this);
@@ -138,41 +149,19 @@ public class AirPriorityItemTurret extends NyfalisItemTurret {
 
         @Override
         public void buildConfiguration(Table table){
-            table.table(par -> {
-                Runnable[] rebuild = {null};
-                rebuild[0] = () -> {
-                    par.clear();
-                    par.table(t -> {
-                        t.background(Styles.black6);
-                        var group = new ButtonGroup<ImageButton>();
-                        group.setMinCheckCount(0);
-
-                        for(byte i = 0; i < 3; i++){
-                            byte ii = i;
-                            ImageButton button = t.button(icon[ii], Styles.clearNoneTogglei, 45f, () -> {
-                                Call.tileConfig(Vars.player, this, ii);
-                                rebuild[0].run();
-                            }).scaling(Scaling.bounded).group(group).get();
-
-                            button.update(() -> button.setChecked(attackMode == ii));
-                        }
-
-                    });
-                };
-                rebuild[0].run();
-            });
+            TurretModes.drawTables(table, modes(), this, mode);
         }
 
         @Override
         public Object config(){
-            return attackMode;
+            return mode.name;
         }
 
         @Override
         public void draw(){
             super.draw();
 
-            NyfWorldFuckingHelper.renderConfigIndicator(this, icon[attackMode].getRegion());
+            if(mode != null && mode.icon !=null) NyfWorldFuckingHelper.renderConfigIndicator(this, mode.icon.getRegion());
         }
 
 

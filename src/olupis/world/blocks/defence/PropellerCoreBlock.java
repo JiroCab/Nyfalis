@@ -86,6 +86,7 @@ public class PropellerCoreBlock extends CoreBlock  {
     public void setBars() {
         super.setBars();
         addBar("bar.progress", (PropellerCoreBuild entity) ->
+            (entity.currentMode == null) ? null :
             entity.currentMode.stats[0] ? new Bar(Core.bundle.format("bar.progress", entity.unitProg / unitTimer), Pal.ammo,() -> entity.unitProg / unitTimer) :
             entity.currentMode.stats[1] && entity instanceof PropellerCoreTurretBuild tur ? new Bar("stat.reload", Pal.ammo,() -> tur.reloadF() ) :
             //entity.currentMode().stats[3] ? new Bar("bar.progress", Pal.ammo,() -> entity.unitProg / unitTimer) :
@@ -422,6 +423,7 @@ public class PropellerCoreBlock extends CoreBlock  {
         * This allows for Growing core to have configs for species and mode*/
         public void configMode(CoreMode mode) {
             currentMode = mode;
+
             configure(mode.name);
         }
 
@@ -461,8 +463,7 @@ public class PropellerCoreBlock extends CoreBlock  {
                 if(revision >= 3 ){
                     String in = read.str();
                     currentMode = modes.find( m -> Objects.equals(m.name, in));
-
-                } else currentMode = modes.get(read.i());
+                } else currentMode = modes.get(Mathf.clamp(read.i(), 0, modes.size -1));
 
                 unitProg = read.f();
             }
@@ -480,6 +481,7 @@ public class PropellerCoreBlock extends CoreBlock  {
         @Override
         public BlockStatus status(){
             if (!this.enabled) return BlockStatus.logicDisable;
+            else if (currentMode == null) return BlockStatus.noInput;
             else if (!currentMode.stats[0] &&! currentMode.stats[1] && currentMode.stats[2]) return BlockStatus.active;
             else if (!this.shouldConsume()) return BlockStatus.noOutput;
             else if (!(this.efficiency <= 0.0F) && this.productionValid()) return Vars.state.tick / (double)30.0F % (double)1.0F < (double)this.efficiency ? BlockStatus.active : BlockStatus.noInput;

@@ -22,6 +22,7 @@ import olupis.input.*;
 import olupis.input.ui.*;
 import olupis.world.*;
 import olupis.world.ai.*;
+import olupis.world.blocks.turret.*;
 import olupis.world.blocks.unit.*;
 import olupis.world.entities.abilities.*;
 import olupis.world.logic.*;
@@ -135,6 +136,7 @@ public class NyfalisMain extends Mod{
             NyfalisStartUpUis.saveDisclaimerDialog();
             NyfalisStartUpUis.buildDebugUI(Vars.ui.hudGroup);
             NyfalisMenu.load();
+            TurretModes.loadIcons();
 
             //Thank you wmf for telling me this exists
             //Delayed for cases like when mapping utils

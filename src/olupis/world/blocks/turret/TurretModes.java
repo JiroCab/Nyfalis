@@ -1,9 +1,15 @@
 package olupis.world.blocks.turret;
 
 import arc.func.*;
+import arc.scene.style.*;
+import arc.scene.ui.*;
+import arc.scene.ui.layout.*;
 import arc.struct.*;
+import arc.util.*;
+import mindustry.*;
 import mindustry.gen.*;
-import olupis.world.interfaces.*;
+import mindustry.ui.*;
+import mindustry.world.*;
 
 //Generic Class Used for all Kinds of modes for simplicty sake
 public class TurretModes{
@@ -14,20 +20,54 @@ public class TurretModes{
 
         //Line of sight  Modes
         modeLineOfSight = new TurretMode("mode-lineOfSight")
-        
+
 
     ;
 
-    public static final Seq<TurretMode> modes = Seq.with(
-        modeNormal, modeAirOnly, modeGroundOnly, modeLineOfSight
-    );
+    public static void loadIcons(){
+        modeNormal.icon = Icon.modeAttack;
+        modeAirOnly.icon = Icon.planeOutline;
+        modeGroundOnly.icon = Icon.units;
+        modeLineOfSight.icon = Icon.line;
+    }
 
-    public void defaultModes(int i){
-        if(this instanceof TurretModeable tur){
-            //todo use this more
-            if(i == 1) tur.setModes(Seq.with(modeNormal, modeLineOfSight));
-            else tur.setModes((Seq.with(modeNormal, modeGroundOnly, modeGroundOnly)));
-        }
+
+    public static final Seq<TurretMode>[] modeTypes = new Seq[]{
+        Seq.with(modeNormal, modeAirOnly, modeGroundOnly),
+        Seq.with(modeLineOfSight, modeNormal),
+    };
+
+    public static TurretMode findMode(String read, Seq<TurretMode> modes){
+        TurretMode out = modes.find(b->b.name.equals(read));
+        if(out == null) out = modes.first();
+        return out;
+    }
+
+    public static void drawTables(Table parent, Seq<TurretMode>  m, Building build, TurretMode mode){
+        parent.table(par -> {
+            Runnable[] rebuild = {null};
+            rebuild[0] = () -> {
+                par.clear();
+                par.table(t -> {
+                    t.background(Styles.black6);
+                    var group = new ButtonGroup<ImageButton>();
+                    group.setMinCheckCount(0);
+
+                    for(int i= 0; i < m.size; i++){
+                        TurretMode ii = m.get(i);
+                        ImageButton button = t.button(ii.icon, Styles.clearNoneTogglei, 45f, () -> {
+                            Call.tileConfig(Vars.player, build, ii);
+                            rebuild[0].run();
+                            build.deselect();
+                        }).scaling(Scaling.bounded).group(group).get();
+
+                        button.update(() -> button.setChecked(mode == ii));
+                    }
+
+                });
+            };
+            rebuild[0].run();
+        });
     }
 
     public static class TurretMode{
@@ -37,15 +77,27 @@ public class TurretModes{
         public Boolf<Unit> unitFilter = u -> true;
         /** Filter for types of buildings to attack. */
         public Boolf<Building> buildingFilter = b -> true;
+        public TextureRegionDrawable icon = Icon.cancel;
 
-        public TurretMode(String name, Boolf<Unit> un, Boolf<Building> bu){
+        public TurretMode(String name, TextureRegionDrawable icon , Boolf<Unit> un, Boolf<Building> bu){
             this.buildingFilter = bu;
             this.unitFilter = un;
             this.name = name;
+            this.icon = icon;
+        }
+
+        public TurretMode(String name, Boolf<Unit> un, Boolf<Building> bu){
+            this(name, Icon.redo ,un,bu);
         }
 
         public TurretMode(String name){
             this.name = name;
+        }
+
+
+        public TurretMode(String name, TextureRegionDrawable icon){
+            this.name = name;
+            this.icon = icon;
         }
 
 
