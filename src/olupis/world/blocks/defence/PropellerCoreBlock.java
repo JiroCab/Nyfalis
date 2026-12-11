@@ -422,7 +422,7 @@ public class PropellerCoreBlock extends CoreBlock  {
         * This allows for Growing core to have configs for species and mode*/
         public void configMode(CoreMode mode) {
             currentMode = mode;
-            configure(mode);
+            configure(mode.name);
         }
 
         
@@ -447,8 +447,9 @@ public class PropellerCoreBlock extends CoreBlock  {
         @Override
         public void write(Writes write){
             super.write(write);
-            if(currentMode == null) currentMode = modes.get(0);
-            write.str(currentMode.name);
+            if(currentMode == null){
+                write.str( modes.get(0).name);
+            }else write.str(currentMode.name);
             write.f(unitProg);
             TypeIO.writeCommand(write, command);
         }
@@ -472,7 +473,7 @@ public class PropellerCoreBlock extends CoreBlock  {
 
         @Override
         public Object config() {
-            return currentMode;
+            return currentMode.name;
         }
 
 
@@ -489,10 +490,12 @@ public class PropellerCoreBlock extends CoreBlock  {
         public void draw(){
             super.draw();
 
-            Seq<TextureRegion> out = new Seq<>();
-            out.add(icons[modes.indexOf(currentMode)].getRegion());
-            out.add(currentMode.stats[0] ? command != null ? command.getIcon().getRegion() : spawns.defaultCommand.getIcon().getRegion() :  Core.atlas.find("error"));
-            NyfWorldFuckingHelper.renderConfigIndicator(this, out);
+            if(currentMode != null && modes.indexOf(currentMode) != -1){
+                Seq<TextureRegion> out = new Seq<>();
+                out.add(icons[modes.indexOf(currentMode)].getRegion());
+                out.add(currentMode.stats[0] ? command != null ? command.getIcon().getRegion() : spawns.defaultCommand.getIcon().getRegion() : Core.atlas.find("error"));
+                NyfWorldFuckingHelper.renderConfigIndicator(this, out);
+            }
         }
 
         @Override
