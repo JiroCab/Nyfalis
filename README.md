@@ -9,7 +9,6 @@ See [change logs here](https://github.com/JiroCab/Olupis/blob/main/changelog.txt
 # Mod Supports 
 - [TMI support](https://github.com/eb-wilson/toomanyitems) - has recipe providers for the custom building
 - [Extremity](https://github.com/WMF-Industries/Extremity) - Unit spitting gimmic supported, Turrets needing coolant is impossible in early game
-- [Anime units display ](https://github.com/aazamitsu/anime-units-display) - ***(WIP)*** Only gnat has a placeholder sprite, more to come
 
 
 # Building
