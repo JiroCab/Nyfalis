@@ -68,5 +68,5 @@ jobs:
         uses: svenstaro/upload-release-action@2.11.5
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: build/libs/${{ github.event.repository.name }}-${{ steps.version.outputs.prop }}.jar
+          file: build/libs/${{ github.event.repository.name }}.jar
           tag: ${{ steps.version.outputs.prop }}

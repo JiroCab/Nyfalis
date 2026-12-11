@@ -12,6 +12,7 @@ public class NyfalisPackets {
         Net.registerPacket(ConstructorCheatConfigPacket::new);
         Net.registerPacket(NyfalisNetRedirectPaylodPacket::new);
 
+        //Todo turret mode hadnler packet
     }
 
 
