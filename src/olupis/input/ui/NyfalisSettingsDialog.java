@@ -17,51 +17,80 @@ import mindustry.input.*;
 import mindustry.type.*;
 import mindustry.ui.*;
 import mindustry.ui.dialogs.*;
+import mindustry.ui.dialogs.SettingsMenuDialog.*;
+import mindustry.ui.dialogs.SettingsMenuDialog.SettingsTable.*;
 import mindustry.world.blocks.logic.*;
+import olupis.input.*;
 import olupis.*;
 import olupis.content.*;
 import olupis.world.entities.packets.*;
 
-import static arc.Core.settings;
+import static arc.Core.*;
 import static mindustry.Vars.*;
+import static olupis.NyfalisVars.*;
 
 public class NyfalisSettingsDialog {
-    public static String nyfalisDiscordInvite = "https://discord.gg/K5YX2ECjv7";
+    public static String nyfalisDiscordInvite = "https://discord.gg/fmDEN64t6q";
     public static String nyfalisMusicLink = "https://github.com/JiroCab/Nyfalis-Music";
     public NyfalisSettingsDialog() {
         if(!headless) BuildDialog();
     }
-    public static boolean musicModPresent = false;
+
+    public static void updateSettings(){ //moved here so settings are checked per tick not per draw
+        pdlStatusGiverTrans = Core.settings.getInt("nyfalis-pdl-status-trans")  / 100f;
+        pdlStatusGiverRange = Core.settings.getInt("nyfalis-pdl-status-range");
+        pdlStatusGiverAnyTeam = !Core.settings.getBool("nyfalis-pdl-status-anyteam");
+        pdlStatusGiverSimple = Core.settings.getBool("nyfalis-pdl-status-simple");
+        treeTransgenderRange = settings.getInt("nyfalis-tree-trans-range") * tilesize;
+        turretConfigIndicator = settings.getInt("nyfalis-turret-config-indicator");
+        turretConfigScale = settings.getInt("nyfalis-turret-config-scale");
+    }
 
     public void BuildDialog(){
         musicModPresent =  mods.locateMod("nyfalis-music") != null;
 
         ui.settings.addCategory("@category.nyfalis.name", Icon.effect, table -> {
             /*Note: please order this from least to most invasive changes, thanks! but sliders are 1st*/
+            table.pref(new CollapserSetting("div-audio", 6));
+
             if(musicModPresent)table.pref(new CollapserSetting("disclaimer-button", 4));
             else{
                 table.sliderPref("nyfalis-beep-volume",-1, -1, 100, 1, i -> i == -1 ? "@nyfalis-beep-volume.def" : i + "%");
                 table.checkPref("nyfalis-space-sfx", false);
             }
-            table.checkPref("nyfalis-disclaimer", true);
-            table.checkPref("nyfalis-green-icon", true);
-            table.checkPref("nyfalis-green-name", true);
+            table.checkPref("nyfalis-rainbow-music", false);
+
+            table.pref(new CollapserSetting("div-visuals", 6));
+            table.checkPref(NyfalisMenu.setting, true);
+            table.checkPref(NyfalisScreenShader.setting, true);
             table.checkPref("nyfalis-cloud-shadows", true);
+            table.checkPref("nyfalis-cloud-shadows-others", false);
+            slider(table, "nyfalis-pdl-status-trans",15, 0, 100, 1, i -> i == 0 ? "@off" : i + "%");
+            slider(table, "nyfalis-pdl-status-range",25, 0, 51, 1, i -> i == 0 ? "@off" : i == 51 ? "@yes" : i + " " + Core.bundle.get("unit.blocks"));
+            check(table, "nyfalis-pdl-status-anyteam", false);
+            check(table, "nyfalis-pdl-status-simple", false);
+            slider(table, "nyfalis-tree-trans-range",5, 0, 51, 1, i -> i == 0 ? "@off" : i == 51 ? "@yes" : i + " " + Core.bundle.get("unit.blocks"));
+            slider(table, "nyfalis-turret-config-indicator",0, 0, 9, 1, i -> i == 0 ? "@off": Core.bundle.get("turret-indicator-side" + i)) ;
+            slider(table, "nyfalis-turret-config-scale",0, 0, 100, 1, i -> i == 0 ? "@yes" + " (" +((Vars.mobile || testMobile)  ? "idk yet" : 100) +"%)":  i + "%") ;
+
+            table.pref(new CollapserSetting("div-gameplay", 6));
+            table.checkPref("nyfalis-sandbox-super-weapon-cap", false);
+            table.checkPref("nyfalis-auto-ban", true);
             table.checkPref("nyfalis-display-bat-helper", false, val -> {
                 for(UnitType b : NyfalisUnits.batHelpers){
                     b.hidden = !val;
                 }
             });
-            table.checkPref("nyfalis-rainbow-music", false);
-            table.checkPref("nyfalis-auto-ban", true);
-            table.checkPref("nyfalis-bread-gun", false);
 
-
+            table.pref(new CollapserSetting("div-other", 6));
+            table.checkPref("nyfalis-disclaimer", true);
             table.pref(new CollapserSetting("nyfalis-debug-button") );
 
+
             table.pref(new CollapserSetting("disclaimer-button", 2));
-            table.pref(new CollapserSetting("data-buttons", 1));
-            table.pref(new CollapserSetting("discord-and-music-mod-button", 3) );
+            table.pref(new CollapserSetting("discord-and-music-mod-button", 1) );
+            table.pref(new CollapserSetting("div-data", 6));
+            table.pref(new CollapserSetting("data-buttons", 3));
         });
     }
 
@@ -143,7 +172,16 @@ public class NyfalisSettingsDialog {
             else if(type == 3)addDataButtons(table);
             else if(type == 4)addSoundButton(table, false);
             else if(type == 5)addSoundButton(table, true);
-            else { //Haha, was the effort Worth it? probably not -Rushie
+            else if(type == 6){
+                table.table(t -> {
+                    t.defaults().center();
+                    Label title = new Label(() -> name.replace("div-", "@nyfalis-")) ;
+                    title.setAlignment(Align.center);
+                    t.add(title).growX().center().color(Pal.stat).align(Align.center).row();
+                    t.image().color(Color.lightGray).height(3f).center().color(Pal.stat).growX().row();
+                }).padTop(10).padBottom(10f).growX().row();
+
+            }else { //Haha, was the effort Worth it? probably not -Rushie
                 settings.defaults("nyfalis-debug", false);
                 CheckBox box = new CheckBox("@nyfalis-debug");
 
@@ -247,6 +285,9 @@ public class NyfalisSettingsDialog {
                                         b.enabled = true;
                                     }
                                 }
+                                if(input.keyDown(KeyCode.end)){
+                                    state.rules.env |= NyfalisAttributeWeather.nyfalian;
+                                }
                             }
                         });
                     } else  ui.showInfo("@setting.nyfalis-repair.error");
@@ -267,7 +308,7 @@ public class NyfalisSettingsDialog {
                 subTable.button("test save disclaimer", () -> {
                     if(Core.input.keyDown(KeyCode.altLeft))Core.settings.put("nyf-lastver", 0f);
                     else Core.settings.put("nyf-lastver", 1f);
-                    Sounds.respawn.play();
+                    Sounds.explosionCore.play();
                     float lVer = Float.parseFloat(Core.settings.get("nyf-lastver", 0).toString());
                     Log.info("Nyf last save set: @", lVer);
                 }).margin(14).width(260f).pad(6);
@@ -318,7 +359,20 @@ public class NyfalisSettingsDialog {
         dialog.hide();
         Core.settings.put("lastmod", mod);
         ui.mods.show();//haha so we don't need to manually restart and im too lazy to find out how
-        ui.mods.githubImportMod(mod, true, null);
+        ui.mods.githubImportMod(mod, true, true);
     }
+
+    //Same as the normal ones but also calls updateSettings()
+    public static void slider(SettingsTable  table, String name, int def, int min, int max, int step, StringProcessor s){
+        table.sliderPref(name,def, min, max, step, owo -> {
+            updateSettings();
+            return s.get(owo);
+        });
+    }
+
+    public void  check (SettingsTable  table, String name, boolean def){
+        table.checkPref(name, def, owo -> updateSettings());
+    }
+
 
 }

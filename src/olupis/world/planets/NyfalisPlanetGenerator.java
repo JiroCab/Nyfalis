@@ -84,14 +84,9 @@ public class NyfalisPlanetGenerator extends PlanetGenerator{
     }
 
     @Override
-    public Color getColor(Vec3 position){
+    public void getColor(Vec3 position, Color out){
         Block block = getBlock(position);
-        //replace salt with sand color
-        if(block == Blocks.salt){
-            float ran = rand.random(0f, 1f);
-            return ran < 0.7 ? Blocks.sand.mapColor: Blocks.sandWater.mapColor;
-        }
-        return Tmp.c1.set(block.mapColor).a(1f - block.albedo);
+        out.set(block.mapColor).a(1f - block.albedo);
     }
 
     @Override
@@ -177,29 +172,8 @@ public class NyfalisPlanetGenerator extends PlanetGenerator{
             void joinLiquid(int x1, int y1, int x2, int y2){
                 float nscl = rand.random(100f, 140f) * 6f;
                 int rad = rand.random(7, 11);
-                int avoid = 2 + rad;
                 var path = pathfind(x1, y1, x2, y2, tile -> (tile.solid() || !tile.floor().isLiquid ? 70f : 0f) + noise(tile.x, tile.y, 2, 0.4f, 1f / nscl) * 500, Astar.manhattan);
-                path.each(t -> {
-                    //don't place liquid paths near the core
-                    if(Mathf.dst2(t.x, t.y, x2, y2) <= avoid * avoid){
-                        return;
-                    }
-
-                    for(int x = -rad; x <= rad; x++){
-                        for(int y = -rad; y <= rad; y++){
-                            int wx = t.x + x, wy = t.y + y;
-                            if(Structs.inBounds(wx, wy, width, height) && Mathf.within(x, y, rad)){
-                                Tile other = tiles.getn(wx, wy);
-                                other.setBlock(Blocks.air);
-                                if(Mathf.within(x, y, rad - 1) && !other.floor().isLiquid){
-                                    Floor floor = other.floor();
-                                    //TODO does not respect tainted floors
-                                    other.setFloor((Floor)(floor == Blocks.sand || floor == Blocks.salt ? Blocks.sandWater : Blocks.darksandWater));
-                                }
-                            }
-                        }
-                    }
-                });
+                NyfalisGenUtils.carveLiquidPath(tiles, path, x2, y2, rad, Blocks.darksandWater);
             }
 
             void connectLiquid(Room to){
@@ -528,6 +502,7 @@ public class NyfalisPlanetGenerator extends PlanetGenerator{
         });
 
         float difficulty = sector.threat;
+        IntSeq ints = new IntSeq(width * height / 4);
         ints.clear();
         ints.ensureCapacity(width * height / 4);
 
@@ -572,20 +547,7 @@ public class NyfalisPlanetGenerator extends PlanetGenerator{
                 }
 
                 //actually place the part
-                if(part != null && BaseGenerator.tryPlace(part, x, y, Team.derelict, (cx, cy) -> {
-                    Tile other = tiles.getn(cx, cy);
-                    if(other.floor().hasSurface()){
-                        other.setOverlay(Blocks.oreScrap);
-                        for(int j = 1; j <= 2; j++){
-                            for(Point2 p : Geometry.d8){
-                                Tile t = tiles.get(cx + p.x*j, cy + p.y*j);
-                                if(t != null && t.floor().hasSurface() && rand.chance(j == 1 ? 0.4 : 0.2)){
-                                    t.setOverlay(Blocks.oreScrap);
-                                }
-                            }
-                        }
-                    }
-                })){
+               {
                     placed ++;
 
                     int debrisRadius = Math.max(part.schematic.width, part.schematic.height)/2 + 3;

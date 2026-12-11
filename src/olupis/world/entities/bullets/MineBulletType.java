@@ -2,6 +2,7 @@ package olupis.world.entities.bullets;
 
 import arc.audio.Sound;
 import arc.math.Mathf;
+import arc.util.*;
 import mindustry.content.Blocks;
 import mindustry.content.Fx;
 import mindustry.core.World;
@@ -16,9 +17,9 @@ import static mindustry.Vars.world;
 
 public class MineBulletType extends BulletType{
     public Block mine;
-    public Sound creationSound = Sounds.mineDeploy, creationFailureSound = Sounds.boom;
+    public Sound creationSound = Sounds.blockRepair, creationFailureSound = Sounds.explosionDull;
 
-    public boolean createChance, failureShoot = true, allowKillShooter = false;
+    public boolean createChance, failureShoot = true, allowKillShooter = false, nearbyPlace = true;
     public float createChancePercent;
     public float soundsVolume = 0.75f;
 
@@ -61,8 +62,25 @@ public class MineBulletType extends BulletType{
         Tile tile = world.tile((int)b.x/8, (int)b.y/8);
         //just in case
         if(tile == null) return;
-        boolean occupied = Groups.unit.intersect(b.x, b.y, 1, 1).contains(Flyingc::isGrounded)
-                || !Build.validPlace(mine, b.team, World.toTile(b.x),  World.toTile(b.y), 0, false) ;  //Dont spawn mines at the enemy core!
+        if(nearbyPlace){
+            boolean free = Build.validPlace(mine, b.team, World.toTile(b.x),  World.toTile(b.y), 0, false, true);
+            if(!free){
+                for(int i = -1; i < 1; i++){
+                    for(int j = -1; j < 1; j++){
+                        Tile t = world.tile((int)b.x/8 + i, (int)b.y/8 + j);
+                        if(t == null) continue;
+                        if(t.block() != Blocks.air){
+                            tile = t;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+
+        boolean occupied = Groups.unit.intersect(b.x, b.y, 1, 1).contains(Unitc::isGrounded)
+                || !Build.validPlace(mine, b.team, World.toTile(b.x),  World.toTile(b.y), 0, false, true) ;  //Dont spawn mines at the enemy core!
 
         if (createChance){
             float createChanceRan = Mathf.random(0.01f,0.99f);
@@ -80,7 +98,7 @@ public class MineBulletType extends BulletType{
     }
 
     public void placeBlock(Bullet b, Tile tile, boolean occupied){
-        if(tile.block() == Blocks.air && !tile.floor().isLiquid){
+        if(tile.block() == Blocks.air && (!tile.floor().isLiquid || mine.placeableLiquid)){
             if(!occupied){
                 tile.setNet(mine, b.team, (int) b.rotation()/90);
                 placeEffect.at(b.x, b.y, mine.size);

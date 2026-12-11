@@ -1,28 +1,39 @@
 package olupis.content;
 
-import arc.Core;
-import arc.graphics.Color;
-import arc.graphics.Texture;
-import arc.util.Time;
-import arc.util.Tmp;
-import mindustry.content.StatusEffects;
-import mindustry.game.Team;
+import arc.*;
+import arc.graphics.*;
+import arc.math.*;
+import arc.util.*;
+import mindustry.*;
+import mindustry.content.*;
+import mindustry.game.*;
 import mindustry.gen.*;
-import mindustry.type.Weather;
-import mindustry.type.weather.ParticleWeather;
-import mindustry.type.weather.RainWeather;
-import mindustry.world.meta.Attribute;
+import mindustry.type.*;
+import mindustry.type.weather.*;
+import mindustry.world.*;
+import mindustry.world.meta.*;
+import olupis.world.*;
+import olupis.world.blocks.environment.*;
 
+import javax.swing.GroupLayout.*;
+import java.util.*;
+
+import static mindustry.Vars.*;
 import static mindustry.content.Blocks.*;
 import static olupis.content.NyfalisBlocks.*;
 
 public class NyfalisAttributeWeather {
     public static final int nyfalian = 1 << 910; //this is a random number from rushie keyboard smashing
 
-    /*Used by the biomatter compressor */
-    public static final Attribute bio = Attribute.add("bio");
-    /*Used by hydroMill yield*/
-    public static final Attribute hydro = Attribute.add("hydro");
+
+    public static final Attribute
+        /*Used by the biomatter compressor */
+        bio = Attribute.add("bio"),
+        /*Used by hydroMill yield*/
+        hydro = Attribute.add("hydro"),
+        /*Water extra output during rain in flood pains*/
+        flood = Attribute.add("flood")
+    ;
     public static Weather acidRain, mossMist, cloudShadow;
 
     public static void AddAttributes(){
@@ -66,12 +77,12 @@ public class NyfalisAttributeWeather {
 
             sound = Sounds.rain;
             status = StatusEffects.wet;
-            color = Color.valueOf("50766A");
+            color = NyfalisColors.acidRainColour;
 
-            yspeed = 6f;
+            yspeed = 10f;
             sizeMin = 10f;
-            density = 1000f;
-            soundVol = 0.3f;
+            density = 1500f;
+            soundVol = 0.2f;
             splashTimeScale = 25f;
         }};
 
@@ -105,67 +116,21 @@ public class NyfalisAttributeWeather {
             baseSpeed = 0.03f;
         }};
 
-
-        //TODO: decide whether the trans of this can be changed playerside
-        cloudShadow = new ParticleWeather("cloud-shadow"){{
-                duration = 15f * Time.toMinutes;
-                noiseLayers = 3;
-                noiseLayerAlphaM = 0.4f;
-                noiseLayerSpeedM = 2f;
-                noiseLayerSclM = 0.6f;
-                baseSpeed = 0.035f;
-                color = noiseColor = Color.grays(0.1f);
-                noiseScale = 1100f;
-                noisePath = "clouds";
-                drawParticles = false;
-                drawNoise = true;
-                useWindVector = false;
-                xspeed = 1f;
-                yspeed = 0.01f;
-                opacityMultiplier = 0.47f;
-                maxAlpha = 0.8f;
-            }
-            @Override
-            public void drawOver(WeatherState state){
-                if(!Core.settings.getBool("nyfalis-cloud-shadows"))return;
-                float windx, windy;
-                if(useWindVector){
-                    float speed = baseSpeed * state.intensity;
-                    windx = state.windVector.x * speed;
-                    windy = state.windVector.y * speed;
-                }else{
-                    windx = this.xspeed;
-                    windy = this.yspeed;
-                }
-
-                if(drawNoise){
-                    if(noise == null){
-                        noise = Core.assets.get("sprites/" + noisePath + ".png", Texture.class);
-                        noise.setWrap(Texture.TextureWrap.repeat);
-                        noise.setFilter(Texture.TextureFilter.linear);
-                    }
-
-                    float sspeed = 1f, sscl = 1f, salpha = 1f, offset = 0f;
-                    Color col = Tmp.c1.set(noiseColor);
-                    for(int i = 0; i < noiseLayers; i++){
-                        drawNoise(noise, noiseColor, noiseScale * sscl, state.opacity * salpha * opacityMultiplier, sspeed * (useWindVector ? 1f : baseSpeed), state.intensity, windx, windy, offset);
-                        sspeed *= noiseLayerSpeedM;
-                        salpha *= noiseLayerAlphaM;
-                        sscl *= noiseLayerSclM;
-                        offset += 0.29f;
-                        col.mul(noiseLayerColorM);
-                    }
-                }
-
-                if(drawParticles){drawParticles(region, color, sizeMin, sizeMax, density, state.intensity, state.opacity, windx, windy, minAlpha, maxAlpha, sinSclMin, sinSclMax, sinMagMin, sinMagMax, randomParticleRotation);}
-            }
-        };
+//        //Just left here to be removed
+//        cloudShadow = new ParticleWeather("cloud-shadow"){
+//            @Override
+//            public void updateEffect(WeatherState state){
+//                super.updateEffect(state);
+//                for(WeatherEntry w : Vars.state.rules.weather) if(w.weather.type == cloudShadow) Vars.state.rules.weather.remove(w);
+//                for(WeatherState w : Groups.weather) if(w.weather.type == cloudShadow) Groups.weather.remove(w);
+//            }
+//        };
     }
 
     public static class AcidRainWeather extends RainWeather{
-        public float damageDelay = 1.5f * Time.toMinutes, damageBlock = 1f, damageUnits = 5f,
-                          regrowPercent = 0.1f;
-        boolean coolDown = false, coolDownRegrow = false;
+        public float damageDelay = 1.5f * Time.toMinutes, regrowDelay = 3f * Time.toMinutes, damageBlock = 1f, damageUnits = 5f,
+                            regrowPercent = 0.005f;
+        Interval delayer = new Interval(2);
 
         public AcidRainWeather(String name){
             super(name);
@@ -173,57 +138,59 @@ public class NyfalisAttributeWeather {
 
         @Override
         public void update(WeatherState state){
-            if(coolDown) return;
-            coolDown = true;
-            Time.run(damageDelay, () ->{
-                if(damageBlock > 0)Groups.build.each(b ->{
-                    if(b.team == Team.derelict) return;
+            if(delayer.get(regrowDelay))
+                regrow();
+            if(delayer.get(1, damageDelay))
+                applyDamage();
+        }
+
+        public void regrow(){
+            boolean grow;
+
+            for(int i = 0; i < world.width() * world.height(); i++){
+                grow = Mathf.randomBoolean(regrowPercent);
+
+                if(grow) NyfWorldFuckingHelper.growSprigs(world.tiles.geti(i));
+            }
+        }
+
+        public void applyDamage(){
+            if(damageBlock > 0){
+                Groups.build.each(b -> b.team != Team.derelict, b -> {
                     b.damage(damageBlock);
+                    NyfalisFxs.hitAcidRain.at(b.x, b.y, 0, NyfalisColors.acidRainColour, b.block);
                 });
-                /*Using corroded is too much & annoying, use a custom effect if we made one instead of this*/
-                if(damageUnits > 0)Groups.unit.each(u -> u.damage(damageUnits));
-//                if(!coolDownRegrow){
-//                    int range = Math.round((Vars.world.height() + Vars.world.height()) * regrowPercent);
-//                    Log.err("nya");
-//                    for(int r = range ; r > 0 ; r-- ){
-//                        int x = (int) Mathf.range(0, Vars.world.width()), y = (int) Mathf.range(0, Vars.world.height());
-//
-//                        Tile t = Vars.world.tiles.get(x, y);
-//                        if(t.block() == air && rainRegrowables.contains(t.floor())){
-//                            t.setNet(t.floor().decoration);
-//                        }
-//                    }
-//                }
-//                coolDownRegrow = !coolDownRegrow;
-                coolDown = false;
-            });
+            }
+
+            /*Using corroded is too much & annoying, use a custom effect if we made one instead of this*/
+            if(damageUnits > 0)
+                Groups.unit.each(u ->{
+                    u.damage(damageUnits);
+                    NyfalisFxs.hitAcidRain.at(u.x, u.y, u.rotation, NyfalisColors.acidRainColour, u.type);
+                });
         }
     }
 
-    public static class  DamgingParticleWeather extends ParticleWeather{
+    public static class DamgingParticleWeather extends ParticleWeather{
         public float damageDelay = 1.5f * Time.toMinutes, damageBlock = 1f, damageUnits = 5f;
-        boolean coolDown = false;
+        Interval delayer = new Interval();
 
         public DamgingParticleWeather(String name){
             super(name);
         }
 
-
         @Override
         public void update(WeatherState state){
             super.update(state);
 
-            if(coolDown) return;
-            coolDown = true;
-            Time.run(damageDelay, () ->{
-                if(damageBlock > 0)Groups.build.each(b ->{
-                    if(b.team == Team.derelict) return;
-                    b.damage(damageBlock);
-                });
+            if(delayer.get(damageDelay)){
+                if(damageBlock > 0)
+                    Groups.build.each(b -> b.team == Team.derelict, b -> b.damage(damageBlock));
+
                 /*Using corroded is too much & annoying, use a custom effect if we made one instead of this*/
-                if(damageUnits > 0)Groups.unit.each(u -> u.damage(damageUnits));
-                coolDown = false;
-            });
+                if(damageUnits > 0)
+                    Groups.unit.each(u -> u.damage(damageUnits));
+            }
         }
     }
 

@@ -1,8 +1,13 @@
 package olupis.world.blocks.turret;
 
 import arc.math.Mathf;
+import mindustry.entities.*;
+import mindustry.gen.*;
 import mindustry.graphics.Drawf;
 import mindustry.world.blocks.defense.turrets.LiquidTurret;
+import mindustry.world.meta.*;
+import olupis.world.*;
+import olupis.world.entities.*;
 
 public class NyfalisLiquidTurret  extends LiquidTurret {
     public float illuminateTime = 30f;
@@ -18,6 +23,13 @@ public class NyfalisLiquidTurret  extends LiquidTurret {
         }
     }
 
+    @Override
+    public void setStats() {
+        super.setStats();
+        stats.remove(Stat.ammo);
+        stats.add(Stat.ammo, NyfalisStats.ammoWithInfo(ammoTypes, this));
+    }
+
     public class NyfalisLiquidTurretBuild extends LiquidTurretBuild{
         public float progressLight;
 
@@ -31,6 +43,12 @@ public class NyfalisLiquidTurret  extends LiquidTurret {
             super.drawLight();
         }
 
+
+        @Override
+        public void draw(){
+            NyfPartParms.nyfparams.set(this, targetPos != null ? dst(targetPos) / range : 0, this.totalAmmo);
+            super.draw();
+        }
     }
 
 }

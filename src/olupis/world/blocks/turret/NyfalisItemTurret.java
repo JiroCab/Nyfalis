@@ -1,14 +1,42 @@
 package olupis.world.blocks.turret;
 
-import arc.math.Mathf;
-import mindustry.graphics.Drawf;
-import mindustry.world.blocks.defense.turrets.ItemTurret;
+import arc.math.*;
+import arc.scene.ui.layout.*;
+import mindustry.entities.*;
+import mindustry.gen.*;
+import mindustry.graphics.*;
+import mindustry.world.blocks.defense.turrets.*;
+import mindustry.world.meta.*;
+import olupis.world.*;
+import olupis.world.entities.*;
 
 public class NyfalisItemTurret extends ItemTurret {
+    public boolean statsBlocksOnly = false, removeItemsBars = true;
     public float illuminateTime = 30f;
 
     public  NyfalisItemTurret(String name){
         super(name);
+    }
+
+    public void limitRangeI(float margin){
+        for(var entry : ammoTypes.entries()){
+            limitRange(entry.value, margin);
+            if(entry.value.intervalBullet != null)limitRange(entry.value.intervalBullet, margin);
+        }
+    }
+
+    @Override
+    public void setStats() {
+        super.setStats();
+        stats.remove(Stat.ammo);
+        if(statsBlocksOnly) stats.add(Stat.ammo, NyfalisStats.ammoBlocksOnly(ammoTypes, this));
+        else stats.add(Stat.ammo, NyfalisStats.ammoWithInfo(ammoTypes, this));
+    }
+
+    @Override
+    public void setBars(){
+        super.setBars();
+        if(removeItemsBars)removeBar("items");
     }
 
     public class NyfalisItemTurretBuild extends ItemTurretBuild{
@@ -24,7 +52,11 @@ public class NyfalisItemTurret extends ItemTurret {
             super.drawLight();
         }
 
-
+        @Override
+        public void draw(){
+            NyfPartParms.nyfparams.set(this, targetPos != null ? dst(targetPos) / range : 0, this.totalAmmo);
+            super.draw();
+        }
     }
 
 }

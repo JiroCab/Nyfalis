@@ -2,6 +2,7 @@ package olupis.world.blocks.defence;
 
 import arc.*;
 import arc.audio.*;
+import arc.func.*;
 import arc.graphics.*;
 import arc.graphics.g2d.*;
 import arc.math.*;
@@ -16,7 +17,6 @@ import arc.util.io.*;
 import mindustry.*;
 import mindustry.ai.*;
 import mindustry.content.*;
-import mindustry.core.*;
 import mindustry.entities.*;
 import mindustry.entities.bullet.*;
 import mindustry.game.*;
@@ -28,52 +28,71 @@ import mindustry.type.*;
 import mindustry.ui.*;
 import mindustry.world.*;
 import mindustry.world.blocks.*;
-import mindustry.world.blocks.defense.turrets.*;
 import mindustry.world.blocks.payloads.*;
 import mindustry.world.consumers.*;
 import mindustry.world.draw.*;
 import mindustry.world.meta.*;
 import olupis.content.*;
+import olupis.world.*;
 import olupis.world.blocks.defence.Articulator.*;
+import olupis.world.blocks.turret.*;
+import olupis.world.entities.*;
 import olupis.world.entities.bullets.*;
 import olupis.world.entities.packets.*;
 import olupis.world.entities.units.*;
+import olupis.world.interfaces.*;
 
 import java.util.*;
 
 import static mindustry.Vars.*;
+import static olupis.world.NyfWorldFuckingHelper.renderConfigIndicator;
 
 /*The cross bread of a Turret and Unit factory, for the sake of being different
-Now with hints of UnitAssembler for extra spice */
-public class ItemUnitTurret extends ItemTurret {
+Now with hints of UnitAssembler for extra spice
+This whole thing is a overcomplicated mess, thank you and why rushie*/
+public class ItemUnitTurret extends NyfalisItemTurret{
     /*common required items for all unit types*/
     public ItemStack[] requiredItems = ItemStack.with(Items.copper, 20);
     public ItemStack[] requiredAlternate = ItemStack.with(NyfalisItemsLiquid.aluminum, 30, Items.copper, 60);
     public int alternateCapacity = itemCapacity * 2;
     /*Parameters when failing to make a unit*/
-    public Sound failedMakeSound = Sounds.dullExplosion;
+    public Sound failedMakeSound = Sounds.explosionDull;
     public float failedMakeSoundPitch = 0.7f, getFailedMakeSoundVolume = 0.6f;
-    public Effect failedMakeFx = NyfalisFxs.failedMake;
-    public TextureRegion bottomRegion, rotatorRegion;
+    public Effect failedMakeFx = NyfalisFxs.explosionFailedMake;
+    public TextureRegion bottomRegion, rotatorRegion, radarRegion;
     /*Hovering Shows the unit creation*/
-    public boolean hoverShowsSpawn = false, payloadExitShow = true, drawOnTarget = false, arrowShootPos = false, unitFactory = false;
-    /*Aim at the rally point*/
-    public boolean rallyAim = true, hasAlternate = true;
-    /*Aim for closest liquid*/
-    public boolean liquidAim = false;
-    public boolean setDynamicConsumer = true;
+    public boolean
+        hoverShowsSpawn = true,
+        payloadExitShow = true,
+        arrowShootPos = true,
+        setDynamicConsumer = true,
+        /*Aim for closest liquid*/
+        liquidAim = false,
+        /*Aim at the rally point*/
+        rallyAim = true,
+        drawOnTarget = false,
+        unitFactory = false,
+        //Module parameters
+        hasAlternate = true,
+        boosterAlternate = false;
     public Block statArticulator;
+    public int minAltTier = Integer.MIN_VALUE, maxAltTier = 1;
+    public @Nullable String boosterDesc;
 
     //For Shooting whatever is in payload as a bullet
-    public float payloadSpeed = 0.7f, payloadRotateSpeed = 5f;
+    public float
+        payloadSpeed = 0.7f,
+        payloadRotateSpeed = 5f,
+        resupplyRange = Math.max(range * 0.2f, 200f)
+    ;
 
     /*Todo:  tier/unit switch when a component block is attached (t4/5 erekir) */
 
     public ItemUnitTurret(String name){
         super(name);
         commandable = configurable = outputsPayload = clearOnDoubleTap = true;
-        playerControllable = false;
-        shootSound = Sounds.respawn;
+        playerControllable = removeItemsBars =  false;
+        shootSound = NyfalisSounds.shootSpawn;
         drawer = new DrawDefault();
         fogRadius = -1;
         range = 0f;
@@ -86,12 +105,16 @@ public class ItemUnitTurret extends ItemTurret {
             build.command = null;
             build.direction = -1;
         });
+
+        boosterDesc = Core.bundle.getOrNull(getContentType() + "." + this.name + ".asBoost");
     }
 
 
     public void setBars(){
         super.setBars();
-        addBar("modules", (ItemUnitTurretBuild entity) -> hasAlternate && entity.modules.size <= 0 ? null : new Bar("bar.power", Pal.ammo,() -> Mathf.clamp(entity.moduleEfficiency() / entity.modules.size)));
+        if(hasAlternate ){
+            addBar("modules", (ItemUnitTurretBuild entity) -> entity.modules.size <= 0 ? null : new Bar("bar.power", Pal.ammo,() -> Mathf.clamp(entity.moduleEfficiency() / entity.modules.size)));
+        }
 
         addBar("bar.progress", (ItemUnitTurretBuild entity) -> new Bar("bar.progress", Pal.ammo,() -> entity.reloadCounter / reload));
 
@@ -112,6 +135,7 @@ public class ItemUnitTurret extends ItemTurret {
     public void load(){
         bottomRegion = Core.atlas.find(name + "-bottom", "olupis-construct-bottom");
         rotatorRegion = Core.atlas.find(name + "-rotator", "olupis-construct-rotator");
+        radarRegion = Core.atlas.find(name + "-radar", "olupis-hive-radar");
         super.load();
     }
 
@@ -139,145 +163,119 @@ public class ItemUnitTurret extends ItemTurret {
 
         if(range <= 1)stats.remove(Stat.shootRange);
         stats.add(Stat.output, table ->{
-            HashMap<Item, BulletType> alts = new HashMap<>();
+            HashMap<Item, BulletType> alts = new HashMap<>(), nor = new HashMap<>();
+            this.ammoTypes.each((item, bul) -> {
+                if(bul instanceof SpawnHelperBulletType spw){
+                    if(spw.alternateType != null) alts.put(item, spw.alternateType);
+                    nor.put(item, spw);
+                }
+            });
+
             boolean[] show = {true, true};
             //Normal items
             if((requiredItems.length > 0)){
                 table.row();
 
-                table.add(new Table(statArticulator != null ? NyfalisColors.infoPanel : Styles.none, b ->{
+                table.add(new Table(NyfalisColors.infoPanel , b ->{
                     b.button(Icon.upOpen, Styles.emptyi, () -> show[0] = !show[0]).update(i -> i.getStyle().imageUp = (!show[0] ? Icon.upOpen : Icon.downOpen)).pad(10).padRight(4).left();
-                    for(ItemStack stack : requiredItems){
-                        b.table(z -> { // BE/v8 removed itemsDisplay & Rushie cant be bother to set up compiling equivalent so this is why this exists
-                            z.add(new Table(o -> {
-                                o.left();
-                                o.add(new Image(stack.item.uiIcon)).size(32f).scaling(Scaling.fit);
-                            }));
-                            z.add(new Table(t -> {
-                                t.left().bottom();
-                                t.add(stack.amount >= 1000 ? UI.formatAmount(stack.amount) : stack.amount + "").style(Styles.outlineLabel);
-                                t.pack();
-                            }));
-                        });
-                    }
-                }).align(statArticulator != null ? Align.center : Align.left)).growX().pad(5);
+                    b.table( bt -> {
+                        for(ItemStack stack : requiredItems) bt.add(StatValues.displayItem(stack.item, stack.amount, false)).pad(5f).padRight(10f).padLeft(10f);
+                    }).growX().center();
+
+                })).growX().pad(5);
                 table.row();
             }
 
             //Normal Units
-            table.collapser(nu -> {
-                this.ammoTypes.each((item, bul) -> {
-                    if(bul instanceof SpawnHelperBulletType spw && spw.alternateType != null ) alts.put(item, spw.alternateType);
-                    UnitType displayUnit = bul.spawnUnit;
-                    if(displayUnit == null) return;
-                    nu.row();
-                    nu.table(Styles.grayPanel, b -> {
-                        if(!displayUnit.isBanned()) b.image(displayUnit.fullIcon).size(40).pad(10f).left().scaling(Scaling.fit);
-                        else b.image(Icon.cancel.getRegion()).color(Pal.remove).size(40).pad(10f).left().scaling(Scaling.fit);
-
-                        b.table(info -> {
-                            if(item != null) info.table(title -> {
-                                title.image(item.fullIcon).size(3 * 8).left().scaling(Scaling.fit).top();
-                                title.add(item.localizedName).left().padLeft(5f).top();
-                            }).left().row();
-                            info.add(displayUnit.localizedName).left().row();
-                            float mul  = 1 + Math.abs(1 - bul.reloadMultiplier) * 2;
-                            info.add("[lightgray]"+Math.round(mul * reload / 60) + " " + StatUnit.seconds.localized()).left().row();
-                            if (Core.settings.getBool("console")) info.add(displayUnit.name).left().color(Color.lightGray);
-                        });
-                        b.button("?", Styles.flatBordert, () -> ui.content.show(displayUnit)).size(40f).pad(10).right().grow().visible(displayUnit::unlockedNow);
-                    }).growX().pad(5);
-                });
-            }, () -> show[0]).growX();
-            table.row();
+            statsUnitLists(table, () -> show[0], nor);
 
             //Alternate banned check
-            if(statArticulator != null && (!statArticulator.unlockedNow() || !statArticulator.isVisible())){
+            if(statArticulator != null && hasAlternate && (!statArticulator.unlockedNow() || !statArticulator.isVisible())){
                 table.row();
                 table.table(Styles.grayPanel, b -> {
-                    b.image(Icon.cancel.getRegion()).color(Pal.remove).size(30).pad(10f).left().scaling(Scaling.fit).tooltip(statArticulator.localizedName);
+                    if(!statArticulator.unlockedNow()) b.image(Icon.tree.getRegion()).size(30).pad(10f).left().scaling(Scaling.fit).tooltip(statArticulator.localizedName);
+                    else b.image(Icon.cancel.getRegion()).color(Pal.remove).size(30).pad(10f).left().scaling(Scaling.fit).tooltip(statArticulator.localizedName);
                     b.add(new Table(o -> o.add(new Image(statArticulator.uiIcon)).size(30f).scaling(Scaling.fit).tooltip(statArticulator.localizedName))).left().pad(10f);
                 }).growX().pad(5);
                 return;
             }
 
             //Divider
-            table.image().color(Pal.accent).height(3.0F).pad(3.0F).growX().row();
+            if(statArticulator != null)table.image().color(Pal.accent).height(3.0F).pad(3.0F).growX().row();
 
             //Alternate Items
             if(statArticulator != null && statArticulator.unlockedNow() && statArticulator.isVisible() ){
                 table.add(new Table(NyfalisColors.infoPanel, r ->{
-                    r.add(new Table(c ->{
-                        c.add(new Table(o -> {
-                            o.add(new Image(statArticulator.uiIcon)).size(32f).scaling(Scaling.fit);
-                        })).left().pad(10f);
-                        c.table(info -> {
-                            info.add(statArticulator.localizedName).left();
-                            if (Core.settings.getBool("console")) {
-                                info.row();
-                                info.add(statArticulator.name).left().color(Color.lightGray);
-                            }
-                        });
-                        c.button("?", Styles.flatBordert, () -> ui.content.show(statArticulator)).size(40f).pad(10).right().grow().visible(statArticulator::unlockedNow);
-                    })).row();
-                    r.add(new Table(i -> {
-                        i.button(Icon.upOpen, Styles.emptyi, () -> show[1] = !show[1]).update(iu -> iu.getStyle().imageUp = (!show[1] ? Icon.upOpen : Icon.downOpen)).pad(10).padRight(4).left();
-                        for (ItemStack stack : requiredAlternate) {
-                            i.table(z -> { // BE/v8 removed itemsDisplay & Rushie cant be bother to set up compiling equivalent so this is why this exists
-                                z.add(new Table(o -> {
-                                    o.left();
-                                    o.add(new Image(stack.item.uiIcon)).size(32f).scaling(Scaling.fit);
-                                }));
-                                z.add(new Table(t -> {
-                                    t.left().bottom();
-                                    t.add(stack.amount >= 1000 ? UI.formatAmount(stack.amount) : stack.amount + "").style(Styles.outlineLabel);
-                                    t.pack();
-                                }));
+                    r.button(Icon.upOpen, Styles.emptyi, () -> show[1] = !show[1]).update(iu -> iu.getStyle().imageUp = (!show[1] ? Icon.upOpen : Icon.downOpen)).pad(10).padRight(4).left();
+                    r.table(in -> {
+                        in.add(new Table(c ->{
+                            c.add(new Table(o -> {
+                                o.add(new Image(statArticulator.uiIcon)).size(32f).scaling(Scaling.fit).with(owo -> owo.clicked(() -> ui.content.show(statArticulator)));
+                            })).left().pad(10f);
+                            c.table(info -> {
+                                info.add(statArticulator.localizedName).left();
+                                if (Core.settings.getBool("console")) {
+                                    info.row();
+                                    info.add(statArticulator.name).left().color(Color.lightGray);
+                                }
                             });
-                        }
-                    }));
+                            c.button("?", Styles.flatBordert, () -> ui.content.show(statArticulator)).size(40f).pad(10).right().grow().visible(statArticulator::unlockedNow).row();
+                        })).row();
+                        in.add(new Table(i -> {
+                            for (ItemStack stack : requiredAlternate) {
+                                i.add(StatValues.displayItem(stack.item, stack.amount, false)).pad(5f).padRight(10f).padLeft(10f).center();
+                            }
+                        })).growX();
+                    });
                 })).growX().pad(5);
                 table.row();
             }
 
             //Alternate Units
-            table.collapser(nu -> {
-                for (Map.Entry<Item, BulletType> entry : alts.entrySet()) {
-                    Item item = entry.getKey();
-                    BulletType bul = entry.getValue();
-                    if (bul instanceof SpawnHelperBulletType spw && spw.alternateType != null)
-                        alts.put(item, spw.alternateType);
-                    UnitType displayUnit = bul.spawnUnit;
-                    if (displayUnit == null) continue;
-                    nu.row();
-                    nu.table(Styles.grayPanel, b -> {
-                        if (!displayUnit.isBanned())
-                            b.image(displayUnit.fullIcon).size(40).pad(10f).left().scaling(Scaling.fit);
-                        else
-                            b.image(Icon.cancel.getRegion()).color(Pal.remove).size(40).pad(10f).left().scaling(Scaling.fit);
-
-                        b.table(info -> {
-                            if (item != null) info.table(title -> {
-                                title.image(item.fullIcon).size(3 * 8).left().scaling(Scaling.fit).top();
-                                title.add(item.localizedName).left().top().padLeft(5f);
-                            }).left().row();
-                            info.add(displayUnit.localizedName).left().row();
-                            float mul  = 1 + Math.abs(1 - bul.reloadMultiplier) * 2;
-                            info.add("[lightgray]"+Math.round(mul * reload / 60) + " " + StatUnit.seconds.localized()).left().row();
-                            if (Core.settings.getBool("console")) info.add(displayUnit.name).left().color(Color.lightGray);
-                        });
-                        b.button("?", Styles.flatBordert, () -> ui.content.show(displayUnit)).size(40f).pad(10).right().grow().visible(displayUnit::unlockedNow);
-                    }).growX().pad(5);
-                }
-            }, () -> show[1]).growX();
+            statsUnitLists(table, () -> show[1], alts);
         });
+        if(boosterAlternate){
+            stats.add(Stat.boostEffect, NyfalisStats.modulesBoosters(minAltTier, maxAltTier, this));
+        }
 
         if(heatRequirement > 0) stats.add(Stat.input, heatRequirement, StatUnit.heatUnits);
     }
 
+    public void statsUnitLists(Table table, Boolp show, HashMap<Item, BulletType> types){
+        table.collapser(nu -> {
+            for(Map.Entry<Item, BulletType> entry : types.entrySet()){
+                Item item = entry.getKey();
+                BulletType bul = entry.getValue();
+                UnitType displayUnit = bul.spawnUnit;
+                if(displayUnit == null) continue;
+
+                nu.row();
+                nu.table(Styles.grayPanel, b -> {
+                    if(displayUnit.isBanned()){
+                        b.image(Icon.cancel.getRegion()).color(Pal.remove).size(30).pad(10f).left().scaling(Scaling.fit);
+                        b.image(displayUnit.uiIcon).size(30).pad(10f).left().scaling(Scaling.fit);
+                    }
+                    else if(!displayUnit.unlockedNowHost()) b.image(Icon.lock).color(Pal.darkerGray).size(30).pad(10f).left().scaling(Scaling.fit);
+                    else{
+                        b.add(new Image(displayUnit.fullIcon)).with(owo -> owo.clicked(() -> ui.content.show(displayUnit))).size(40).padLeft(10f).scaling(Scaling.fit);
+                        b.table(info -> {
+                            if(item != null) info.add(StatValues.displayItem(item, 0, true)).left().row();
+                            info.add(displayUnit.localizedName).left().row();
+                            float mul = 1 + Math.abs(1 - bul.reloadMultiplier) * 2;
+                            info.add("[lightgray]" + Math.round(mul * reload / 60) + " " + StatUnit.seconds.localized()).left().row();
+                            if(Core.settings.getBool("console")) info.add(displayUnit.name).left().color(Color.lightGray);
+                        });
+                        b.button("?", Styles.flatBordert, () -> ui.content.show(displayUnit)).size(40f).pad(10).right().grow().visible(displayUnit::unlockedNow);
+                    }
+                }).growX().pad(5);
+                }
+        }, show).growX();
+        table.row();
+    }
+
     @Override
     public void init(){
-        if(setDynamicConsumer) consume(new ConsumeItemDynamic((ItemUnitTurretBuild e) -> e.useAlternate ? requiredAlternate : requiredItems));
+        if(setDynamicConsumer) consume(new ConsumeItemDynamic((ItemUnitTurretBuild e) -> (e.useAlternate && hasAlternate) ? requiredAlternate : requiredItems));
 
         consumeBuilder.each(c -> c.multiplier = b -> unitFactory ? state.rules.unitCost(b.team) : 1f);
         super.init();
@@ -303,37 +301,68 @@ public class ItemUnitTurret extends ItemTurret {
         return out;
     }
 
-    public class ItemUnitTurretBuild<T extends UnitPayload> extends ItemTurretBuild{
+    public Item unitTypeToAmmo(UnitType t){
+        for(Entry<Item, BulletType> b : ammoTypes){
+            if(b.value instanceof SpawnHelperBulletType s){
+                if(s.spawnUnit == t) return b.key;
+                if(s.alternateType != null && s.alternateType.spawnUnit == t) return b.key;
+            }
+        }
+        return NyfalisItemsLiquid.powerAmmoItem;
+    }
+
+    public class ItemUnitTurretBuild<T extends UnitPayload> extends NyfalisItemTurretBuild implements Moduleable{
         public @Nullable Vec2 commandPos;
         public float time, speedScl;
-        public int direction = -1;
+        public int direction = -1, readUnitId = -1;
         public @Nullable Item cheatConfig = null;
         public @Nullable UnitPayload payload;
         public Vec2 payVector = new Vec2();
         public @Nullable UnitCommand command;
-        public Seq<Articulator.ArticulatorBuild> modules = new Seq<>(), prevModules = new Seq<>();
+        public Seq<Articulator.ArticulatorBuild> modules = new Seq<>();
         public boolean useAlternate = false;
+        public @Nullable Unit child = null;
 
-        public void updateModules(Articulator.ArticulatorBuild build){
-            modules.addUnique(build);
+        @Override
+        public Seq<ArticulatorBuild> getModules(){
+            return modules;
         }
 
-        public void removeModule(Articulator.ArticulatorBuild build){
-            modules.remove(build);
+        @Override
+        public int maxTier(){
+            return maxAltTier;
+        }
+
+        @Override
+        public int minTier(){
+            return minAltTier;
+        }
+
+        @Override
+        public String boosterDesc(){
+            return boosterDesc;
         }
 
         public void checkTier(){
-            if(!hasAlternate) return;
+            if(!hasAlternate && !boosterAlternate) return;
             boolean check =  modules.size > 0;
-            if(check != useAlternate) reloadCounter = 0;
+            if(check != useAlternate) tierChange();
             useAlternate = check;
+        }
+
+        public void tierChange(){
+            if(reloadCounter > 0){
+                failedMakeFx.create(x, y, rotation -90, Pal.plasticSmoke, null);
+                failedMakeSound.at(x, y, failedMakeSoundPitch, getFailedMakeSoundVolume);
+            }
+            reloadCounter = 0;
         }
 
         @Override
         public boolean acceptItem(Building source, Item item){
             return ((super.acceptItem(source, item) && !ammoTypes.get(item).spawnUnit.isBanned())
-                     || !useAlternate && (Arrays.stream(requiredItems).anyMatch( i -> item == i.item) && items.get(item) < getMaximumAccepted(item)))
-                    || useAlternate && (Arrays.stream(requiredAlternate).anyMatch( i -> item == i.item) && items.get(item) < alternateCapacity);
+                || (!useAlternate || !hasAlternate) && (Arrays.stream(requiredItems).anyMatch( i -> item == i.item) && items.get(item) < getMaximumAccepted(item)))
+                || (useAlternate && hasAlternate) && (Arrays.stream(requiredAlternate).anyMatch( i -> item == i.item) && items.get(item) < alternateCapacity);
         }
 
         @Override
@@ -345,19 +374,24 @@ public class ItemUnitTurret extends ItemTurret {
 
         @Override
         public void handleItem(Building source, Item item){
-            if (Arrays.stream(requiredItems).noneMatch(i -> item == i.item) && Arrays.stream(requiredAlternate).noneMatch(i -> item == i.item)) {
-                super.handleItem(source, item);
-            } else if (useAlternate && items.get(item) < alternateCapacity || (items.get(item) < getMaximumAccepted(item))) {
-                items.add(item, 1);
+            boolean
+                inv =( hasAlternate && Arrays.stream(requiredAlternate).anyMatch(i -> item == i.item) && useAlternate && items.get(item) < alternateCapacity )|| (Arrays.stream(requiredItems).anyMatch(i -> item == i.item)  && items.get(item) < getMaximumAccepted(item)),
+                amo = ammoTypes.containsKey(item) && totalAmmo + ammoTypes.get(item).ammoMultiplier <= maxAmmo;
+
+            if(inv && amo){
+                if(Mathf.randomBoolean()) super.handleItem(source, item);
+                else items.add(item, 1);
             }
+            else if (amo)super.handleItem(source, item);
+            else items.add(item, 1);
         }
 
         public int getMaximumAccepted(Item item) {
             if(unitFactory){
-                if(useAlternate){
-                    if(Arrays.stream(requiredAlternate).anyMatch(i -> item == i.item)) return Math.round(itemCapacity * state.rules.unitCost(team));
+                if(hasAlternate && useAlternate){
+                    if(Arrays.stream(requiredAlternate).anyMatch(i -> item == i.item)) return Math.round(alternateCapacity * state.rules.unitCost(team));
                 } else {
-                    if(Arrays.stream(requiredItems).anyMatch(i -> item == i.item)) return Math.round(alternateCapacity * state.rules.unitCost(team));
+                    if(Arrays.stream(requiredItems).anyMatch(i -> item == i.item)) return Math.round(itemCapacity * state.rules.unitCost(team));
                 }
             }
 
@@ -386,6 +420,44 @@ public class ItemUnitTurret extends ItemTurret {
 
             checkTier();
 
+            if(target == null && peekAmmoAlt() != null && peekAmmoAlt() instanceof  SpawnHelperBulletType s && s.targetsFlames ){
+                @Nullable Fire t = NyfWorldFuckingHelper.closestFire(x,y, range, team);
+                if(t == null) return;
+
+                targetPos.set(t);
+                float targetRot = angleTo(t);
+
+                if(shouldTurn() && !isControlled() && !logicControlled()){
+                    turnToTarget(targetRot);
+                }
+
+                if(Angles.angleDist(rotation, targetRot) < Math.max(shootCone / 2, 4f)){
+                    wasShooting = true;
+                    updateReload();
+                    updateShooting();
+                }
+            }
+
+            if(readUnitId != -1){
+                child = Groups.unit.getByID(readUnitId);
+
+                if(child != null && !net.client()){
+                    if(child instanceof AmmoNyf ae && ae.parent() == null) ae.setParent(this);
+                    readUnitId = -1;
+                }
+            }
+
+            if(child != null && child.dead){
+                if(child instanceof AmmoNyf ae && ae.parent() == null) ae.setParent(null);
+                child = null;
+            }
+
+            if(!unitFactory && child != null && !child.dead()){
+                if(child instanceof  AmmoNyf ae && child.within(this, resupplyRange) && ae.ammof() <= 0.8f){
+                    ae.resupply(1);
+                    child.apply(StatusEffects.disarmed, Time.toSeconds);
+                }
+            }
         }
 
         public UnitType checkUnit(Item item){
@@ -416,7 +488,7 @@ public class ItemUnitTurret extends ItemTurret {
         }
 
         public boolean hasReqItems(){
-            for (ItemStack req : useAlternate ? requiredAlternate : requiredItems) {
+            for (ItemStack req : (hasAlternate && useAlternate) ? requiredAlternate : requiredItems) {
                 if(items.get(req.item) >= req.amount *  state.rules.unitCost(team)) continue;
                 return false;
             }
@@ -429,6 +501,7 @@ public class ItemUnitTurret extends ItemTurret {
 
         @Override
         protected void updateShooting(){
+            if(!isUnitFactory() && child != null && !child.dead()) return; //Always have a idle child since we keep one
             if(reloadCounter >= reload && !charging() && shootWarmup >= minWarmup){
                 BulletType type = peekAmmo();
                 if(useAlternate && type instanceof SpawnHelperBulletType spw && spw.alternateType != null) type = spw.alternateType;
@@ -456,6 +529,7 @@ public class ItemUnitTurret extends ItemTurret {
             if(payload == null) {
                 payload = new UnitPayload(type.spawnUnit.create(team));
                 Unit p = (payload).unit;
+                if(moduleBoosted())moduleUnitBoosts(p);
                 if (commandPos != null && p.isCommandable()) {
                     p.command().commandPosition(commandPos);
                 }
@@ -471,8 +545,15 @@ public class ItemUnitTurret extends ItemTurret {
 
         protected void shootRegular(BulletType type, boolean creatable, boolean consume){
             boolean spawn =creatable && (state.rules.waveTeam == this.team || (type.spawnUnit.useUnitCap && this.team.data().countType(type.spawnUnit) < this.team.data().unitCap) || !type.spawnUnit.useUnitCap);
+            /*don't create the unit if it's banned or at unit cap*/
             if(spawn){
-                /*don't create the unit if it's banned or at unit cap*/
+                BulletType t = type;
+
+                if(moduleBoosted() && type instanceof SpawnHelperBulletType spb){
+                    spb.handler = this::moduleUnitBoosts;
+                    t = spb;
+                }
+
                 if(consume)consume();
                 float rot = direction == -1 ? rotation - 90 : (direction -1) * 90,
                         bulletX = x + Angles.trnsx(rot, shootX, shootY),
@@ -483,12 +564,13 @@ public class ItemUnitTurret extends ItemTurret {
                     type.chargeEffect.at(bulletX, bulletY, rot);
                 }
 
+                BulletType finalT = t;
                 shoot.shoot(barrelCounter, (xOffset, yOffset, angle, delay, mover) -> {
                     queuedBullets++;
                     if (delay > 0f) {
-                        Time.run(delay, () -> bullet(type, xOffset, yOffset, angle, mover));
+                        Time.run(delay, () -> bullet(finalT, xOffset, yOffset, angle, mover));
                     } else {
-                        bullet(type, xOffset, yOffset, angle, mover);
+                        bullet(finalT, xOffset, yOffset, angle, mover);
                     }
                 }, () -> barrelCounter++);
             }else {
@@ -503,12 +585,12 @@ public class ItemUnitTurret extends ItemTurret {
             updatePayload();
 
             Vec2 dest = Tmp.v1.trns((direction + 1) * 90, size * tilesize / 2f);
-            payloadRotation = Angles.moveToward(payloadRotation, rotdeg(), payloadRotateSpeed * delta());
+//            payloadRotation = Angles.moveToward(payloadRotation, rotdeg(), payloadRotateSpeed * delta());
             payVector.approach(dest, payloadSpeed * delta());
 
             int trns = this.block.size / 2 + 1;
             Building front = this.nearby(Geometry.d4((direction + 1)).x * trns, Geometry.d4((direction + 1)).y * trns);
-            boolean canDump = front == null || !front.tile().solid(),
+            boolean canDump = front == null || !front.tile.solid(),
                         canMove = front != null && (front.block.outputsPayload || front.block.acceptsPayload);
 
             if(canDump && !canMove) pushOutput(payload, 1f - (payVector.dst(dest) / (size * tilesize / 2f)));
@@ -565,7 +647,11 @@ public class ItemUnitTurret extends ItemTurret {
         }
 
         protected void updateReload(){
-            float multiplier = hasAmmo() ? peekAmmoAlt().reloadMultiplier : 1f;
+            float multiplier = 1f;
+            if(hasAmmo()){
+                if(peekAmmoAlt() != null) multiplier = peekAmmoAlt().reloadMultiplier;
+                else multiplier = peekAmmo().reloadMultiplier;
+            }
             multiplier *= unitFactory ? state.rules.unitBuildSpeed(team) : 1f;
             reloadCounter += delta() * multiplier * baseReloadSpeed();
 
@@ -573,21 +659,43 @@ public class ItemUnitTurret extends ItemTurret {
             reloadCounter = Math.min(reloadCounter, reload);
         }
 
+        public boolean moduleBoosted(){
+            if(!boosterAlternate) return false;
+            return modules.size >= 1;
+        }
+
+        public void moduleUnitBoosts(Unit p){
+            int lastTier = -1;
+            for(ArticulatorBuild m : modules){
+                if(m.tier() == lastTier)continue;
+                if(m.tier() > lastTier) lastTier = m.tier();
+
+                if(m.tier() == 1) p.apply(StatusEffects.overclock, Float.MAX_VALUE);
+
+            }
+
+        }
 
         @Override
         public void draw(){
             if(!(drawer instanceof DrawDefault)){
                 super.draw();
             }else{
-                Draw.z(Layer.block + 1);
+                Draw.z(Layer.block + 0.1f);
                 float rot = direction == -1 ? rotation -90: direction * 90;
                 Draw.rect(bottomRegion, x, y);
                 Draw.rect(rotatorRegion, x, y, rot);
 
-                if (peekAmmo() != null) {
+                if(!unitFactory && child != null && !child.dead){
+                    Draw.draw(Layer.blockOver, () ->{
+                        Draw.rect(radarRegion, x, y, child.angleTo(this) + 90);
+                    });
+                }
+                else if (peekAmmo() != null) {
                     UnitType unt = useAlternate && peekAmmo() instanceof SpawnHelperBulletType spw && spw.alternateType != null ? spw.alternateType.spawnUnit : peekAmmo().spawnUnit;
                     if (unt != null) { Draw.draw(Layer.blockOver, () ->{
-                        if (shootCreatable(peekAmmo())) { Drawf.construct(this, unt.fullIcon != null ? unt.fullIcon : unt.region, rot, this.reloadCounter / reload, speedScl, time);}
+                        boolean building = shootCreatable(peekAmmo()) && (this.reloadCounter / reload) < 0.99f;
+                        if (building) { Drawf.construct(this, unt.fullIcon != null ? unt.fullIcon : unt.region, rot, this.reloadCounter / reload, speedScl, time);}
                         else {
                             Draw.alpha(reloadCounter / reload);
                             Draw.rect(unt.fullIcon, x, y, rot);
@@ -598,8 +706,9 @@ public class ItemUnitTurret extends ItemTurret {
                             Draw.reset();
 
                             Draw.color(Pal.remove, Math.min(reloadCounter / reload, 0.8f));
-                            if(unit.type().unlockedNowHost()) Draw.rect(Icon.warning.getRegion(), x, y);
-                            else  Draw.rect(Icon.tree.getRegion(), x, y);
+                            if(!unt.unlockedNowHost()) Draw.rect(Icon.tree.getRegion(), x, y);
+                            else if(unt.isBanned()) Draw.rect(Icon.cancel.getRegion(), x, y);
+                            else if(team.data().countType(unt) < team.data().unitCap && unt.useUnitCap)  Draw.rect(Icon.warning.getRegion(), x, y);
                             Draw.reset();
                         }
                     });}
@@ -610,6 +719,26 @@ public class ItemUnitTurret extends ItemTurret {
                 }
                 Draw.rect(region, x, y);
             }
+
+            if(unitFactory){
+                float scl  = 0.75f;
+                TextureRegionDrawable[] icons = new TextureRegionDrawable[]{Icon.export, Icon.up, Icon.left, Icon.down, Icon.right};
+                Seq<TextureRegion> out = new Seq<>();
+                out.add(icons[direction + 1].getRegion());
+                out.add(command != null ? command.getIcon().getRegion() : getUnit() != null ? getUnit().defaultCommand.getIcon().getRegion() : Icon.cancel.getRegion());
+                out.add( cheatConfig != null ? cheatConfig.uiIcon : Core.atlas.find("error"));
+                renderConfigIndicator(this, scl, out);
+            } //todo draw to child when not a unit factory
+
+        }
+
+        @Override
+        public void drawTeam(){
+            Draw.draw(Layer.blockOver +0.1f, () ->{
+                Draw.color(this.team.color);
+                Draw.rect("block-border", this.x - (float)(this.block.size * 8) / 2.0F + 4.0F, this.y - (float)(this.block.size * 8) / 2.0F + 4.0F);
+                Draw.color();
+            });
         }
 
         @Override
@@ -693,7 +822,7 @@ public class ItemUnitTurret extends ItemTurret {
                 var group = new ButtonGroup<ImageButton>();
                 group.setMinCheckCount(0);
                 int i = 0, columns = 6;
-                if(peekAmmo() != null && peekAmmo().spawnUnit != null && (peekAmmo().spawnUnit instanceof NyfalisUnitType nyf && !nyf.constructHideDefault) && peekAmmo().spawnUnit.commands.length >1 ){
+                if(peekAmmo() != null && peekAmmo().spawnUnit != null && (peekAmmo().spawnUnit instanceof NyfalisUnitType nyf && !nyf.constructHideDefault) && peekAmmo().spawnUnit.commands.size >1 ){
                     var unit = peekAmmo().spawnUnit;
                     var list = unit.commands;
                     t.row();
@@ -751,7 +880,7 @@ public class ItemUnitTurret extends ItemTurret {
                     this::requestCheat,
                     selectionRows, selectionColumns
                 )).fillX();
-              }
+                }
 
         }
 
@@ -771,7 +900,7 @@ public class ItemUnitTurret extends ItemTurret {
 
             totalAmmo = 0;
             this.handleItem(this, cheatConfig);
-            this.reloadCounter = 0;
+            tierChange();
         }
 
         public boolean cheatingAlt() {
@@ -809,21 +938,14 @@ public class ItemUnitTurret extends ItemTurret {
         public void updateEfficiencyMultiplier(){
             super.updateEfficiencyMultiplier();
 
-            float lasteff = efficiency;
             if(modules.size > 0){
                 efficiency *= moduleEfficiency() / modules.size;
             }
         }
 
-        public float moduleEfficiency(){
-            if(!hasAlternate || modules.size <= 0 ) return 1;
-            float[] total = {1f};
-            for(ArticulatorBuild m : modules) total[0] *= m.efficiency;
-            return total[0];
-        };
-
         @Override
         protected float baseReloadSpeed(){
+            if(!unitFactory && child != null && !child.dead && reloadCounter >= reload / 2f) return 0f;
             return hasReqItems() ? efficiency : 0f;
         }
 
@@ -832,11 +954,17 @@ public class ItemUnitTurret extends ItemTurret {
         }
 
         @Override
+        public void onRemoved(){
+            if(child != null) NyfWorldFuckingHelper.callTimeOut(child);
+            super.onRemoved();
+        }
+        @Override
         public void write(Writes write){
             super.write(write);
             TypeIO.writeVecNullable(write, commandPos);
             write.i(direction);
             Payload.write(payload, write);
+            write.i(child != null ? child.id : -1);
         }
 
         @Override
@@ -849,11 +977,12 @@ public class ItemUnitTurret extends ItemTurret {
                 direction = read.i();
                 payload = Payload.read(read);
             } else  direction = -1;
+            if(revision >= 6) readUnitId =  read.i();
         }
 
         @Override
         public byte version(){
-            return 5;
+            return 6;
         }
 
         @Override
@@ -864,8 +993,12 @@ public class ItemUnitTurret extends ItemTurret {
 
         public @Nullable BulletType peekAmmoAlt(){
             return ammo.size == 0 ? null :
-                useAlternate  && ammo.peek().type() instanceof SpawnHelperBulletType s ? s.alternateType
+                (hasAlternate && useAlternate)  && ammo.peek().type() instanceof SpawnHelperBulletType s ? s.alternateType
                 : ammo.peek().type();
+        }
+
+        public float resupplyRange(){
+            return resupplyRange;
         }
     }
 

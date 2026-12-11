@@ -1,20 +1,20 @@
 package olupis.world.entities.weapons;
 
-import arc.graphics.Blending;
-import arc.graphics.g2d.Draw;
-import arc.math.Angles;
-import arc.math.Mathf;
-import mindustry.entities.part.DrawPart;
-import mindustry.entities.units.WeaponMount;
-import mindustry.gen.Crawlc;
-import mindustry.gen.Unit;
-import mindustry.graphics.Drawf;
-import mindustry.type.UnitType;
+import arc.graphics.*;
+import arc.graphics.g2d.*;
+import arc.math.*;
+import mindustry.entities.part.*;
+import mindustry.entities.units.*;
+import mindustry.gen.*;
+import mindustry.graphics.*;
+import olupis.world.*;
+import olupis.world.entities.units.*;
 
-/*Very janky but gets the work done*/
+/*Very janky but gets the work done*
+I can see why the base game doesnt have this*/
 public class SnekWeapon extends NyfalisWeapon {
     /*Sets which segment the weapon is "mounted" to*/
-    public float weaponSegmentParent = 3;
+    public int weaponSegmentParent = 3;
 
     public SnekWeapon(String name){
         super(name);
@@ -31,45 +31,39 @@ public class SnekWeapon extends NyfalisWeapon {
         super.init();
     }
 
-    @Override
-    public void update(Unit unit, WeaponMount mount) {
-
-        if ( altWeaponPos &&unit instanceof Crawlc crawl) {
-            UnitType type = unit.type;
-            float trns = Mathf.sin(crawl.crawlTime() + weaponSegmentParent * type.segmentPhase, type.segmentScl, type.segmentMag),
-                    rot = Mathf.slerp(crawl.segmentRot(), unit.rotation, weaponSegmentParent / (type.segments - 1f)),
-                    tx = Angles.trnsx(rot, trns), ty = Angles.trnsy(rot, trns), rotation = rot - 90,
-                    mountX = unit.x + Angles.trnsx(rotation, x, y),
-                    mountY = unit.y + Angles.trnsy(rotation, x, y);
-            shootXf  = mountX + Angles.trnsx(rotation, this.shootX, this.shootY) + tx;
-            shootYf  = mountY + Angles.trnsy(rotation, this.shootX, this.shootY) + ty;
-        }
-        super.update(unit, mount);
-    }
 
     @Override
     public void draw(Unit unit, WeaponMount mount){
-        if (unit instanceof Crawlc crawl) {
+        if(parts.size > 0) NyfPartParms.nyfparams.set(unit);
+
+        if(!(unit instanceof Crawlc crawl) || !(unit.type instanceof SnekUnitType type)){
+            super.draw(unit, mount);
+        }else{
+
             //apply layer offset, roll it back at the end
             float z = Draw.z();
             Draw.z(z + layerOffset);
-            UnitType type = unit.type;
 
-            float
-                    trns = Mathf.sin(crawl.crawlTime() + weaponSegmentParent * type.segmentPhase, type.segmentScl, type.segmentMag),
-                    rot = Mathf.slerp(crawl.segmentRot(), unit.rotation, weaponSegmentParent / (type.segments - 1f)),
-                    tx = Angles.trnsx(rot, trns), ty = Angles.trnsy(rot, trns), rotation = rot - 90,
+            float wr = rotate ? mount.rotation : baseRotation, rotation = unit.rotation - 90,
                     realRecoil = Mathf.pow(mount.recoil, recoilPow) * recoil,
-                    weaponRotation = rotation + (rotate ? mount.rotation : baseRotation),
-                    wx = (unit.x + Angles.trnsx(rotation, x, y)+ Angles.trnsx(weaponRotation, 0, -realRecoil)) + tx,
-                    wy = (unit.y + Angles.trnsy(rotation, x, y)+ Angles.trnsy(weaponRotation, 0, -realRecoil)) + ty;
+                    weaponRotation = rotation + wr,
+
+                    wx = seg(unit)[0] + unit.x + Angles.trnsx(rotation, x, y) + Angles.trnsx(weaponRotation, 0, -realRecoil),
+                    wy = seg(unit)[1] + unit.y +  Angles.trnsy(rotation, x, y) + Angles.trnsy(weaponRotation, 0, -realRecoil);
+            if(type.drawType == 1 && type.rotationBuffer.containsKey(unit)){
+                wx = type.rotationBuffer.get(unit)[weaponSegmentParent][0];
+                wy = type.rotationBuffer.get(unit)[weaponSegmentParent][1];
+                weaponRotation = type.rotationBuffer.get(unit)[weaponSegmentParent][2] - 90 + (rotate ? mount.rotation : baseRotation);
+            }
 
             if (shadow > 0) {
                 Drawf.shadow(wx, wy, shadow);
             }
 
-            if (top) {
-                drawOutline(unit, mount);
+            if (top && outlineRegion.found()){
+                Draw.xscl = -Mathf.sign(flipSprite);
+                Draw.rect(outlineRegion, wx, wy, weaponRotation);
+                Draw.xscl = 1f;
             }
 
             if (parts.size > 0) {
@@ -122,7 +116,38 @@ public class SnekWeapon extends NyfalisWeapon {
             Draw.xscl = 1f;
 
             Draw.z(z);
-        }else super.draw(unit, mount);
+        }
 
+    }
+
+    public float[] seg (Unit unit){
+        if (unit instanceof Crawlc crawl && unit.type instanceof  SnekUnitType type) {
+            float  off = type.drawType == 2 ? type.sinOffset : 0,
+            crawlTime = crawl instanceof Segmentc seg && seg.headSegment() instanceof Crawlc head ? head.crawlTime() + seg.segmentIndex() * type.segmentPhase * type.segments* type.crawlTimeMul : crawl.crawlTime() * type.crawlTimeMul,
+            trns = Mathf.sin(crawlTime + weaponSegmentParent * type.segmentPhase, type.segmentScl, type.segmentMag),
+            rot = Mathf.slerp(crawl.segmentRot(), unit.rotation, weaponSegmentParent / (type.segments - 1f)),
+            so = type.drawType == 2 ? type.spriteOffsets[weaponSegmentParent] : 0;
+            return new float[]{
+                Angles.trnsx(rot + off, trns) + Angles.trnsx(rot, so),
+                Angles.trnsy(rot + off, trns) + Angles.trnsy(rot, so)
+            };
+        } return new float[]{0, 0};
+    }
+
+
+    @Override
+    public float mountX(Unit unit){
+        if(unit.type instanceof SnekUnitType snek && snek.drawType == 1 && snek.rotationBuffer.containsKey(unit)){
+            return  snek.rotationBuffer.get(unit)[weaponSegmentParent][0];
+        }
+        return super.mountX(unit) + seg(unit)[0];
+    }
+
+    @Override
+    public float mountY(Unit unit){
+        if(unit.type instanceof SnekUnitType snek && snek.drawType == 1 && snek.rotationBuffer.containsKey(unit)){
+            return  snek.rotationBuffer.get(unit)[weaponSegmentParent][1];
+        }
+        return super.mountY(unit) + seg(unit)[1];
     }
 }

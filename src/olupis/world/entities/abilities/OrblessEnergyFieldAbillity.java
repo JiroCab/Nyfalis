@@ -1,7 +1,9 @@
 package olupis.world.entities.abilities;
 
+import arc.*;
 import arc.graphics.g2d.*;
 import arc.math.*;
+import arc.scene.ui.layout.*;
 import arc.struct.*;
 import arc.util.*;
 import mindustry.content.*;
@@ -9,16 +11,28 @@ import mindustry.entities.*;
 import mindustry.entities.abilities.*;
 import mindustry.game.*;
 import mindustry.gen.*;
-import mindustry.graphics.*;
 
-import static mindustry.Vars.state;
+import static mindustry.Vars.*;
 
 public class OrblessEnergyFieldAbillity extends EnergyFieldAbility{
     private static final Seq<Healthc> all = new Seq<>();
     public boolean orb = false, displayRange  = false, parentizeEffects = true;
+    public float orbLightRadius = 10f;
+    /** If positive, limits non-splash damage dealt to a fraction of the target's maximum health. */
+    public float maxDamageFraction = -1f;
 
     public OrblessEnergyFieldAbillity(float damage, float reload, float range){
         super(damage, reload, range );
+    }
+
+    @Override
+    public void addStats(Table t){
+        super.addStats(t);
+        if(maxDamageFraction  >0){
+            t.row();
+            t.add(Core.bundle.format("bullet.maxdamagefraction", Strings.autoFixed(maxDamageFraction * 100, 0)));
+        }
+
     }
 
     @Override
@@ -51,18 +65,15 @@ public class OrblessEnergyFieldAbillity extends EnergyFieldAbility{
             }
         }
 
-        Drawf.light(rx, ry, range * 1.5f, color, curStroke * 0.8f);
-
         Draw.reset();
     }
-
 
     @Override
     public void update(Unit unit){
 
         curStroke = Mathf.lerpDelta(curStroke, anyNearby ? 1 : 0, 0.09f);
 
-        if((timer += Time.delta) >= reload && (!useAmmo || unit.ammo > 0 || !state.rules.unitAmmo)){
+        if((timer += Time.delta) >= reload){
             Tmp.v1.trns(unit.rotation - 90, x, y).add(unit.x, unit.y);
             float rx = Tmp.v1.x, ry = Tmp.v1.y;
             anyNearby = false;
@@ -111,10 +122,13 @@ public class OrblessEnergyFieldAbillity extends EnergyFieldAbility{
                     }
                 }else{
                     anyNearby = true;
+                    float dmg = damage * state.rules.unitDamage(unit.team), shield = other instanceof Shieldc s ? Math.max(s.shield(), 0f) : 0f;;
+                    if(maxDamageFraction > 0) dmg = Math.min(dmg, (other.maxHealth() * maxDamageFraction) + shield);
+
                     if(other instanceof Building b){
-                        b.damage(unit.team, damage * state.rules.unitDamage(unit.team));
+                        b.damage(unit.team, dmg);
                     }else{
-                        other.damage(damage * state.rules.unitDamage(unit.team));
+                        other.damage(dmg);
                     }
                     if(other instanceof Statusc s){
                         s.apply(status, statusDuration);
@@ -127,10 +141,6 @@ public class OrblessEnergyFieldAbillity extends EnergyFieldAbility{
 
             if(anyNearby){
                 shootSound.at(unit);
-
-                if(useAmmo && state.rules.unitAmmo){
-                    unit.ammo --;
-                }
             }
 
             timer = 0f;

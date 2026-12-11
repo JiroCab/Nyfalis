@@ -2,8 +2,10 @@ package olupis.content;
 
 import arc.*;
 import arc.graphics.*;
+import arc.graphics.g2d.*;
 import arc.math.*;
 import arc.struct.*;
+import arc.util.*;
 import mindustry.*;
 import mindustry.content.*;
 import mindustry.entities.*;
@@ -17,16 +19,19 @@ import mindustry.type.*;
 import mindustry.world.*;
 import mindustry.world.blocks.defense.turrets.*;
 import mindustry.world.blocks.legacy.*;
+import mindustry.world.consumers.*;
 import mindustry.world.draw.*;
 import mindustry.world.meta.*;
+import olupis.world.blocks.calyx.*;
 import olupis.world.blocks.defence.*;
+import olupis.world.blocks.drawers.*;
+import olupis.world.blocks.processing.*;
 import olupis.world.blocks.turret.*;
 import olupis.world.consumer.*;
 import olupis.world.entities.*;
 import olupis.world.entities.bullets.*;
 import olupis.world.entities.parts.*;
 
-import static mindustry.Vars.headless;
 import static mindustry.content.Items.*;
 import static mindustry.type.ItemStack.with;
 import static olupis.content.NyfalisBlocks.*;
@@ -43,301 +48,303 @@ public class NyfalisTurrets {
     public static void LoadTurrets(){
 
         //region Turrets
-        corroder = new NyfalisLiquidTurret("corroder"){{ //architronito
-                targetAir = emitLight = true;
+        fracture = new NyfalisItemTurret("fracture"){{
+            targetAir = false;
+            ammo(
+                rustyIron,  new CappedIntervalBullet(4.5f, 13){{
+                    width = 4f;
+                    height = 20f;
+                    lifetime = 60f;
+                    knockback = 0.1f;
+                    reloadMultiplier = 0.75f;
+                    ammoMultiplier = 1;
 
-                size = 2;
-                recoil = 1;
-                shootY = 7f;
-                range = 15 * 8f;
-                health = 750;
-                fogRadius = 13;
-                shootCone = 50f;
-                inaccuracy = 8.5f;
-                rotateSpeed = 3f;
-                lightRadius = 150;
-                coolantMultiplier = 2.5f;
-                liquidCapacity = reload = 5f;
+                    collidesAir = false;
+                    hitEffect = despawnEffect = Fx.hitBulletColor;
+                    hitColor = backColor = trailColor = rustyBulletBack;
+                    frontColor =  rustyBullet;
 
-                ammo(
-                    Liquids.water, new LiquidBulletType(Liquids.water){{
-                        status = StatusEffects.corroded;
-                        layer = Layer.bullet -2f;
-                        trailColor = hitColor;
+                    intervalBullet = this.copy();
+                    buildingDamageMultiplier = 0.4f;
+                    intervalRandomSpread = 10f;
+                    intervalSpread = 5f;
+                    bulletInterval = 1f;
+                    IntervalCap = 2;
+                }},
+                iron,  new BasicBulletType(3.7f, 30){{
+                    pierce = pierceBuilding = true;
+                    collidesAir = false;
 
-                        speed = 5.5f;
-                        drag = 0.008f;
-                        damage = 10f;
-                        pierceCap = 1;
-                        lifetime = 9999f;
-                        rangeChange = 15f;
-                        ammoMultiplier = 1.5f;
-                        trailInterval = trailParam = 1.5f;
-                        buildingDamageMultiplier = 0.5f;
+                    width = 7f;
+                    height = 10f;
+                    lifetime = 60f;
+                    pierceCap = 2;
+                    rangeChange = 30f;
+                    ammoMultiplier = 1.5f;
+                    knockback = 0.3f;
+                    buildingDamageMultiplier = 0.4f;
+                    sprite = "mine-bullet";
 
-                        statusDuration = 60f * 2;
+                    hitEffect = despawnEffect = Fx.hitBulletColor;
+                    hitColor = backColor = trailColor = ironBulletBack;
+                    frontColor = ironBullet;
+                }},
+                alcoAlloy,  new CappedIntervalBullet(5f, 35, "olupis-diamond-bullet"){{
+                    pierce = pierceBuilding = true;
+                    collidesAir = false;
+
+                    width = 7f;
+                    height = 10f;
+                    lifetime = 60f;
+                    knockback = 0.3f;
+                    ammoMultiplier = 1.5f;
+                    pierceCap = 2;
+                    buildingDamageMultiplier = 0.4f;
+
+                    hitEffect = despawnEffect = Fx.hitBulletColor;
+                    hitColor = backColor = trailColor = alcoBulletBack;
+                    frontColor = alcoBullet;
+                    intervalBullet =  this.copy();
+                    intervalSpread = 5f;
+                    intervalRandomSpread = 10f;
+                    bulletInterval = IntervalCap = 1;
+                }},
+                aluminum,  new BasicBulletType(5f, 50){{
+                    pierce = pierceBuilding = true;
+                    collidesAir = false;
+
+                    width = 7f;
+                    height = 10f;
+                    lifetime = 60f;
+                    knockback = 0.5f;
+                    pierceCap = 2;
+                    ammoMultiplier = 1.5f;
+                    rangeChange = 30f;
+                    sprite = "mine-bullet";
+
+                    hitEffect = despawnEffect = Fx.hitBulletColor;
+                    hitColor = backColor = trailColor = alcoBulletBack;
+                    frontColor = alcoBullet;
+                    buildingDamageMultiplier = 0.4f;
+                }}
+            );
+
+            size = 2;
+            recoil = 1f;
+            shootY = 3f;
+            reload = 20f;
+            range = 180;
+            fogRadius = 140;
+            shootCone = 5f;
+            shootSound = NyfalisSounds.shootPVC1;
+            ammoUseEffect = Fx.casing1;
+            shootEffect = Fx.shootLiquid;
+            health = 350;
+            inaccuracy = 5f;
+            rotateSpeed = 15f;
+            lightRadius = 150;
+            lightColor = floodLightColor;
+            researchCostMultiplier = 0.05f;
+            coolantMultiplier = 3f;
+            drawer = new DrawTurret("iron-"){{
+                parts.addAll(
+                new RegionPart("-barrel"){{
+                    mirror = false;
+                    under = true;
+                    progress = PartProgress.recoil;
+                    moves.add(new PartMove(PartProgress.recoil, 0f, -3f, 0f));
+                }},  new RegionPart("-front-wing"){{
+                    mirror = true;
+                    under = true;
+                    layerOffset = -0.1f;
+                    progress = PartProgress.warmup;
+                    moves.add(new PartMove(PartProgress.recoil, 0f, 0, -12f));
+                }}, new RegionPart("-back-wing"){{
+                    mirror = true;
+                    under = true;
+                    layerOffset = -0.1f;
+                    progress = PartProgress.smoothReload;
+                    moves.add(new PartMove(PartProgress.recoil, 0f, -1f, 12f));
+                }}
+                );
+            }};
+            limitRangeI(5f);
+            coolant = consume(new ConsumeLiquid(steam, 5 / 60f));
+            consume(new ConsumePressureAgent(15f / 60f));
+            requirements(Category.turret, with(rustyIron, 50, lead, 25));
+        }};
+
+        avenger = new AirPriorityItemTurret("avenger"){{
+            targetAir = slowFogOfWar = emitLight = true;
+            size = 3;
+            recoil = 0;
+            reload = 42f;
+            health = 300;
+            range = 34 * 8;
+            lightRadius = 320;
+            rotateSpeed = 0;
+            shootCone = 360;
+            inaccuracy = 180;
+            minWarmup = 0.96f;
+            shootY = shootX= 0f;
+            coolantMultiplier = 2.5f;
+            warmupMaintainTime = 1f;
+            fogRadiusMultiplier = 0.75f;
+            shootWarmupSpeed = 0.11f;
+
+            final float groundPenalty = 0.05f, splashPenalty = 0.05f;
+            ammo(
+                copper, new EffectivenessMissileType(5f, 20f){{
+                    width = 6f;
+                    shrinkX = 0;
+                    lifetime = 70f;
+                    height = 10.5f;
+                    reloadMultiplier = 1.15f;
+                    inaccuracy = 180; //180 (turret) + 180 (bullet) = 360 inaccuracy
+                    statusDuration = 120f;
+                    homingPower = 0.3f;
+                    homingDelay =6f;
+                    homingRange = 60 * 8;
+                    ammoMultiplier = 3;
+                    homingExtendedRange = 7f * Vars.tilesize;
+                    backColor = trailColor = copper.color;
+                    collidesAir = collidesGround = flatDamage = true;
+                    shootEffect = Fx.shootBigColor;
+                    hitEffect = NyfalisFxs.hitHollowPoint;
+                    status = StatusEffects.shocked;
+                    groundDamageMultiplier = 10f;
+                    groundDamageSplashMultiplier = splashPenalty;
+                    buildingDamageMultiplier = 0.4f;
+                }},
+                lead, new EffectivenessMissileType(4.8f, 60f){{
+                    width = 6f;
+                    shrinkX = 0;
+                    lifetime = 70;
+                    height = 10.5f;
+                    inaccuracy = 150; //180 (turret) + 180 (bullet) = 360 inaccuracy
+                    knockback = 0.4f;
+                    splashDamage = 10f;
+                    statusDuration = 60f;
+                    homingPower = 0.4f;
+                    ammoMultiplier = 1f;
+                    homingRange = 40 * 8;
+                    splashDamageRadius = 25f * 0.75f;
+                    backColor = trailColor = lead.color;
+                    collidesAir = collidesGround = flatDamage = true;
+                    shootEffect = Fx.shootBigColor;
+                    hitEffect = NyfalisFxs.hitHollowPoint;
+                    status = NyfalisStatusEffects.drained;
+                    groundDamageMultiplier = groundPenalty;
+                    groundDamageSplashMultiplier = splashPenalty;
+                    buildingDamageMultiplier = 0.4f;
+                }},
+                iron, new EffectivenessMissileType(5.2f, 80f){{
+                    width = 6f;
+                    shrinkX = 0;
+                    lifetime = 70;
+                    height = 10.5f;
+                    inaccuracy = 180; //180 (turret) + 180 (bullet) = 360 inaccuracy
+                    knockback = 0.4f;
+                    splashDamage = 40f;
+                    statusDuration = 60f;
+                    homingPower = 0.5f;
+                    homingRange = 40 * 8;
+                    ammoMultiplier = 2.5f;
+                    splashDamageRadius = 25f * 0.75f;
+                    backColor = trailColor = iron.color;
+                    collidesAir = collidesGround = flatDamage = true;
+                    shootEffect = Fx.shootBigColor;
+                    hitEffect = NyfalisFxs.hitHollowPoint;
+                    status = StatusEffects.slow;
+                    groundDamageMultiplier = groundPenalty;
+                    groundDamageSplashMultiplier = splashPenalty;
+                    buildingDamageMultiplier = 0.4f;
+                }},
+                graphite, new EffectivenessMissileType(6f, 110f){{
+                    width = 7f;
+                    shrinkX = 0;
+                    height = 11f;
+                    lifetime = 60;
+                    trailChance = 0;
+                    trailLength = 3;
+                    inaccuracy = 20; // more refined firing
+                    knockback = 0.4f;
+                    homingPower = 1f;
+                    homingRange = 40 * 8;
+                    ammoMultiplier = 3.5f;
+                    backColor = trailColor = graphite.color;
+                    collidesAir = collidesGround = flatDamage = true;
+                    shootEffect = Fx.shootBigColor;
+                    hitEffect = Fx.hitBulletSmall;
+                    groundDamageMultiplier = groundPenalty;
+                    groundDamageSplashMultiplier = splashPenalty;
+                    buildingDamageMultiplier = 0.4f;
+                }},
+                cobalt, new EffectivenessMissileType(4.8f, 20f){{
+                    width = 6f;
+                    shrinkX = 0;
+                    lifetime = 70;
+                    height = 10.5f;
+                    knockback = 0.4f;
+                    inaccuracy = 180; //180 (turret) + 180 (bullet) = 360 inaccuracy
+                    splashDamage = 20;
+                    statusDuration = 20f;
+                    homingPower = 1.5f;
+                    homingRange = 40 * 8;
+                    splashDamageRadius = 25f * 0.75f;
+                    backColor = trailColor = cobalt.color;
+                    absorbable = false;
+                    collidesAir =  collidesGround = flatDamage = true;
+                    shootEffect = Fx.shootBigColor;
+                    hitEffect = NyfalisFxs.hitHollowPoint;
+                    status = NyfalisStatusEffects.corupt;
+                    groundDamageMultiplier = groundPenalty;
+                    groundDamageSplashMultiplier = splashPenalty;
+                    buildingDamageMultiplier = 0.4f;
+                }}
+            );
+            lightColor = floodLightColor;
+            limitRange(3f);
+            shootSound = Sounds.shootMissile;
+            shootEffect = Fx.blastsmoke;
+
+            drawer = new DrawTurret(){{
+                parts.add(
+                    new RegionPart("-door-bl"){{
+                        progress = PartProgress.warmup;
+                        moveX = moveY = -2.8f;
+                        layerOffset = -2.8f;
+                        mirror = outline = false;
                     }},
-                    steam, new NoBoilLiquidBulletType(steam){{
-                            evaporatePuddles = pierce = true;
-                            status = StatusEffects.corroded;
-                            trailColor = hitColor;
-
-                            speed = 8f;
-                            drag = 0.009f;
-                            lifetime = 9999f;
-                            damage = 15f;
-                            pierceCap = 3;
-                            ammoMultiplier = 2.5f;
-                            statusDuration = 60f * 5;
-                            trailInterval = trailParam = 1.5f;
-                            buildingDamageMultiplier = 0.5f;
+                    new RegionPart("-door-tl"){{
+                        progress = PartProgress.warmup;
+                        moveX = -2.8f;
+                        moveY = 2.8f;
+                        layerOffset = -2;
+                        mirror = outline = false;
                     }},
-                    Liquids.slag, new LiquidBulletType(Liquids.slag){{
-                        speed = 5.8f;
-                        damage = 17;
-                        pierceCap = 1;
-                        drag = 0.0009f;
-                        lifetime = 9999f;
-                        rangeChange = 20f;
-                        ammoMultiplier = 3f;
-                        statusDuration = 60f * 2;
-                        layer = Layer.bullet -2f;
-                        hitSize = puddleSize = 7f;
-                        trailInterval = trailParam = 1.5f;
-                        buildingDamageMultiplier = 0.4f;
-
-                        trailColor = hitColor;
-                        status = StatusEffects.melting;
+                    new RegionPart("-door-br"){{
+                        progress = PartProgress.warmup;
+                        moveX = 2.8f;
+                        moveY = -2.8f;
+                        layerOffset = -2;
+                        mirror = outline = false;
                     }},
-                    emulsiveSlop, new LiquidBulletType(emulsiveSlop){{
-                        speed = 5.8f;
-                        damage = 13;
-                        pierceCap = 1;
-                        drag = 0.0009f;
-                        lifetime = 9999f;
-                        rangeChange = 20f;
-                        ammoMultiplier = 3f;
-                        statusDuration = 60f * 2;
-                        layer = Layer.bullet -2f;
-                        hitSize = puddleSize = 7f;
-                        trailInterval = trailParam = 1.5f;
-                        buildingDamageMultiplier = 0.4f;
-
-                        trailColor = hitColor;
-                        status = NyfalisStatusEffects.sloppy;
+                    new RegionPart("-door-tr"){{
+                        progress = PartProgress.warmup;
+                        moveX = moveY = 2.8f;
+                        layerOffset = -2;
+                        mirror = outline = false;
                     }}
                 );
-                drawer = new DrawTurret("iron-"){{
-                    parts.addAll(
-                        new RegionPart("-barrel"){{
-                            mirror = false;
-                            under = true;
-                            progress = PartProgress.recoil;
-                            moves.add(new PartMove(PartProgress.recoil, 0f, -3f, 0f));
-                        }},  new RegionPart("-front-wing"){{
-                            mirror = true;
-                            under = true;
-                            layerOffset = -0.1f;
-                            progress = PartProgress.warmup;
-                            moves.add(new PartMove(PartProgress.recoil, 0f, 0, -12f));
-                        }}, new RegionPart("-back-wing"){{
-                            mirror = true;
-                            under = true;
-                            layerOffset = -0.1f;
-                            progress = PartProgress.smoothReload;
-                            moves.add(new PartMove(PartProgress.recoil, 0f, -1f, 12f));
-                        }}
-                    );
-                }};
-                limitRange(0.5f);
-                loopSound = Sounds.steam;
-                consumePower(1f);
-                lightColor = turretLightColor;
-                outlineColor = nyfalisBlockOutlineColour;
-                researchCost = with(rustyIron, 100, lead, 100);
-                flags = EnumSet.of(BlockFlag.turret, BlockFlag.extinguisher);
-                requirements(Category.turret, with(rustyIron, 40, lead, 20));
 
-            }
+            }};
+            researchCost = with(lead, 100, rustyIron, 100);
+            coolant = consume(new ConsumeLubricant(30f / 60f));
+            requirements(Category.turret, with(rustyIron, 20, lead, 40));
+        }};
 
-            @Override
-            public void setStats() {
-                super.setStats();
-                stats.remove(Stat.ammo);
-                stats.add(Stat.ammo, NyfalisStats.ammoWithInfo(ammoTypes, this));
-            }
-        };
-
-        avenger = new AirPriorityItemTurret("avenger"){
-            {
-                targetAir = slowFogOfWar = emitLight = true;
-                size = 3;
-                recoil = 0;
-                reload = 42f;
-                health = 300;
-                range = 34 * 8;
-                lightRadius = 320;
-                rotateSpeed = 0;
-                shootCone = 360;
-                inaccuracy = 180;
-                minWarmup = 0.96f;
-                shootY = shootX= 0f;
-                coolantMultiplier = 2.5f;
-                warmupMaintainTime = 1f;
-                fogRadiusMultiplier = 0.75f;
-                shootWarmupSpeed = 0.11f;
-
-                final float groundPenalty = 0.05f, splashPenalty = 0.05f;
-                ammo(
-                    copper, new EffectivenessMissleType(4.8f, 20f){{
-                        width = 6f;
-                        shrinkX = 0;
-                        lifetime = 70f;
-                        height = 10.5f;
-                        knockback = 0.4f;
-                        splashDamage = 10f;
-                        statusDuration = 120f;
-                        homingPower = 0.1f;
-                        homingRange = 34 * 8;
-                        splashDamageRadius = 25f * 0.75f;
-                        backColor = trailColor = copper.color;
-                        collidesAir = collidesGround = flatDamage = true;
-                        shootEffect = Fx.shootBigColor;
-                        hitEffect = NyfalisFxs.hollowPointHit;
-                        status = StatusEffects.shocked;
-                        groundDamageMultiplier = groundPenalty;
-                        groundDamageSplashMultiplier = splashPenalty;
-                    }},
-                    lead, new EffectivenessMissleType(4.8f, 60f){{
-                        width = 6f;
-                        shrinkX = 0;
-                        lifetime = 70;
-                        height = 10.5f;
-                        inaccuracy = 180; //180 (turret) + 180 (bullet) = 360 inaccuracy
-                        knockback = 0.4f;
-                        splashDamage = 10f;
-                        statusDuration = 60f;
-                        homingPower = 0.4f;
-                        homingRange = 34 * 8;
-                        splashDamageRadius = 25f * 0.75f;
-                        backColor = trailColor = lead.color;
-                        collidesAir = collidesGround = flatDamage = true;
-                        shootEffect = Fx.shootBigColor;
-                        hitEffect = NyfalisFxs.hollowPointHit;
-                        status = NyfalisStatusEffects.drained;
-                        groundDamageMultiplier = groundPenalty;
-                        groundDamageSplashMultiplier = splashPenalty;
-                    }},
-                    iron, new EffectivenessMissleType(5.2f, 80f){{
-                        width = 6f;
-                        shrinkX = 0;
-                        lifetime = 70;
-                        height = 10.5f;
-                        inaccuracy = 180; //180 (turret) + 180 (bullet) = 360 inaccuracy
-                        knockback = 0.4f;
-                        splashDamage = 10f;
-                        statusDuration = 60f;
-                        homingPower = 0.04f;
-                        homingRange = 34 * 8;
-                        splashDamageRadius = 25f * 0.75f;
-                        backColor = trailColor = iron.color;
-                        collidesAir = collidesGround = flatDamage = true;
-                        shootEffect = Fx.shootBigColor;
-                        hitEffect = NyfalisFxs.hollowPointHit;
-                        status = StatusEffects.slow;
-                        groundDamageMultiplier = groundPenalty;
-                        groundDamageSplashMultiplier = splashPenalty;
-                    }},
-                    graphite, new EffectivenessMissleType(6f, 110f){{
-                        width = 7f;
-                        shrinkX = 0;
-                        height = 11f;
-                        lifetime = 60;
-                        trailChance = 0;
-                        trailLength = 3;
-                        inaccuracy = 20; // more refined firing
-                        knockback = 0.4f;
-                        homingPower = 0.04f;
-                        homingRange = 34 * 8;
-                        backColor = trailColor = graphite.color;
-                        collidesAir = collidesGround = flatDamage = true;
-                        shootEffect = Fx.shootBigColor;
-                        hitEffect = Fx.hitBulletSmall;
-                        groundDamageMultiplier = groundPenalty;
-                        groundDamageSplashMultiplier = splashPenalty;
-                    }},
-                    cobalt, new EffectivenessMissleType(4.8f, 20f){{
-                        width = 6f;
-                        shrinkX = 0;
-                        lifetime = 70;
-                        height = 10.5f;
-                        knockback = 0.4f;
-                        inaccuracy = 180; //180 (turret) + 180 (bullet) = 360 inaccuracy
-                        splashDamage = 10f;
-                        statusDuration = 20f;
-                        homingPower = 0.5f;
-                        homingRange = 34 * 8;
-                        splashDamageRadius = 25f * 0.75f;
-                        backColor = trailColor = cobalt.color;
-                        absorbable = false;
-                        collidesAir =  collidesGround = flatDamage = true;
-                        shootEffect = Fx.shootBigColor;
-                        hitEffect = NyfalisFxs.hollowPointHit;
-                        status = NyfalisStatusEffects.corupt;
-                        groundDamageMultiplier = groundPenalty;
-                        groundDamageSplashMultiplier = splashPenalty;
-                    }}
-                );
-                lightColor = floodLightColor;
-                limitRange(3f);
-                shootSound = Sounds.missile;
-                shootEffect = Fx.blastsmoke;
-
-                drawer = new DrawTurret(){{
-                    parts.add(
-                        new RegionPart("-door-bl"){{
-                            progress = PartProgress.warmup;
-                            moveX = moveY = -2.8f;
-                            layerOffset = -2.8f;
-                            mirror = outline = false;
-                        }},
-                        new RegionPart("-door-tl"){{
-                            progress = PartProgress.warmup;
-                            moveX = -2.8f;
-                            moveY = 2.8f;
-                            layerOffset = -2;
-                            mirror = outline = false;
-                        }},
-                        new RegionPart("-door-br"){{
-                            progress = PartProgress.warmup;
-                            moveX = 2.8f;
-                            moveY = -2.8f;
-                            layerOffset = -2;
-                            mirror = outline = false;
-                        }},
-                        new RegionPart("-door-tr"){{
-                            progress = PartProgress.warmup;
-                            moveX = moveY = 2.8f;
-                            layerOffset = -2;
-                            mirror = outline = false;
-                        }}
-                    );
-
-                }};
-                researchCost = with(lead, 100, rustyIron, 100);
-                coolant = consume(new ConsumeLubricant(30f / 60f));
-                requirements(Category.turret, with(rustyIron, 20, lead, 40));
-            }
-
-            @Override
-            public void setStats() {
-                super.setStats();
-                stats.remove(Stat.ammo);
-                stats.add(Stat.ammo, NyfalisStats.ammoWithInfo(ammoTypes, this));
-            }
-        };
-
-        slash = new NyfalisPowerTurret("slash"){{
+        slash = new NyfalisPowerCutter("slash"){{
             reload = 6;
             shootY = 11;
             inaccuracy = 0.5f;
@@ -351,6 +358,7 @@ public class NyfalisTurrets {
                 fragBullets = 8;
                 fragSpread = 360;
                 fragRandomSpread = 0;
+                buildingDamageMultiplier = 0.8f;
                 fragBullet = new BulletType(){{
                     speed = 3;
                     damage = 0;
@@ -361,6 +369,7 @@ public class NyfalisTurrets {
                     hitEffect =  Fx.hitFlameSmall;
                     collidesAir = false;
                     hitSound = NyfalisSounds.sawCollision;
+                    buildingDamageMultiplier = 0.8f;
                 }};
             }};
             drawer = new DrawTurret("iron-"){{
@@ -370,7 +379,7 @@ public class NyfalisTurrets {
                 size = 2;
                 recoil = 0;
                 armor = 2f;
-                range = 20f;
+                range = Vars.tilesize * 3;
                 health = 3000;
                 fogRadius = 13;
                 lightRadius = 37;
@@ -383,10 +392,9 @@ public class NyfalisTurrets {
                             layer = Layer.legUnit + 0.1f;
                             mirror = false;
                             under = true;
-                            progress = PartProgress.warmup;
-                            y = 4;
+                            y = 6;
                             moveY = 8;
-                            moves.add(new PartMove(PartProgress.reload.sustain(0,10,20), 0, 0, 360f));
+                            moves.add(new PartMove(PartProgress.warmup.mul(PartProgress.time).loop(5), 0,0, 360f));
                         }}
                 );
             }};
@@ -412,10 +420,9 @@ public class NyfalisTurrets {
             }
         };
 
-        shredder = new NyfalisItemTurret("shredder"){{
-            //TODO: check for clear path to unit
+        shredder = new LineOfSightItemTurret("shredder"){{
             targetAir = false;
-            emitLight = true;
+            emitLight = angleCheck = true;
 
             size = 3;
             armor = 5;
@@ -431,12 +438,12 @@ public class NyfalisTurrets {
             shootY = (Vars.tilesize * size) - 10f;
             outlineColor = nyfalisBlockOutlineColour;
 
-            limitRange(1f);
+            limitRange(0f);
             lightColor = turretLightColor;
             drawer = new DrawTurret("iron-");
             shoot = new ShootSpread(3, 15);
             smokeEffect = Fx.shootSmokeSquareSparse;
-            shootSound = NyfalisSounds.cncZhBattleMasterWeapon;
+            shootSound = NyfalisSounds.shootCncBattleMaster;
             researchCost = with(lead, 1000, iron, 850, graphite, 850, copper, 1000);
             requirements(Category.turret, with(iron, 100, lead, 20, graphite, 20, copper, 30));
             coolant = consume(new ConsumeLubricant(15f / 60f));
@@ -455,8 +462,8 @@ public class NyfalisTurrets {
                     buildingDamageMultiplier = 0.4f;
                     ammoMultiplier = pierceCap = 2;
                     shootEffect = smokeEffect = Fx.none;
-                    frontColor = new Color().set(rustyIron.color).lerp(Pal.bulletYellowBack, 0.3f);
-                    backColor = new Color().set(rustyIron.color).lerp(Pal.bulletYellow, 0.3f);
+                    frontColor = rustyBullet;
+                    backColor = rustyBulletBack;
                 }},
                 iron, new RollBulletType(4f, 42){{
                     status = StatusEffects.slow;
@@ -469,11 +476,12 @@ public class NyfalisTurrets {
                     ammoMultiplier = 2;
                     homingPower = 0.2f;
                     homingRange = 100f;
+                    reloadMultiplier = 1.1f;
                     statusDuration = 60f * 2f;
                     buildingDamageMultiplier = 0.4f;
                     shootEffect = smokeEffect = Fx.none;
-                    frontColor = new Color().set(iron.color).lerp(Pal.bulletYellowBack, 0.1f);
-                    backColor = new Color().set(iron.color).lerp(Pal.bulletYellow, 0.2f);
+                    frontColor = ironBullet;
+                    backColor = ironBulletBack;
                 }},
                 quartz, new RollBulletType(4.1f, 46){{
                     status = StatusEffects.slow;
@@ -519,11 +527,11 @@ public class NyfalisTurrets {
                     buildingDamageMultiplier = 0.35f;
                     shootEffect = smokeEffect = Fx.none;
                     trailEffect = Fx.artilleryTrail;
-                    backColor = new Color().set(silicon.color).lerp(Pal.bulletYellowBack, 0.1f);
-                    frontColor = new Color().set(silicon.color).lerp(Pal.bulletYellow, 0.3f);
+                    backColor = Pal.siliconAmmoBack;
+                    frontColor = Pal.siliconAmmoFront;
                 }},
                 graphite, new BarrelBulletType(5f, 70, "bullet"){{
-                    artilleryTrail = false;
+                    artilleryTrail = hitProjectiles = false;
                     status = StatusEffects.slow;
                     width = 35f;
                     height = 16f;
@@ -532,6 +540,8 @@ public class NyfalisTurrets {
                     trailWidth = 5f;
                     trailChance = 0;
                     knockback = 5f;
+                    homingPower = 0.3f;
+                    homingRange = 50f;
                     statusDuration = 60f * 2f;
                     buildingDamageMultiplier = 0.35f;
                     reloadMultiplier = 0.85f;
@@ -542,184 +552,266 @@ public class NyfalisTurrets {
                 }}
             );
             limitRange();
-        }
+        }};
 
-            @Override
-            public void setStats() {
-                super.setStats();
-                stats.remove(Stat.ammo);
-                stats.add(Stat.ammo, NyfalisStats.ammoWithInfo(ammoTypes, this));
-            }
-        };
+        corroder = new NyfalisLiquidTurret("corroder"){{ //architronito
+            targetAir = emitLight = true;
+
+            size = 2;
+            recoil = 1;
+            shootY = 7f;
+            range = 15 * 8f;
+            health = 750;
+            fogRadius = 13;
+            shootCone = 50f;
+            inaccuracy = 8.5f;
+            rotateSpeed = 3f;
+            lightRadius = 150;
+            coolantMultiplier = 2.5f;
+            liquidCapacity = 5f;
+            reload = 4.5f;
+
+            ammo(
+                Liquids.water, new LiquidBulletType(Liquids.water){{
+                    status = StatusEffects.corroded;
+                    layer = Layer.bullet -2f;
+                    trailColor = hitColor;
+
+                    speed = 5.5f;
+                    drag = 0.008f;
+                    damage = 16f;
+                    pierceCap = 1;
+                    lifetime = 9999f;
+                    rangeChange = 15f;
+                    ammoMultiplier = 1.5f;
+                    trailInterval = trailParam = 1.5f;
+                    buildingDamageMultiplier = 0.5f;
+
+                    statusDuration = 60f * 2;
+                }},
+                steam, new NoBoilLiquidBulletType(steam){{
+                    evaporatePuddles = pierce = true;
+                    status = StatusEffects.corroded;
+                    trailColor = hitColor;
+
+                    speed = 8f;
+                    drag = 0.009f;
+                    lifetime = 9999f;
+                    damage = 20f;
+                    pierceCap = 3;
+                    ammoMultiplier = 2.5f;
+                    statusDuration = 60f * 5;
+                    trailInterval = trailParam = 1.5f;
+                    buildingDamageMultiplier = 0.5f;
+                }},
+                Liquids.slag, new LiquidBulletType(Liquids.slag){{
+                    speed = 5.8f;
+                    damage = 23;
+                    pierceCap = 1;
+                    drag = 0.0009f;
+                    lifetime = 9999f;
+                    rangeChange = 20f;
+                    ammoMultiplier = 3f;
+                    statusDuration = 60f * 2;
+                    layer = Layer.bullet -2f;
+                    hitSize = puddleSize = 7f;
+                    trailInterval = trailParam = 1.5f;
+                    buildingDamageMultiplier = 0.4f;
+
+                    trailColor = hitColor;
+                    status = StatusEffects.melting;
+                }},
+                emulsiveSlop, new LiquidBulletType(emulsiveSlop){{
+                    speed = 5.8f;
+                    damage = 20;
+                    pierceCap = 1;
+                    drag = 0.0009f;
+                    lifetime = 9999f;
+                    rangeChange = 20f;
+                    ammoMultiplier = 3f;
+                    statusDuration = 60f * 2;
+                    layer = Layer.bullet -2f;
+                    hitSize = puddleSize = 7f;
+                    trailInterval = trailParam = 1.5f;
+                    buildingDamageMultiplier = 0.4f;
+
+                    trailColor = hitColor;
+                    status = NyfalisStatusEffects.sloppy;
+                }}
+            );
+            drawer = new DrawTurret("iron-"){{
+                parts.addAll(
+                new RegionPart("-barrel"){{
+                    mirror = false;
+                    under = true;
+                    progress = PartProgress.recoil;
+                    moves.add(new PartMove(PartProgress.recoil, 0f, -3f, 0f));
+                }},  new RegionPart("-front-wing"){{
+                    mirror = true;
+                    under = true;
+                    layerOffset = -0.1f;
+                    progress = PartProgress.warmup;
+                    moves.add(new PartMove(PartProgress.recoil, 0f, 0, -12f));
+                }}, new RegionPart("-back-wing"){{
+                    mirror = true;
+                    under = true;
+                    layerOffset = -0.1f;
+                    progress = PartProgress.smoothReload;
+                    moves.add(new PartMove(PartProgress.recoil, 0f, -1f, 12f));
+                }}
+                );
+            }};
+            limitRange(0.5f);
+            loopSound = Sounds.loopSteam;
+            consumePower(1f);
+            lightColor = turretLightColor;
+            outlineColor = nyfalisBlockOutlineColour;
+            researchCost = with(rustyIron, 500, iron, 500, copper, 500);
+            flags = EnumSet.of(BlockFlag.turret, BlockFlag.extinguisher);
+            requirements(Category.turret, with(quartz, 25, iron, 30, lead, 30));
+
+        }};
+
+        /* makes it easier and rushie too lazy to copy paste values to each bullets*/
+        ShappedBulletType strataProjectile= new ShappedBulletType(){{
+            speed = 1.5f;
+            homingPower = 0.2f;
+            homingRange = 200f;
+            homingDelay = 1;
+
+            damage = 0;
+            lifetime = 210f; //330;
+            scaleLife = true;
+            collidesAir = collidesGround = drawOut =false;
+
+            trailWidth = 1f;
+            trailLength = 8;
+            ammoMultiplier = 1;
+            hitEffect = cascadeEffect;
+
+            despawnEffect = new MultiEffect(Fx.hitBulletColor, new WaveEffect(){{
+                sizeTo = 3.75f;
+                colorFrom = colorTo = iron.color;
+                lifetime = 2f;
+            }});
+            trailRotation = true;
+            trailEffect =NyfalisFxs.trailStrataBulletMine;
+            fragBullets = 1;
+            fragRandomSpread = 0;
+            fragSpread = 360;
+
+        }};
 
         //TODO: Mixed items can stop firing at all
         strata = new NyfalisItemTurret("strata"){{
 
             ammo(
-                iron, new BasicBulletType(0,0){{
+                //interval bullets on the mine just to pass how many shots are there
+                aluminum, new BasicBulletType(0,0){{
                     lifetime = 0;
-                    fragBullets = 8;
-                    fragRandomSpread = 10;
-                    fragSpread = 40;
-                    fragBullet = new BulletType(){{
-                        damage = 0;
-                        lifetime = 250;
-                        scaleLife = true;
-                        collidesAir = collidesGround = false;
-                        hitColor = trailColor = iron.color;
-                        trailWidth = 1f;
-                        trailLength = 4;
-                        hitEffect = cascadeEffect;
+                    fragRandomSpread = 3;
+                    fragSpread = 3;
+                    fragVelocityMin = 0.6f;
+                    fragVelocityMax = 1.1f;
 
-                        despawnEffect = new MultiEffect(Fx.hitBulletColor, new WaveEffect(){{
-                            sizeTo = 3.75f;
-                            colorFrom = colorTo = iron.color;
-                            lifetime = 2f;
-                        }});
-                        trailRotation = true;
-                        trailEffect = Fx.disperseTrail;
-                        fragBullets = 1;
-                        fragRandomSpread = 0;
-                        fragSpread = 360;
-                        fragBullet = new MineBulletType(NyfalisBlocks.heavyMine,Fx.ballfire, 0.80f);
-                    }};
-                }},
+                    ShappedBulletType sp = (ShappedBulletType)strataProjectile.copy();
+                    sp.shapeIn = 2;
+                    sp.rotIn = 0;
+                    sp.widthIn = sp.heightIn = 4f;
+                    sp.fragBullet = new MineBulletType(NyfalisBlocks.heavyMine,Fx.ballfire, 0.80f);
+                    sp.hitColor = sp.trailColor = sp.colourIn = sp.colourOut = aluminum.color;
+                    fragBullet = sp;
+                    fragBullets = 15;
+            }},
                 cobalt, new BasicBulletType(0,0){{
                     lifetime = 0;
-                    fragBullets = 12;
-                    fragRandomSpread = 10;
-                    fragSpread = 40;
-                    fragBullet = new BulletType(){{
-                        damage = 0;
-                        lifetime = 250;
-                        scaleLife = true;
-                        collidesAir = collidesGround = false;
-                        hitColor = trailColor = cobalt.color;
-                        trailWidth = 1f;
-                        trailLength = 4;
-                        hitEffect = cascadeEffect;
+                    fragRandomSpread = 3;
+                    fragSpread = 3;
+                    fragVelocityMin = 0.6f;
+                    fragVelocityMax = 1.1f;
 
-                        despawnEffect = new MultiEffect(Fx.hitBulletColor, new WaveEffect(){{
-                            sizeTo = 3.75f;
-                            colorFrom = colorTo = cobalt.color;
-                            lifetime = 2f;
-                        }});
-                        trailRotation = true;
-                        trailEffect = Fx.disperseTrail;
-                        fragBullets = 1;
-                        fragRandomSpread = 0;
-                        fragSpread = 360;
-                        fragBullet = new MineBulletType(NyfalisBlocks.glitchMine,Fx.ballfire, 0.55f);
-                    }};
-                }},
+                    ShappedBulletType sp = (ShappedBulletType)strataProjectile.copy();
+                    sp.hitColor = sp.trailColor = sp.colourIn = sp.colourOut = cobalt.color;
+                    sp.fragBullet = new MineBulletType(NyfalisBlocks.glitchMine,Fx.ballfire, 0.80f);
+                    fragBullet = sp;
+                    fragBullets = 10;
+            }},
                 quartz, new BasicBulletType(0,0){{
                     lifetime = 0;
-                    fragBullets = 10;
-                    fragRandomSpread = 10;
-                    fragSpread = 40;
-                    fragBullet = new BulletType(){{
-                        damage = 0;
-                        lifetime = 250;
-                        scaleLife = true;
-                        collidesAir = collidesGround = false;
-                        hitColor = trailColor = quartz.color;
-                        trailWidth = 1f;
-                        trailLength = 4;
-                        hitEffect = cascadeEffect;
+                    fragRandomSpread = 4;
+                    fragSpread = 7;
+                    fragVelocityMin = 0.6f;
+                    fragVelocityMax = 1.1f;
 
-                        despawnEffect = new MultiEffect(Fx.hitBulletColor, new WaveEffect(){{
-                            sizeTo = 3.75f;
-                            colorFrom = colorTo = quartz.color;
-                            lifetime = 2f;
-                        }});
-                        trailRotation = true;
-                        trailEffect = Fx.disperseTrail;
-                        fragBullets = 1;
-                        fragRandomSpread = 0;
-                        fragSpread = 360;
-                        fragBullet = new MineBulletType(NyfalisBlocks.fragMine,Fx.ballfire, 0.65f);
-                    }};
-                }},
+                    ShappedBulletType sp = (ShappedBulletType)strataProjectile.copy();
+                    sp.hitColor = sp.trailColor = sp.colourIn = sp.colourOut = quartz.color;
+                    sp.fragBullet = new MineBulletType(fragMine,Fx.ballfire, 0.60f);
+                    fragBullet = sp;
+
+                    fragBullets = 25;
+            }},
                 condensedBiomatter, new BasicBulletType(0,0){{
                     lifetime = 0;
-                    fragBullets = 20;
-                    fragRandomSpread = 10;
-                    fragSpread = 40;
-                    fragBullet = new BulletType(){{
-                        damage = 0;
-                        lifetime = 250;
-                        scaleLife = true;
-                        collidesAir = collidesGround = false;
-                        hitColor = trailColor = condensedBiomatter.color;
-                        trailWidth = 1f;
-                        trailLength = 4;
-                        hitEffect = cascadeEffect;
+                    fragRandomSpread = 5;
+                    fragSpread = 2;
+                    fragVelocityMin = 0.6f;
+                    fragVelocityMax = 1.1f;
 
-                        despawnEffect = new MultiEffect(Fx.hitBulletColor, new WaveEffect(){{
-                            sizeTo = 3.75f;
-                            colorFrom = colorTo = condensedBiomatter.color;
-                            lifetime = 2f;
-                        }});
-                        trailRotation = true;
-                        trailEffect = Fx.disperseTrail;
-                        fragBullets = 1;
-                        fragRandomSpread = 0;
-                        fragSpread = 360;
-                        fragBullet = new MineBulletType(NyfalisBlocks.mossMine,Fx.ballfire, 0.50f);
-                    }};
-                }}
+                    ShappedBulletType sp = strataProjectile;
+                    sp.shapeIn = sp.shapeOut = 1;
+                    sp.widthIn = 1f;
+                    sp.hitColor = sp.trailColor = sp.colourIn = sp.colourOut = condensedBiomatter.color;
+                    sp.fragBullet = new MineBulletType(mossMine,Fx.ballfire, 0.5f);
+                    fragBullet = sp;
+
+                    fragBullets = 30;
+            }}
             );
+
+            statsBlocksOnly = true;
             drawer = new DrawTurret(){{
-                targetAir = false;
-                shootCone = 360;
-                inaccuracy = 0;
-                size = 3;
-                recoil = 0;
-                lockRotation = true;
-                rotateSpeed = 0;
-                rotateDraw = false;
-                shootY = 0;
-                range = 320f;
-                predictTarget = true;
-                health = 1500;
-                fogRadius = 13;
-                coolantMultiplier = 7.5f;
-                reload = 12*16;
                 parts.addAll(
                 new RegionPart("-piston"){{
                     layerOffset = 3;
                     mirror = outline = false;
-                    under = true;
+                    under  = true;
                     growProgress = PartProgress.reload.inv();
                     growX = growY = 0.2f;
                 }}
                 );
             }};
-            ammoPerShot = 24;
-            loopSound = Sounds.release;
+
+            targetAir = rotateDraw = false;
+            lockRotation = drawMinRange = predictTarget = true;
+            shootCone = 60;
+            inaccuracy = 2f;
+            size = 3;
+            recoil = 0;
+            shootY = 0;
+            range = 350f;
+            maxAmmo = 60;
+            trackingRange = 370f;
+            minRange = 200f;
+            health = 1500;
+            fogRadius = 13;
+            coolantMultiplier = 2.5f;
+            reload = 15 * 16;
+            fogRadiusMultiplier = 0.75f;
+            ammoPerShot = 12;
             outlineColor = nyfalisBlockOutlineColour;
+            shootSound = NyfalisSounds.shootCncOsprey;
             researchCost = with(iron, 500, copper, 500, silicon, 300, quartz, 500);
             coolant = consume(new ConsumeLubricant(35f / 60f));
             requirements(Category.turret, with(iron, 100, copper, 150, silicon, 50, quartz, 100));
+        }};
 
-        }
-            @Override
-            public void setStats() {
-                super.setStats();
-                stats.remove(Stat.ammo);
-                stats.add(Stat.ammo, NyfalisStats.ammoBlocksOnly(ammoTypes, this));
-            }
-        };
-
-        aegis = new AirPriorityItemTurret("aegis"){
-            {
+        aegis = new AirPriorityItemTurret("aegis"){{
                 targetAir = slowFogOfWar = targetGround = emitLight = true;
                 size = 3;
                 shootY = 5;
                 shootX = 0f;
                 reload = 120;
-                range = 50f * 8f;
-                lightRadius = 450;
+                lightRadius = range = 30f * 8f;
                 inaccuracy = 5;
                 minWarmup = 0.8f;
                 fogRadiusMultiplier = 0.75f;
@@ -727,50 +819,51 @@ public class NyfalisTurrets {
 
                 final float airGroundPend = 1.5f, airBuildPend = 0.5f;
                 ammo(
-                    copper, new EffectivenessMissleType(6f, 10f) {{
+                    aluminum, new EffectivenessMissileType(7f, 40f) {{
                         width = 6f;
-                        reloadMultiplier = 1.6f;
+                        reloadMultiplier = 1.3f;
                         shrinkX = 0;
                         lifetime = 70f;
                         height = 10.5f;
                         knockback = 0.8f;
-                        splashDamage = 2f;
+                        splashDamage = 15f;
                         ammoMultiplier = 1;
                         statusDuration = 120f;
                         homingPower = 0.4f;
                         homingRange = 150f;
                         homingDelay = 20;
-                        splashDamageRadius = 25f * 0.75f;
-                        frontColor = trailColor = copper.color;
+                        splashDamageRadius = 80f * 0.75f;
+                        frontColor = trailColor = aluminum.color;
                         collidesAir = collidesGround = true;
                         shootEffect = Fx.shootBigColor;
-                        hitEffect = NyfalisFxs.hollowPointHit;
+                        hitEffect = NyfalisFxs.hitHollowPoint;
                         status = StatusEffects.shocked;
+                        groundDamageMultiplier = airGroundPend;
+                        buildingDamageMultiplier = airBuildPend;
                     }},
-                    lead, new EffectivenessMissleType(3f, 15f) {{
+                    lead, new EffectivenessMissileType(5f, 15f) {{
+                        inaccuracy = 10f;
                         width = 6f;
-                        reloadMultiplier = 2f;
+                        reloadMultiplier = 3f;
                         shrinkX = 0;
                         lifetime = 140f;
                         height = 10.5f;
-                        knockback = 0.8f;
                         splashDamage = 5f;
                         statusDuration = 120f;
                         homingPower = 0.4f;
-                        homingRange = 150f;
-                        homingDelay = 20;
+                        homingRange = 200f;
                         ammoMultiplier = 1;
                         splashDamageRadius = 25f * 0.75f;
                         frontColor = trailColor = lead.color;
                         collidesAir = collidesGround = true;
                         shootEffect = Fx.shootBigColor;
-                        hitEffect = NyfalisFxs.hollowPointHit;
+                        hitEffect = NyfalisFxs.hitHollowPoint;
                         status = NyfalisStatusEffects.drained;
                         groundDamageMultiplier = 0.8f;
                         buildingDamageMultiplier = airBuildPend;
                     }},
 
-                    rustyIron, new EffectivenessMissleType(3f, 8f) {{
+                    iron, new EffectivenessMissileType(5.5f, 20f) {{
                         width = 6f;
                         reloadMultiplier = 2f;
                         shrinkX = 0;
@@ -784,15 +877,15 @@ public class NyfalisTurrets {
                         homingRange = 150f;
                         homingDelay = 20;
                         splashDamageRadius = 25f * 0.75f;
-                        frontColor = trailColor = rustyIron.color;
+                        frontColor = trailColor = iron.color;
                         collidesAir = collidesGround = true;
                         shootEffect = Fx.shootBigColor;
-                        hitEffect = NyfalisFxs.hollowPointHit;
+                        hitEffect = NyfalisFxs.hitHollowPoint;
                         status = StatusEffects.corroded;
                         groundDamageMultiplier = airGroundPend;
                         buildingDamageMultiplier = airBuildPend;
                     }},
-                    cobalt, new EffectivenessMissleType(8f, 15f) {{
+                    cobalt, new EffectivenessMissileType(8f, 15f) {{
                         width = 6f;
                         shrinkX = 0;
                         lifetime = 140f;
@@ -807,12 +900,12 @@ public class NyfalisTurrets {
                         frontColor = trailColor = cobalt.color;
                         collidesAir = collidesGround = true;
                         shootEffect = Fx.shootBigColor;
-                        hitEffect = NyfalisFxs.hollowPointHit;
+                        hitEffect = NyfalisFxs.hitHollowPoint;
                         status = NyfalisStatusEffects.corupt;
                         groundDamageMultiplier = airGroundPend;
                         buildingDamageMultiplier = airBuildPend;
                     }},
-                    graphite, new EffectivenessMissleType(9f, 30f) {{
+                    graphite, new EffectivenessMissileType(9f, 30f) {{
                         //no bonus to air or ground
                         width = 6f;
                         shrinkX = 0;
@@ -829,7 +922,7 @@ public class NyfalisTurrets {
                         frontColor = trailColor = graphite.color;
                         collidesAir = collidesGround = true;
                         shootEffect = Fx.shootBigColor;
-                        hitEffect = NyfalisFxs.hollowPointHit;
+                        hitEffect = NyfalisFxs.hitHollowPoint;
                         buildingDamageMultiplier = airBuildPend;
                     }}
                 );
@@ -967,7 +1060,7 @@ public class NyfalisTurrets {
                 }};
                 ammoPerShot = 20;
                 maxAmmo = 220;
-                shootSound = Sounds.missile;
+                shootSound = Sounds.shootMissileLong;
                 lightColor = floodLightColor;
                 outlineColor = nyfalisBlockOutlineColour;
                 shootEffect = Fx.shootSmallSmoke;
@@ -976,15 +1069,7 @@ public class NyfalisTurrets {
                 coolantMultiplier = 2.2f;
                 requirements(Category.turret, with(iron, 100, quartz, 200, alcoAlloy, 75, silicon, 75));
                 limitRange(1f);
-            }
-
-            @Override
-            public void setStats() {
-                super.setStats();
-                stats.remove(Stat.ammo);
-                stats.add(Stat.ammo, NyfalisStats.ammoWithInfo(ammoTypes, this));
-            }
-        };
+        }};
 
         laceration = new NyfalisPowerTurret("laceration"){{
             emitLight = true;
@@ -1040,8 +1125,17 @@ public class NyfalisTurrets {
                     y = 6.5f;
                     moveY = 13.5f;
                     layer = Layer.legUnit + 0.1f;
-                    moves.add(new PartMove(PartProgress.reload.sustain(0,10,20), 0, 0, 360f));
-                }},
+                }
+                    @Override
+                    public void draw(PartParams params){
+
+                        if(!Vars.state.isPaused()){
+                            this.rotation += 10 * progress.get(params);
+                        }
+
+                        super.draw(params);
+                    }
+                },
                 new RegionPart("-buzzsaw"){{
                     mirror = false;
                     under = true;
@@ -1050,8 +1144,17 @@ public class NyfalisTurrets {
                     y = 8;
                     moveY = 13;
                     layer = Layer.legUnit + 0.1f;
-                    moves.add(new PartMove(PartProgress.reload.sustain(0,10,20), 0, 0, 360f));
-                }},
+                }
+                    @Override
+                    public void draw(PartParams params){
+
+                        if(!Vars.state.isPaused()){
+                            this.rotation += 10 * progress.get(params);
+                        }
+
+                        super.draw(params);
+                    }
+                },
                 new RegionPart("-buzzsaw"){{
                     mirror = false;
                     under = true;
@@ -1061,8 +1164,17 @@ public class NyfalisTurrets {
                     y = 6.5f;
                     moveY = 13.5f;
                     layer = Layer.legUnit + 0.1f;
-                    moves.add(new PartMove(PartProgress.reload.sustain(0,10,20), 0, 0, 360f));
-                }}
+                }
+                    @Override
+                    public void draw(PartParams params){
+
+                        if(!Vars.state.isPaused()){
+                            this.rotation += 10 * progress.get(params);
+                        }
+
+                        super.draw(params);
+                    }
+                }
 
                 );
             }};
@@ -1088,26 +1200,27 @@ public class NyfalisTurrets {
             }
         };
 
-        porcupine = new NyfalisLiquidTurret("porcupine"){{
-            //TODO: check for clear path to unit
-            targetAir = false;
-            emitLight = true;
-
+        porcupine = new LineOfSightLiquidTurret("porcupine"){{
+            targetAir = displayAmmoMultiplier = false;
+            emitLight = angleCheck = true;
+            loopSound = Sounds.none;
             size = 3;
             armor = 5;
-            reload = 90f;
+            reload = 80f;
             range = 8*80;
             health = 750;
-            shootCone =inaccuracy= 25f;
+            shootCone = 25f;
+            inaccuracy= 10f;
             lightRadius = 200;
             rotateSpeed = 0.5f;
             coolantMultiplier = 6f;
+            fogRadiusMultiplier = 0.50f;
             ammoUseEffect = Fx.casing1;
             researchCostMultiplier = 0.05f;
             shootY = (Vars.tilesize * size) - 10f;
             outlineColor = nyfalisBlockOutlineColour;
             lightColor = turretLightColor;
-            shootSound = NyfalisSounds.barrelLaunch;
+            shootSound = NyfalisSounds.shootBarrel;
             researchCost = with(iron, 4500, copper, 4500, quartz, 3000, aluminum, 3000);
             requirements(Category.turret, with(iron, 100, copper, 100, quartz, 50, aluminum, 50));
 
@@ -1119,127 +1232,160 @@ public class NyfalisTurrets {
                             heatColor = Pal.techBlue;
                             mirror = false;
                             under = true;
-                            children.addAll(new RegionPart("-barrel") {{
-                                progress = PartProgress.reload.curve(Interp.pow2In);
+                            children.addAll(
+                                new RegionPart("-barrel") {{
+                                    progress = PartProgress.reload.curve(Interp.pow2In);
 
-                                colorTo = new Color(1f, 1f, 1f, 0f);
-                                color = Color.white;
-                                mixColorTo = Pal.accent;
-                                mixColor = new Color(1f, 1f, 1f, 0f);
-                                outline = false;
-                                under = true;
-                                y = 2;
+                                    colorTo = new Color(1f, 1f, 1f, 0f);
+                                    color = Color.white;
+                                    mixColorTo = Pal.accent;
+                                    mixColor = new Color(1f, 1f, 1f, 0f);
+                                    outline = false;
+                                    under = true;
+                                    y = 2;
 
+                                    layerOffset = -0.2f;
 
-
-                                layerOffset = -0.2f;
-
-                                moves.add(new PartMove(PartProgress.warmup.inv(), 0f, -4f, 0f));
-                            }}, new RegionPart("-front-r"){{
-                                mirror = false;
-                                under = true;
-                                layerOffset = -0.1f;
-                                progress = PartProgress.recoil;
-                                moveX = 1;
-                                moveY = 1;
-                                moveRot = 5;
-                            }}, new RegionPart("-back-r"){{
-                                mirror = false;
-                                under = true;
-                                layerOffset = -0.1f;
-                                progress = PartProgress.smoothReload;
-                                moveX = -4;
-                                moveY = 4;
-                                moves.add(new PartMove(PartProgress.recoil, 4f, -4f, 0));
-                            }}, new RegionPart("-front-l"){{
-                                mirror = false;
-                                under = true;
-                                layerOffset = -0.1f;
-                                progress = PartProgress.recoil;
-                                moveX = -1;
-                                moveY = 1;
-                                moveRot = -5;
-                            }}, new RegionPart("-back-l"){{
-                                mirror = false;
-                                under = true;
-                                layerOffset = -0.1f;
-                                progress = PartProgress.smoothReload;
-                                moveX = -4;
-                                moveY = 4;
-                                moves.add(new PartMove(PartProgress.recoil, 4f, -4f, 0));
-                            }});
+                                    moves.add(new PartMove(PartProgress.warmup.inv(), 0f, -4f, 0f));
+                                }}, new RegionPart("-front-r"){{
+                                    mirror = false;
+                                    under = true;
+                                    layerOffset = -0.1f;
+                                    progress = PartProgress.recoil;
+                                    moveX = 1;
+                                    moveY = 1;
+                                    moveRot = 5;
+                                }}, new RegionPart("-back-r"){{
+                                    mirror = false;
+                                    under = true;
+                                    layerOffset = -0.1f;
+                                    progress = PartProgress.smoothReload;
+                                    y = -0.5f;
+                                    moveX = 4;
+                                    moveY = 4;
+                                    moves.add(new PartMove(PartProgress.recoil, -4f, -4f, -10));
+                                }}, new RegionPart("-front-l"){{
+                                    mirror = false;
+                                    under = true;
+                                    layerOffset = -0.1f;
+                                    progress = PartProgress.recoil;
+                                    moveX = -1;
+                                    moveY = 1;
+                                    moveRot = -5;
+                                }}, new RegionPart("-back-l"){{
+                                    mirror = false;
+                                    under = true;
+                                    layerOffset = -0.1f;
+                                    progress = PartProgress.smoothReload;
+                                    y = -0.5f;
+                                    moveX = -4;
+                                    moveY = 4;
+                                    moves.add(new PartMove(PartProgress.recoil, 4f, -4f, 10));
+                                }}
+                            );
                         }}
                 );
             }};
 
             ammo(
-                    heavyOil, new BarrelBulletType(4f, 300){{
-                        bounceOnEnemyWalls = collidesTiles = true;
-                        max = 30;
-                        height = 8f;
-                        width = 16f;
-                        lifetime = 400f;
-                        knockback= 8f;
-                        homingDelay = bounceDelay = 15;
-                        homingPower = 0.3f;
-                        homingRange = 50f;
-                        buildingDamageMultiplier = 0.4f;
-                        ammoMultiplier = 2;
-                        trailInterval = trailParam = 1.5f;
-                        shootEffect = smokeEffect = Fx.none;
-                        frontColor = new Color().set(Pal.bulletYellowBack).lerp(heavyOil.color, 0.3f);
-                        backColor = new Color().set(Pal.bulletYellow).lerp(heavyOil.color, 0.3f);
-                        fragBullets = 1;
-                        fragBullet = new FirePuddleBulletType(50,30){{
-                            splashDelay = 10;
-                            splashAmount = 16;
-                        }};
-                    }},
-                    lubricant, new BarrelBulletType(4, 150){{
-                        collidesTiles = true;
-                        maxBounces = 5;
-                        height = 8f;
-                        width = 16f;
-                        lifetime = 200f;
-                        knockback= 2f;
-                        homingDelay = bounceDelay = 15;
-                        trailInterval = trailParam = 1.5f;
-                        homingPower = 0.3f;
-                        homingRange = 50f;
-                        buildingDamageMultiplier = 0.8f;
-                        ammoMultiplier = 2;
-                        shootEffect = smokeEffect = Fx.none;
-                        frontColor = new Color().set(Pal.bulletYellowBack).lerp(lubricant.color, 0.3f);
-                        backColor = new Color().set(Pal.bulletYellow).lerp(lubricant.color, 0.3f);
-                        fragBullets = 1;
-                        fragBullet = new FirePuddleBulletType(50,60){{
-                            splashDelay = 5;
-                            splashAmount = 8;
-                        }};
-                    }}
+                steam, new BarrelBulletType(6f, 100){{
+                    displayAmmoMultiplier = false;
+                    collidesTiles = hitFires = true;
+                    max = 30;
+                    height = 10f;
+                    width = 16f;
+                    lifetime = 400f;
+                    knockback= 13f;
+                    inaccuracy= 10f;
+                    homingDelay = bounceDelay = 15;
+                    homingPower = 0.3f;
+                    homingRange = 50f;
+                    buildingDamageMultiplier = 0.4f;
+                    ammoMultiplier = 0.065f;
+                    trailInterval = trailParam = 1.5f;
+                    shootEffect = smokeEffect = Fx.none;
+                    frontColor = new Color().set(Pal.bulletYellowBack).lerp(steam.color, 0.3f).a(1);
+                    backColor = new Color().set(Pal.bulletYellow).lerp(steam.color, 0.3f).a(1);
+                    liquidColour = steam.color;
+                    fragBullets = 1;
+                    fragBullet = new FirePuddleBulletType(50,30, true){{
+                        knockback = 2f;
+                        splashDelay = 3;
+                        splashAmount = 2;
+                        specialEffect = Fx.fireSmoke;
+                        applySound = Sounds.none;
+                        frontColor = backColor =  steam.color;
+                        particleColor = steam.color;
+                        particleEffect = Fx.hitLiquid;
+                    }};
+                }},
+                heavyOil, new BarrelBulletType(4f, 300){{
+                    displayAmmoMultiplier = false;
+                    bounceOnEnemyWalls = collidesTiles = true;
+                    max = 30;
+                    height = 10f;
+                    width = 16f;
+                    lifetime = 400f;
+                    knockback= 8f;
+                    inaccuracy= 10f;
+                    homingDelay = bounceDelay = 15;
+                    homingPower = 0.3f;
+                    homingRange = 50f;
+                    buildingDamageMultiplier = 0.4f;
+                    ammoMultiplier = 0.065f;
+                    trailInterval = trailParam = 1.5f;
+                    shootEffect = smokeEffect = Fx.none;
+                    frontColor = new Color().set(Pal.bulletYellowBack).lerp(heavyOil.color, 0.3f).a(1);
+                    backColor = new Color().set(Pal.bulletYellow).lerp(heavyOil.color, 0.3f).a(1);
+                    liquidColour = heavyOil.color;
+                    fragBullets = 1;
+                    fragBullet = new FirePuddleBulletType(50,30){{
+                        splashDelay = 10;
+                        splashAmount = 16;
+                        specialEffect = NyfalisFxs.envOilyFlame;
+                    }};
+                }},
+                lubricant, new BarrelBulletType(4, 150){{
+                    displayAmmoMultiplier = false;
+                    collidesTiles = true;
+                    maxBounces = 5;
+                    height = 10f;
+                    width = 16f;
+                    lifetime = 200f;
+                    knockback= 2f;
+                    inaccuracy= 10f;
+                    homingDelay = bounceDelay = 15;
+                    trailInterval = trailParam = 1.5f;
+                    homingPower = 0.3f;
+                    homingRange = 50f;
+                    buildingDamageMultiplier = 0.8f;
+                    ammoMultiplier = 0.065f;
+                    shootEffect = smokeEffect = Fx.none;
+                    frontColor = new Color().set(Pal.bulletYellowBack).lerp(lubricant.color, 0.3f).a(1);
+                    backColor = new Color().set(Pal.bulletYellow).lerp(lubricant.color, 0.3f).a(1);
+                    liquidColour = lubricant.color;
+                    fragBullets = 1;
+                    fragBullet = new FirePuddleBulletType(50,60){{
+                        splashDelay = 5;
+                        splashAmount = 8;
+                        specialEffect = NyfalisFxs.envLubeFlame;
+                    }};
+                }}
             );
             limitRange(2f);
-        }
+        }};
 
-            @Override
-            public void setStats() {
-                super.setStats();
-                stats.remove(Stat.ammo);
-                stats.add(Stat.ammo, NyfalisStats.ammoWithInfo(ammoTypes, this));
-            }
-        };
-
+        //alternateAmalgamator connected give this :full map range" (always fireing) but range still the same & spawns are not in frog of war targeting only
         hive = new ItemUnitTurret("hive"){{
             size = 4;
             shootY = 0f;
-            range = 650;
+            range = 700;
             reload = 600f;
             maxAmmo  = 20;
             itemCapacity = 60;
             lightRadius = (size * 8) + 4;
-            fogRadiusMultiplier = 0.5f;
-            shootSound = Sounds.respawn;
-            hasAlternate = false;
+            fogRadiusMultiplier = 0.15f;
+            shootSound = NyfalisSounds.shootSpawn;
 
             ammo(
                 lead, new SpawnHelperBulletType(){{
@@ -1247,17 +1393,21 @@ public class NyfalisTurrets {
                     ammoMultiplier = 1f;
                     spawnUnit = flea;
                     unitRange = 650;
+                    hasParent = true;
                 }},
                 iron, new SpawnHelperBulletType(){{
                     shootEffect = Fx.shootBig;
                     ammoMultiplier = 1f;
                     spawnUnit = mite;
                     unitRange = 650;
+                    targetsFlames = hasParent = true;;
                 }},
                 silicon, new SpawnHelperBulletType(){{
                     shootEffect = Fx.shootBig;
                     ammoMultiplier = 1f;
                     unitRange = 650;
+                    collidesAir = false;
+                    hasParent = true;
                     spawnUnit = lice;
                 }},
                 cobalt, new SpawnHelperBulletType(){{
@@ -1265,16 +1415,137 @@ public class NyfalisTurrets {
                     ammoMultiplier = 1f;
                     spawnUnit = tick;
                     unitRange = 650;
+                    hasParent = true;
                 }}
             );
-            playerControllable = drawOnTarget = emitLight = true;
-            commandable = configurable = rallyAim = false;
+            playerControllable = drawOnTarget = emitLight =  boosterAlternate= true;
+            commandable = configurable = rallyAim = hasAlternate = hoverShowsSpawn =  false;
             requiredAlternate = with();
             buildingFilter = b -> false; //dont
             lightColor = floodLightColor;
             requiredItems = with(copper, 10);
-            researchCost = with(aluminum, 1500, silicon, 1500,  iron, 1500, copper, 1500);
-            requirements(Category.turret, with(iron, 100, aluminum, 40, silicon, 40, copper, 40));
+            researchCost = with(aluminum, 1500, silicon, 1500,  iron, 1500, quartz, 1500);
+            requirements(Category.turret, with(iron, 100, aluminum, 40, silicon, 40, quartz, 40));
+        }};
+
+        duality = new DuelLiquidTurret("duality"){{
+            targetAir = emitLight = true;
+            size = 5;
+
+            recoil = 1;
+            shootY = 7f;
+            range = 15 * 8f;
+            health = 750;
+            fogRadius = 13;
+            shootCone = 50f;
+            inaccuracy = 8.5f;
+            rotateSpeed = 3f;
+            lightRadius = 150;
+            coolantMultiplier = 2.5f;
+            liquidCapacity = 20f;
+            reload = 4.5f;
+
+            ammo(
+                Liquids.water, new LiquidBulletType(Liquids.water){{
+                    status = StatusEffects.corroded;
+                    layer = Layer.bullet -2f;
+                    trailColor = hitColor;
+
+                    speed = 5.5f;
+                    drag = 0.008f;
+                    damage = 10f;
+                    pierceCap = 1;
+                    lifetime = 9999f;
+                    rangeChange = 15f;
+                    ammoMultiplier = 1.5f;
+                    trailInterval = trailParam = 1.5f;
+                    buildingDamageMultiplier = 0.5f;
+
+                    statusDuration = 60f * 2;
+                }},
+                steam, new NoBoilLiquidBulletType(steam){{
+                    evaporatePuddles = pierce = true;
+                    status = StatusEffects.corroded;
+                    trailColor = hitColor;
+
+                    speed = 8f;
+                    drag = 0.009f;
+                    lifetime = 9999f;
+                    damage = 15f;
+                    pierceCap = 3;
+                    ammoMultiplier = 2.5f;
+                    statusDuration = 60f * 5;
+                    trailInterval = trailParam = 1.5f;
+                    buildingDamageMultiplier = 0.5f;
+                }},
+                Liquids.slag, new LiquidBulletType(Liquids.slag){{
+                    speed = 5.8f;
+                    damage = 17;
+                    pierceCap = 1;
+                    drag = 0.0009f;
+                    lifetime = 9999f;
+                    rangeChange = 20f;
+                    ammoMultiplier = 3f;
+                    statusDuration = 60f * 2;
+                    layer = Layer.bullet -2f;
+                    hitSize = puddleSize = 7f;
+                    trailInterval = trailParam = 1.5f;
+                    buildingDamageMultiplier = 0.4f;
+
+                    trailColor = hitColor;
+                    status = StatusEffects.melting;
+                }},
+                emulsiveSlop, new LiquidBulletType(emulsiveSlop){{
+                    speed = 5.8f;
+                    damage = 13;
+                    pierceCap = 1;
+                    drag = 0.0009f;
+                    lifetime = 9999f;
+                    rangeChange = 20f;
+                    ammoMultiplier = 3f;
+                    statusDuration = 60f * 2;
+                    layer = Layer.bullet -2f;
+                    hitSize = puddleSize = 7f;
+                    trailInterval = trailParam = 1.5f;
+                    buildingDamageMultiplier = 0.4f;
+
+                    trailColor = hitColor;
+                    status = NyfalisStatusEffects.sloppy;
+                }}
+            );
+            drawer = new DrawTurret("iron-"){{
+
+            }
+                //Yeah this could be better but oh well -rushie
+                public TextureRegion liquidAlt;
+
+                @Override
+                public void load(Block block){
+                    super.load(block);
+                    liquidAlt = Core.atlas.find(block.name + "-liquid1");
+                }
+
+                @Override
+                public void drawTurret(Turret block, TurretBuild build){
+                    super.drawTurret(block, build);
+                    if(liquid.found()){
+                        Liquid toDraw = liquidDraw == null ?( build instanceof  DuelLiquidTurretBuild bl && bl.getLiquidAltDraw() != null)? bl.getLiquidAltDraw() :  build.liquids.current() : liquidDraw;
+                        Drawf.liquid(liquidAlt, build.x + build.recoilOffset.x, build.y + build.recoilOffset.y, build.liquids.get(toDraw) / block.liquidCapacity, toDraw.color.write(Tmp.c1).a(1f), build.drawrot());
+                    }
+                }
+            };
+
+            shoot.shots = 2;
+
+            limitRange(0.5f);
+            loopSound = Sounds.loopSteam;
+            loopSoundVolume = 0.35f;
+            consumePower(1f);
+            lightColor = turretLightColor;
+            outlineColor = nyfalisBlockOutlineColour;
+            researchCost = with(rustyIron, 100, lead, 100);
+            flags = EnumSet.of(BlockFlag.turret, BlockFlag.extinguisher);
+            requirements(Category.turret, with(iron, 100, aluminum, 40, silicon, 40, quartz, 40, graphite, 40, cobalt, 40));
         }};
 
         cascade = new UnstablePowerTurret("cascade"){{
@@ -1287,17 +1558,17 @@ public class NyfalisTurrets {
             size = 4;
             shootY = 2;
             shootX = 0f;
-            reload = 120;
+            reload = 115;
             lightRadius = 450;
             minWarmup = 0.8f;
             fogRadiusMultiplier = 0.75f;
             shootWarmupSpeed = 0.05f;
             range = (50f * 8f) * (cascadeAlt ? 4f : 1f);
-            explosionRadius = 25 * (cascadeAlt ? 4f : 1f);
-            explosionDamage = 1000 * (cascadeAlt ? 4f : 1f);
+            explosionRadius = 160 * (cascadeAlt ? 4f : 1f);
+            explosionDamage = 2000 * (cascadeAlt ? 4f : 1f);
             consumePower(17f * (cascadeAlt ? 4f : 1f));
             
-            shootType = new BasicBulletType(3f, 20f) {{
+            shootType = new ConditionalIntervalBulletType(2.8f, 50f) {{
                 sprite = "large-orb";
                 width = 10f;
                 height = 20f;
@@ -1329,6 +1600,7 @@ public class NyfalisTurrets {
                 trailEffect = Fx.disperseTrail;
                 trailInterval = 6f;
                 lifetime = 75f;
+                intervalCheck = b -> b.fin() <= 0.8f && !cascadeAlt;
                 knockback = 0.8f;
                 collidesAir = collidesGround = true;
                 buildingDamageMultiplier = 0.1f;
@@ -1336,7 +1608,7 @@ public class NyfalisTurrets {
                 intervalSpread = -30;
                 intervalRandomSpread = 0;
                 bulletInterval = 6;
-                intervalBullet = new BasicBulletType(3f, 5f) {{
+                intervalBullet = new ConditionalIntervalBulletType(3f, 4f) {{
                     sprite = "large-orb";
 
                     width = 5f;
@@ -1368,6 +1640,7 @@ public class NyfalisTurrets {
                     trailRotation = true;
                     trailEffect = Fx.disperseTrail;
                     trailInterval = 4f;
+                    intervalCheck = b -> b.fin() <= 0.8f && !cascadeAlt;
                     lifetime = 40f;
                     knockback = 0.6f;
                     collidesAir = collidesGround = true;
@@ -1376,14 +1649,14 @@ public class NyfalisTurrets {
                     intervalSpread = -30;
                     intervalRandomSpread = 0;
                     bulletInterval = 4;
-                    intervalBullet = new ConditionalIntervalBulletType(3f, 15f) {{
+                    intervalBullet = new ConditionalIntervalBulletType(3f, 12f) {{
                         intervalCheck  = (b)-> cascadeAlt;
                         sprite = "large-orb";
                         width = 2.5f;
                         height = 5f;
                         hitSize = 2f;
                         homingPower = 0.4f;
-                        homingRange = 150f;
+                        homingRange = 24;
 
                         shootEffect = new MultiEffect(Fx.shootTitan, Fx.colorSparkBig, new WaveEffect(){{
                             colorFrom = colorTo = cascadeColor;
@@ -1411,6 +1684,7 @@ public class NyfalisTurrets {
                         trailEffect = Fx.disperseTrail;
                         trailInterval = 6f;
                         lifetime = 15f;
+
                         knockback = 0.6f;
                         collidesAir = collidesGround = true;
                         buildingDamageMultiplier = 0.1f;
@@ -1419,7 +1693,7 @@ public class NyfalisTurrets {
                         intervalRandomSpread = 0;
                         bulletInterval = 6;
 
-                        intervalBullet = new BasicBulletType(3f, 10f, "large-orb") {{
+                        intervalBullet = new ConditionalIntervalBulletType(3f, 10f, "large-orb") {{
                             width = 5f;
                             height = 10f;
                             hitSize = 4f;
@@ -1457,12 +1731,12 @@ public class NyfalisTurrets {
                             intervalSpread = -30;
                             intervalRandomSpread = 0;
                             bulletInterval = 8;
-                            intervalBullet = new BasicBulletType(3f, 15f, "large-orb") {{
+                            intervalBullet = new ConditionalIntervalBulletType(3f, 15f, "large-orb") {{
                                 width = 2.5f;
                                 height = 5f;
                                 hitSize = 2f;
                                 homingPower = 0.4f;
-                                homingRange = 150f;
+                                homingRange = 38;
 
                                 shootEffect = new MultiEffect(Fx.shootTitan, Fx.colorSparkBig, new WaveEffect(){{
                                     colorFrom = colorTo = cascadeColor;
@@ -1497,12 +1771,12 @@ public class NyfalisTurrets {
                                 intervalSpread = -30;
                                 intervalRandomSpread = 0;
                                 bulletInterval = 8;
-                                intervalBullet = new BasicBulletType(3f, 30f, "large-orb") {{
+                                intervalBullet = new ConditionalIntervalBulletType(3f, 30f, "large-orb") {{
                                     width = 2.5f;
                                     height = 5f;
                                     hitSize = 2f;
                                     homingPower = 0.4f;
-                                    homingRange = 150f;
+                                    homingRange = 38;
 
                                     shootEffect = new MultiEffect(Fx.shootTitan, Fx.colorSparkBig, new WaveEffect(){{
                                         colorFrom = colorTo = cascadeColor;
@@ -1545,7 +1819,7 @@ public class NyfalisTurrets {
                 parts.addAll(
                 new UnstableRegionPart(""),
 
-                    new UnstableRegionPart("-crest" +  "-l",  "-bread", b -> cascadeAlt){{
+                    new UnstableRegionPart("-crest" +  "-l",   b -> cascadeAlt){{
                         mirror = false;
                         moveRot = 25f;
                         moveX = -6;
@@ -1557,7 +1831,7 @@ public class NyfalisTurrets {
                         heatColor = cascadeColor;
                     }},
 
-                    new UnstableRegionPart("-blade" + "-l", "-bread", b -> cascadeAlt){{
+                    new UnstableRegionPart("-blade" + "-l",  b -> cascadeAlt){{
                         outlineLayerOffset = -2.99f;
                         layerOffset = 2;
                         mirror = false;
@@ -1568,7 +1842,7 @@ public class NyfalisTurrets {
 
                         heatColor = cascadeColor;
                     }},
-                    new UnstableRegionPart("-crest" + "-l", "-bread", b -> cascadeAlt){{
+                    new UnstableRegionPart("-crest" + "-l",  b -> cascadeAlt){{
                         mirror = false;
                         moveRot = -175f;
                         moveX = 2;
@@ -1579,7 +1853,7 @@ public class NyfalisTurrets {
                         under = true;
                         heatColor = cascadeColor;
                     }},
-                    new UnstableRegionPart("-crest" +  "-r", "-bread", b -> cascadeAlt){{
+                    new UnstableRegionPart("-crest" +  "-r",  b -> cascadeAlt){{
                         mirror = false;
                         moveRot = -25f;
                         moveX = 6;
@@ -1590,7 +1864,7 @@ public class NyfalisTurrets {
 
                         heatColor = cascadeColor;
                     }},
-                    new UnstableRegionPart("-blade"+ "-r", "-bread", b -> cascadeAlt){{
+                    new UnstableRegionPart("-blade"+ "-r",  b -> cascadeAlt){{
                         outlineLayerOffset = -2.99f;
                         layerOffset = 2;
                         mirror = false;
@@ -1600,7 +1874,7 @@ public class NyfalisTurrets {
                         under = true;
                         heatColor = cascadeColor;
                     }},
-                    new UnstableRegionPart("-crest"  +  "-r", "-bread", b -> cascadeAlt){{
+                    new UnstableRegionPart("-crest"  +  "-r",  b -> cascadeAlt){{
                             mirror = false;
                             moveRot = 175f;
                             moveY = 2f;
@@ -1637,7 +1911,7 @@ public class NyfalisTurrets {
             var T = this;
 
             shootType = new ExplosionBulletType(200,100){{
-                shootEffect = NyfalisFxs.smolPorpolKaboom;
+                shootEffect = NyfalisFxs.shootSmallPorpolKaboom;
                 killShooter = false;
             }};
 
@@ -1665,7 +1939,7 @@ public class NyfalisTurrets {
             var T = this;
 
             shootType = new ExplosionBulletType(50,100){{
-                shootEffect = NyfalisFxs.smolPorpolKaboom;
+                shootEffect = NyfalisFxs.shootSmallPorpolKaboom;
                 killShooter = true;
                 fragBullets = 8;
                 fragRandomSpread = 0;
@@ -1740,33 +2014,69 @@ public class NyfalisTurrets {
             }
         };
         //endregion
-
-        //TODO: Escalation - A early game rocket launcher that acts similarly to the scathe but with lower range and damage. (Decent rate of fire, weak against high health single targets, slow moving rocket, high cost but great AOE)
-        //TODO:Shatter - A weak turret that shoots a spray of glass shards at the enemy. (High rate of fire, low damage, has pierce, very low defense, low range)
     }
 
-    public static void dynamicTurretContent(){
+    public static void LoadSpecialTurrets(){
+        calyxFruit = new GrowingTurret("calyx-fruit"){{
+            requirements(Category.logic, BuildVisibility.sandboxOnly, with(silicon, 5));
+            shootType = new BasicBulletType(3.5f, 18){{
+                width = 9f;
+                height = 12f;
+                ammoMultiplier = 4;
+                lifetime = 60f;
+                reloadMultiplier = 0.8f;
+                rangeChange = 16f;
 
-        cascade.consumePower(17 * (cascadeAlt ? 4f : 1f));
-        cascade.range = (55f * 8f) * (cascadeAlt ? 2f : 1f);
-        cascade.explosionRadius = 25 * (cascadeAlt ? 4f : 1f);
-        cascade.explosionDamage = 1000 * (cascadeAlt ? 4f : 1f);
-        cascade.limitRange(-1f);
-        if(!headless)dynamicTurretContentClient();
+                hitEffect = despawnEffect = Fx.hitBulletColor;
+                hitColor = backColor = trailColor = Pal.graphiteAmmoBack;
+                frontColor = Pal.graphiteAmmoFront;
+            }};
+
+            drawer = new DrawGrowingTurret();
+            reload = 35f;
+            shootCone = 40f;
+            rotateSpeed = 8f;
+            targetAir = false;
+            range = 160;
+            heatColor = Color.green;
+            recoil = 1f;
+            size = 1;
+            health = 260;
+            shootSound = Sounds.shootAlpha;
+        }};
+
+        calyxPropagate = new GrowingTurret("calyx-propagate"){{
+            requirements(Category.logic, with(silicon, 5));
+            shootType = new BasicBulletType(7.5f, 85){{
+                width = 12f;
+                hitSize = 7f;
+                height = 20f;
+                smokeEffect = Fx.shootBigSmoke;
+                ammoMultiplier = 1;
+                pierceCap = 2;
+                pierce = true;
+                pierceBuilding = true;
+                hitColor = backColor = trailColor = Pal.berylShot;
+                frontColor = Color.white;
+                trailWidth = 2.1f;
+                trailLength = 10;
+                hitEffect = despawnEffect = Fx.hitBulletColor;
+                buildingDamageMultiplier = 0.3f;
+            }};
+
+            drawer = new DrawGrowingTurret();
+            reload = 40;
+            shootCone = 40f;
+            rotateSpeed = 8f;
+            targetAir = false;
+            range = 190f;
+            heatColor = Color.green;
+            recoil = 1f;
+            size = 3;
+            health = 260;
+            shootSound = Sounds.shootAlpha;
+        }};
     }
-
-    public static void dynamicTurretContentClient(){
-        String cascadeName = cascadeAlt ? "PH-cascade" : "cascade";
-        cascade.region = Core.atlas.find("olupis-" + cascadeName, "olupis-cascade");
-        cascade.uiIcon = cascade.fullIcon = Core.atlas.find("olupis-" + cascadeName + "-ui");
-
-        cascade.localizedName = Core.bundle.get(cascade.getContentType() + ".olupis-"  + cascadeName + ".name");
-        cascade.details = Core.bundle.getOrNull(cascade.getContentType() + ".olupis-" + cascadeName + ".details");
-
-        cascadeColor = updateColor();
-        cascadeEffect = updateTrail();
-    }
-
 
     public static Color updateColor(){
         return cascadeAlt ? Color.brown : Color.blue;
@@ -1774,6 +2084,6 @@ public class NyfalisTurrets {
 
     public static Effect updateTrail(){
         if(cascadeAlt) return Fx.none;
-        return new MultiEffect(Fx.disperseTrail, NyfalisFxs.hollowPointHit);
+        return new MultiEffect(Fx.disperseTrail, NyfalisFxs.hitHollowPoint);
     }
 }

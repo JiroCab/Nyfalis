@@ -1,6 +1,11 @@
 package olupis.world.entities.bullets;
 
+import arc.*;
+import arc.graphics.*;
+import arc.graphics.g2d.*;
 import arc.math.*;
+import arc.util.*;
+import mindustry.*;
 import mindustry.entities.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
@@ -15,19 +20,27 @@ public class BarrelBulletType extends RollBulletType{
     HashMap<Integer, Float> currentHp = new HashMap<>();
     HashMap<Integer, Boolean> justBounced = new HashMap<>();
     public float bounceDelay = 20;
-    public boolean bounceOnWalls = true, bounceOnEnemyWalls = false;
+    public boolean bounceOnWalls = true, bounceOnEnemyWalls = false, hitFires = false, hitProjectiles = true;
+    public  String teamSprite = "";
+    public  String liquidSprite = "";
+    public TextureRegion teamRegion;
+    public TextureRegion liquidRegion;
+    public @Nullable Color liquidColour;
 
     public BarrelBulletType(float speed, float damage, String bulletSprite){
         super(speed, damage);
-        this.sprite = bulletSprite;
+        sprite = bulletSprite;
         collidesAir = false;
-        this.collides = this.collidesGround = collidesTiles = true;
+        collides = collidesGround = collidesTiles = true;
         layer = Layer.legUnit +1f;
+        shrinkY = 0.0F;
     }
 
     public BarrelBulletType(float speed, float damage){
         this(speed, damage, "olupis-barrel");
         backSprite = "olupis-barrel-back";
+        teamSprite  = "olupis-barrel-team";
+        liquidSprite  = "olupis-barrel-liquid";
     }
 
     public void update(Bullet b){
@@ -36,9 +49,21 @@ public class BarrelBulletType extends RollBulletType{
         if (!justBounced.containsKey(b.id)) justBounced.put(b.id, false);
         if (!currentHp.containsKey(b.id)) currentHp.put(b.id, max);
 
+        if(hitFires && Fires.has(b.tileX(), b.tileY() )){
+            b.remove();
+        }
+
         if (bounceOnWalls&&b.time >= bounceDelay && !justBounced.get(b.id)) {
-            Units.nearbyBuildings(b.x,b.y,b.hitSize*3,bl -> {
-                if (bl.block.solid) {
+            if(b.x <= -1  || b.y <= -1 || b.x > Vars.world.unitWidth() ||  b.y > Vars.world.unitHeight()) {
+                if (bounces.get(b.id) < maxBounces) {
+                    b.vel.setAngle( b.rotation() + 180 + Mathf.random(-50,50));
+                    bounces.replace(b.id, bounces.get(b.id) + 1);
+                    justBounced.replace(b.id, true);
+                } else  b.remove();
+            }else Units.nearbyBuildings(b.x,b.y,b.hitSize*3,bl -> {
+                if(hitFires && Fires.has(bl.tileOn().x, bl.tileOn().y)){
+                    b.remove();
+                }else if (bl.block.solid) {
                     if (bl.team == b.team) {
                         if (bounces.get(b.id) < maxBounces) {
                             b.vel.setAngle((b.angleTo(bl) + 180) + Mathf.random(-50,50));
@@ -74,18 +99,22 @@ public class BarrelBulletType extends RollBulletType{
         updateTrailEffects(b);
         updateBulletInterval(b);
 
-        Groups.bullet.each(bb -> {
-            if (bb.team != b.team) {
-                float d = Mathf.dst(bb.x, bb.y, b.x, b.y);
-                if (d < b.hitSize*3) {
-                    currentHp.replace(b.id,currentHp.get(b.id) - bb.damage);
-                    bb.remove();
+        if(hitProjectiles){
+            Groups.bullet.tree().intersect(b.x, b.y, b.hitSize * 1.1f, b.hitSize * 1.1f, ba -> {
+                if(!(ba instanceof Bullet bb)) return;
+                if (bb.team != b.team) {
+                    float d = Mathf.dst(bb.x, bb.y, b.x, b.y);
+                    if (d < b.hitSize*3) {
+                        currentHp.replace(b.id,currentHp.get(b.id) - bb.damage);
+                        bb.remove();
+                    }
+                    if (currentHp.get(b.id) <= 0){
+                        b.remove();
+                    }
                 }
-                if (currentHp.get(b.id) <= 0){
-                    b.remove();
-                }
-            }
-        });
+            });
+        }
+
 
         if(artilleryTrail) updateArtilleryTrail(b);
     }
@@ -111,5 +140,35 @@ public class BarrelBulletType extends RollBulletType{
                 justBounced.replace(b.id,false);
             }
         }
+    }
+
+    @Override
+    public void load(){
+        super.load();
+        liquidRegion = Core.atlas.find(liquidSprite);
+        teamRegion  = Core.atlas.find(teamSprite);
+    }
+
+    @Override
+    public void draw(Bullet b){
+        super.draw(b);
+
+        float shrink = shrinkInterp.apply(b.fout());
+        float height = this.height * ((1f - shrinkY) + shrinkY * shrink);
+        float width = this.width * ((1f - shrinkX) + shrinkX * shrink);
+        float offset = -90 + (spin != 0 ? Mathf.randomSeed(b.id, 360f) + b.time * spin : 0f) + rotationOffset;
+
+        if(liquidRegion.found() && liquidColour != null){
+            Draw.color(liquidColour);
+            Draw.rect(liquidRegion, b.x, b.y, width, height, b.rotation() + offset);
+        }
+
+        if(teamRegion.found()){
+            Draw.color(b.team.color);
+            Draw.rect(teamRegion, b.x, b.y, width, height, b.rotation() + offset);
+        }
+
+        Draw.reset();
+
     }
 }

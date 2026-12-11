@@ -1,6 +1,127 @@
-== Olupis Major change log ==
+== Nyfalis Major change log ==
 https://github.com/JiroCab/Olupis
-Last updated on 02/19/2025 (+8utc) by Jirocab/RushieWashie
+Last updated on 12/01/2026 (+0utc) by Remington
+
+= Version 2-0-1 () =
+    ! Heads up: Don't update on maps with Calyx yet, it is still wip and will break them
+    ~ Engine: Updated through v150, b152, v153, b154.3, b156.2, b157.3, v159 & v160.4. minGameVersion is now 154.3
+    ~ Internal: Migrated from build.gradle to build.gradle.kts, updated the gradle wrapper & gradle versions
+    ~ Internal: Github actions only makes a release from main if the commit message has `!release!`, per commit builds have the commit SHA in the subtitle
+    + Units added: mirimiri (tractor beam when landed, spot light that marks units when flying), vanguard, division (wip cnc style bomber/fighter, 4 shots before it has to rearm at a carrier)
+    + Blocks added: steamyGenerator, lillypad (Thx ItsKirby69), deliveryReciver, componentFabricator, computeModule, patchyShielding, amplePlating, nyfalianProcessor, calyxBrain, calyxFruit, calyxPropagate
+    + Blocks added: copperWirePlan, ironFramePlan, crudeBatteryPlan, ironPlatePlan, basicRotorPlan, graphiteFramePlan, ceramicPlatingPlan, siliconCircuitPlan, electricMotorPlan, graphiteCellPlan
+    + Tiles added: mudFloodPlane, stoneFloodPlane, mossyFloodPlane, sandyFloodPlane, Flow water tiles, mossier dirt transition tiles
+    + (Re)added: sanctuary, mossy vent
+    + Added: Calyx (wip), spreading now needs a heart, veins & hearts root, spear rule that picks tiles to get extra spread chance & calyx can spread buildings
+    + Added: Verdant team (now team 60 instead of overriding green) with a team selector in the editor
+    + Added: Config indicators for aegis, avenger, shredder, porcupine, all constructs, all cores & headache crafters, with a scaling slider
+    + Added: Retreat & charge commands, retreat works like move but units go find resupply when low on ammo
+    + Added: Nyfalis sectors get a preview button to quickly pan to them
+    + Added: Sliders/options for pdl range, tree transparency distance, tree tinting & cloud shadows on other planets, option to add/remove nyfalian env
+    + Added: TMI support for headache crafters, mechpads, constructs, cores & fabricators
+    + Added: Factory plans show their process as a graph in stats, link to their factory & get auto generated descriptions and research costs
+    + Added: Nyfalis has a pet rock now
+    + Added: New main menu layout (desktop & mobile) with the Nyfalis logo, a continue card for your last save, a play button, a button grid & a what's new panel, keeps the standard background, a top-left button swaps between it & the vanilla menu (also in settings)
+    + Added: Per map screen shaders, editor > map info > screen shader. Colour grading, tint, vignette, drifting fog, grain, scanlines, posterize, colour split, heat shimmer & animated effects (underwater caustics, swaying canopy shadows, light rays, pulse) with a live preview, built-in & saved presets, copy/paste to share. Saved in the map & can be turned off in settings
+    ~ Reworked: Ammo, ammo units now use a in house system instead of vanilla's & got reasonable ammo caps instead of the default 500
+    ~ Reworked: Zoner & Regioner, regioner is now a strafing craft that unloads a clip before running back to a carrier, both got updated sprites with a purple accent
+    ~ Reworked: Hive, only spawns & supplies one unit at a time, now ammo limited, spawns despawn when the hive is removed & are found in the tech tree
+    ~ Reworked: Core units, upgrades now spec into offense or support (pedica & phorid frag guns, diptera gun, embryo now uses a railgun (wip))
+    ~ Reworked: Pumps, values rounded, spaced out by tier, burst pump now affected by rain, usable on flood planes & given new bars, sound & fx
+    ~ Reworked: Repair pin now has proper % & additive healing
+    ~ Reworked: Vanguard now has 4 missiles that count as units and can be shot down
+    ~ Reworked: Snek (more snek)
+    ~ Balance: t1 units cost heavily reduced, t2 costs way more
+    ~ Balance: Components are no longer accepted by the core, make them on site or use launch/landing pads
+    ~ Balance: Starta, mines can be placed on any liquid, no longer refund, are easily replaced & bullets try to fill a 3x3 area, many mine stat changes
+    ~ Balance: Avenger, slash & fracture now have a building damage penalty
+    ~ Balance: Cores & torrent buffed with slows/suppression, taurus can now be suppressed
+    ~ Balance: Reaper reworked (weaker shredder + 2nd gun), its artillery-hold beam moved to goliath
+    ~ Balance: Parcoblatta, luridiblatta, nyctalus, fracture, vaga, phantom, germanica, district, shear, aero & gnat tweaks
+    ~ Balance: Sanctuary no longer requires 4 fractures, all mines build time 0.5s > 1s
+    ~ Balance: Units on death have a 0.1 chance to grow a sprig (unless wave team)
+    ~ Visual: Trees go transparent near the mouse/core unit, sway, drop leaves coloured by their flavour & support tints
+    ~ Visual: Bushes & flora sway, mills spin slowly or are randomly rotated, rubble has shadows
+    ~ Visual: New sprites for: iron conveyor & bridge, district, search, fortified payload conveyor & router, componentFabricator, planets in the tech tree
+    ~ Visual: Redid fx for burst pumps & impact drills, boosted impact drills get extra fx
+    ~ Visual: Replaced placeholder sounds & tuned custom sounds, algae shader added (thx twcash, disabled for now)
+    ~ Visual: Reworked nyfalis settings with coloured bars, rules now have bundles & are editable
+    ~ Visual: Seredis & Vorgin are now smaller compared to Nyfalis
+    ~ Maps: TerrarootCaves replaced by TerraRootCavern (Thx Maple), conciditRuins updated
+    ~ BugFix: Crashes from porcupine & shredder rebuilds/double clicks, multicrafters w/o researched plans, avenger plans in saves, mobile torrent
+    ~ BugFix: Saves unloadable with porcupine/shredder or very static walls present, campaign rules resetting on load
+    ~ BugFix: Cores' modes unable to be set, ladar & search picking a new target every tick, porcupine stopping all bullets from ticking
+    ~ BugFix: Env updater save/loading & block id changes (Wmf)
+    ~ BugFix: iron-curtain's preview & saves with shredders/porcupines from older or newer versions failing to load, luridiblatta hit fx scale
+    ~ BugFix: Power conveyors' power forgiveness stat, belts sharing one animation/push speed & empty belts never sleeping
+    ~ BugFix: Snek & naval path costs are now also used by wave/enemy AI (snek no longer gets stuck on its own blocks), ground circling & charging path around walls
+    ~ Visual: Planet gen rivers keep the look of the floor they cut through (tainted, red sand, algae, luma & pink grass waters)
+    ~ Visual: Calyx overlays now autotile into a connected mat with organic roots that thicken as it ages, ores on calyx stay readable, theircelium got 10 thicker moss variants with flowers
+    ~ Internal: Calyx performance once it has spread a lot (shared alive map instead of per tile scans, lazier veins), sprouts are placed on the main thread
+    ~ Internal: EnvUpdater save overhaul, less memory leaks & better calyx performance (Wmf)
+    ~ Internal: Batch env rework (ItsKirby69)
+    ~ Internal: renamed olupis-olupis to olupis-nyfalis, sounds moved to eqv, NyfalisColours are now hex values, added a debug class (NYF)
+    - Removed: bread settings, spur (concept test), forestOfSerenity, foo's save corruption reminder
+    ~ BugFix: Wip hidden sector content crashing the game on start up (thx bart)
+    ? Known issues: buzzsaw related stuff is broken, toxopid isn't working, active payload logic is broken
+
+
+= Version 2-0-0 (61a006d) = https://github.com/JiroCab/Nyfalis/tree/61a006de
+    + Units added: vortex, vaga, torrent
+    + Blocks added: alternateAmalgamator, grassSprig, mossSprig, yellowSprig, glowSprig, lumaSprig
+    + Added: Acid rain places sprigs on the map every 3mins
+    + Added: Modules for hive & support construct to give spawned units boosts, core database shows what modules do
+    + Added: alternateAmalgamator is needed for scout pads' assault payload & adaptiveFabricator's t4s, t4 & t5 units added to the tech trees
+    + Added: Ladar & search can see further in fog than just the flat reveal, range in stats
+    + Added: PlanetVPlanetCompatibilityLayer support (maybe)
+    ~ Change: Spreading moss renamed to Calyx, Calyxier & Calyxiest
+    ~ Change: bioMatterPress & broiler renamed
+    ~ Balance: Guardian & domination are now tank units with wall busting, domination got track legs & a status field
+    ~ Balance: Crusader reworked into a fracture style machine gun
+    ~ Balance: Nyctalus reworked to a bigger punch, low reload weapon
+    ~ Balance: Starta reworked into a half saturated artillery & mine layer that shoots in a cone
+    ~ Balance: Aegis, avenger & fracture ammo reworks
+    ~ Balance: Reaper got its gimmick, slows units if there are more of them, 6 needed to hold a unit (Wmf)
+    ~ Balance: Supella & venom nerfed as t1 ground ttk was too high
+    ~ Balance: Windmill uses lubes, lubricant heat cap 86 > 90, liquifier & vaga buffs, parcoblatta comradery status on death
+    ~ Balance: Shredder & porcupine check line of sight & bounce off world edges, rusty scrap walls float on water
+    ~ Visual: Massive core database changes, grouped damage, better construct/hive/strata entries, clickable icons, rounded values
+    ~ Visual: New sprites for zoner, regioner & district bullets, mushBlender, amalgamator placeholder, duality placeholder
+    ~ BugFix: Embryo not following its parent, cobalt conveyor crash, kick error on dedicated servers, commands breaking headless servers
+    ~ BugFix: Fabricator modules ignoring module efficiency, DeathStatusAbility buffing all units
+    ~ Internal: Most classes are available in the console
+
+
+= Version 1-8-0 (fae46cd) = https://github.com/JiroCab/Nyfalis/tree/fae46cd4
+    ! Early V8 port merged, cores have been renamed so old saves may need the migration guide in the readme
+    + Sprited variants added: rustElectrolyzer, windMill
+    + Added: offloader
+    + Units added: resolute (early wip), parcoblatta
+    + Blocks added: lamp, search, compoundCrucible, biomassGenerator, cobalt conveyor, fracture, duality (proof of concept), shear (cuts moss, with snip sound by Otamamori), very static wall, sanctuary
+    + Tiles added: Forest grass, rust textures, rusty wall variants, corroding moss
+    + Added: Factory plans that need to be researched for headache crafters
+    + Added: Warning for v7 saves
+    + Added: Random prop spawning & extremity support for the env updater (Wmf)
+    + Added: Superweapon caps can be disabled in sandbox, unstablePT shows blast area on hover
+    + Added: Fire puddle effects
+    ~ Balance: Venom hp is now in line with other t1
+    ~ Balance: Supella hp incrased to be more competative to venom
+    ~ Balance: Striker, speed reduced, other stats increased to compesate (TODO)
+    ~ Balance: Nerfed iron unloader
+    ~ Balance: Cores renamed & buffed with weapons
+    ~ Balance: Porcupine rework, ammo costs increased, steam ammo puts out fires with high knockback
+    ~ Balance: Striker rework, t3 hp pass, shade nerf, serpent rework, nyctalus lost its air to air missiles
+    ~ Balance: Scarab carries up to a t3 one at a time & carries in waves
+    ~ Balance: Cascade rework, cap 4 > 3, bigger detonation (2000 dmg, 20 blocks), shows other cascades in range
+    ~ Balance: Reworked initial research, re-added iron from sieve, biomassGenerator power nerfed
+    ~ Balance: Liquid capacities & power outputs tweaked on several blocks
+    ~ Visual: New sprites for rusty conveyor, concentrated & marked, bay & blitz bullets
+    ~ BugFix: Default unit commands, ammo units spawning with 0 ammo, ammo indicators blinking
+    ~ BugFix: Guardian crash & pathfinding, adaptiveFabricator not working, compoundCrucible crash when all plans are banned
+    ~ BugFix: Hive spawns using ammo on idle & being permanent, support construct having 2 power bars
+    ~ Internal: Faster & less memory hungry env updater (Wmf), VariantableDrawRegion, UnitClass moved to its own folder
+    ~ Internal: Campaign rules enabled
+
 
 = Version 1-7-9 () =
     + Added: Core Database Sprites for aero & striker

@@ -2,19 +2,28 @@ package olupis.world.blocks.unit;
 
 import arc.*;
 import arc.graphics.*;
+import arc.graphics.g2d.*;
+import arc.math.*;
+import arc.math.geom.*;
+import arc.scene.ui.layout.*;
+import arc.struct.*;
 import arc.util.*;
-import arc.util.io.Reads;
-import arc.util.io.Writes;
-import mindustry.content.StatusEffects;
-import mindustry.entities.Units;
+import arc.util.io.*;
+import mindustry.ai.*;
+import mindustry.content.*;
+import mindustry.entities.*;
 import mindustry.gen.*;
-import mindustry.type.StatusEffect;
-import mindustry.type.UnitType;
+import mindustry.graphics.*;
+import mindustry.type.*;
 import mindustry.ui.*;
-import mindustry.world.Block;
-import mindustry.world.blocks.ControlBlock;
+import mindustry.world.*;
+import mindustry.world.blocks.*;
 import mindustry.world.meta.*;
-import olupis.content.NyfalisUnits;
+import olupis.content.*;
+import olupis.world.*;
+import olupis.world.blocks.defence.Articulator.*;
+import olupis.world.entities.*;
+import olupis.world.interfaces.*;
 
 import static mindustry.Vars.*;
 
@@ -24,6 +33,10 @@ public class MechPad extends Block {
     public float lowPowerThreshold = 0.7f;
     public StatusEffect lowPowerStatus = StatusEffects.slow;
     public StatusEffect unPowerStatus = StatusEffects.unmoving;
+    public StatusEffect alternateStatus = NyfalisStatusEffects.alternate;
+    public @Nullable String boosterDesc;
+    public int minAltTier = 2, maxAltTier = Integer.MAX_VALUE;
+    public Seq<UnitCommand> blackListed = Seq.with(UnitCommand.moveCommand, UnitCommand.enterPayloadCommand);
 
     @Override
     public void setStats(){
@@ -43,16 +56,29 @@ public class MechPad extends Block {
                 b.button("?", Styles.flatBordert, () -> ui.content.show(type)).size(40f).pad(10).right().grow().visible(() -> type.unlockedNow());
             }).growX().pad(5).row();
         });
+
+        stats.add(Stat.boostEffect, NyfalisStats.modulesBoosters(minAltTier, maxAltTier, this));
     }
 
     public  MechPad(String name){
         super(name);
         update = true;
+        boosterDesc = Core.bundle.getOrNull(getContentType() + "." + this.name + ".asBoost");
     }
 
-    public class MechPadBuild extends Building implements ControlBlock{
+    public class MechPadBuild extends Building implements Moduleable, ControlBlock{
         public int readUnitId = -1;
+        public Seq<ArticulatorBuild> modules = new Seq<>();
         public @Nullable Unit slave;
+        //Don't bother saving this in the block since it should be saved with the unit anyway, unless the unit isnt alive then ughh fuck
+        public @Nullable  Seq<Position> lastCommandQueue = new Seq<>(5);
+        public @Nullable UnitCommand lastCommad;
+        public @Nullable Bits lastStances;
+
+        @Override
+        public Seq<ArticulatorBuild> getModules(){
+            return modules;
+        }
 
         @Override
         public void updateTile(){
@@ -71,13 +97,56 @@ public class MechPad extends Block {
                     slave.rotation = 90f;
                     slave.add();
                     readUnitId = slave.id;
+                    if(slave.isCommandable()){
+                        if(lastCommad != null)slave.command().command(lastCommad);
+                        if(lastStances != null) slave.command().stances = lastStances;
+                        if(lastCommandQueue != null) for(Position c : lastCommandQueue) slave.command().commandQueue(c);
+                    }
                 }
             }
 
             if (slave != null){
+                if(slave.isCommandable() && !blackListed.contains(unit().command().command)){
+                    lastCommandQueue = slave.command().commandQueue;
+
+                    lastCommad = slave.command().command;
+                    lastStances = slave.command().stances;
+                }
+
+                if(efficiency >=  lowPowerThreshold){
+                    if(hasUpgrade())slave.apply(alternateStatus, 1 * Time.toSeconds);
+                    else slave.unapply(alternateStatus);
+                }
                 if(efficiency < unPowerThreshold) slave.apply(unPowerStatus, 1 * Time.toSeconds);
                 else if(efficiency < lowPowerThreshold) slave.apply(lowPowerStatus, 1 * Time.toSeconds);
-                if(slave instanceof  Payloadc p && p.hasPayload()) slave.apply(StatusEffects.disarmed);
+            }
+        }
+
+        public boolean hasUpgrade(){
+            return modules.size >= 1;
+        }
+
+        @Override
+        public int maxTier(){
+            return maxAltTier;
+        }
+
+        @Override
+        public int minTier(){
+            return minAltTier;
+        }
+
+        @Override
+        public String boosterDesc(){
+            return boosterDesc;
+        }
+
+        @Override
+        public void updateEfficiencyMultiplier(){
+            super.updateEfficiencyMultiplier();
+
+            if(modules.size > 0){
+                efficiency *= moduleEfficiency() / modules.size;
             }
         }
 
@@ -92,7 +161,7 @@ public class MechPad extends Block {
         }
 
         public byte version() {
-            return 1;
+            return 2;
         }
 
         @Override
@@ -102,6 +171,37 @@ public class MechPad extends Block {
             if(revision >= 1)readUnitId = read.i();
         }
 
+        @Override
+        public void display(Table table){
+            super.display(table);
+
+            table.row();
+            table.collapser(t ->{
+                t.left();
+                t.image(Core.atlas.find("olupis-assault")).size(32).padBottom(-4).padRight(2);
+            }, true, this::hasUpgrade).left();
+        }
+
+        @Override
+        public void drawSelect(){
+            float s = size * tilesize;
+            if(slave != null && !slave.within(this, s)){
+                Lines.stroke(1f, team.color);
+                Draw.color(team.color, 0.8f);
+
+                float rot = Angles.angle(x, y, slave.x, slave.y);
+                Drawf.tri(x + Angles.trnsx(rot , slave.x, slave.y), y + Angles.trnsx(rot, slave.x, slave.y), size, size * 1.5f, rot);
+            }
+
+            Draw.reset();
+            super.drawSelect();
+        }
+
+        @Override
+        public void onRemoved(){
+            if(slave != null) NyfWorldFuckingHelper.callTimeOut(unit());
+            super.onRemoved();
+        }
 
         @Override
         public void write(Writes write) {

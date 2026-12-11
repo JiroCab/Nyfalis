@@ -14,6 +14,8 @@ import mindustry.gen.*;
 import mindustry.graphics.*;
 import mindustry.graphics.MultiPacker.*;
 import mindustry.world.*;
+import olupis.world.*;
+import olupis.world.entities.entities.*;
 import olupis.world.entities.parts.*;
 
 import java.util.*;
@@ -35,7 +37,6 @@ public class DuckyTubeTankUnitType extends  LeggedWaterUnit{
 
     @Override
     public void update(Unit unit){
-        super.update(unit);
         if (unit.dead()){
             floatingTracker.remove(unit);
             treadTracker.remove(unit);
@@ -45,6 +46,8 @@ public class DuckyTubeTankUnitType extends  LeggedWaterUnit{
         if(!floatingTracker.containsKey(unit)) floatingTracker.put(unit, onWater(unit) ? 1f : 0f);
         if(!treadTracker.containsKey(unit) || treadTracker.get(unit) >= Float.MAX_VALUE -5f) treadTracker.put(unit, 0f);
         if(!onSolidTracker.containsKey(unit)) onSolidTracker.put(unit, 0f);
+        
+        super.update(unit);
 
         float prev = floatingTracker.get(unit), tar = onWater(unit) ? 1 : -1;
         floatingTracker.replace(unit, Mathf.clamp(prev + (tar * floatRate)));
@@ -81,7 +84,6 @@ public class DuckyTubeTankUnitType extends  LeggedWaterUnit{
     public void drawTrailCustom(Unit unit){
         if(unit.isFlying()) return;
 
-        Log.err((Math.round(treadTracker.get(unit)) % 10 == 0) + " "+ treadTracker.get(unit));
         if(!onWater(unit))for(int i : Mathf.signs){
             Tmp.v1.set(waveTrailX * i, waveTrailY).rotate(unit.rotation - 90);
             Effect.floorDustAngle(treadEffect, Tmp.v1.x + unit.x, Tmp.v1.y + unit.y, unit.rotation + 180f);
@@ -92,25 +94,9 @@ public class DuckyTubeTankUnitType extends  LeggedWaterUnit{
         }}
     }
 
-
-    @Override
-    public void updateMovement(Unit unit){
-        super.updateMovement(unit);
-
-        int r = Math.max(Math.round(hitSize * 0.6f / tilesize), 1), total = (r*2+1)*(r*2+1);
-        speed *= Mathf.lerp(1f, crawlSlowdown, Mathf.clamp(onSolidTracker.getOrDefault(unit, 1f) / total / crawlSlowdownFrac));
-    }
-
-    @Override
-    public void updatePrams (Unit unit){
-        NyfPartParms.nyfparams.set(
-            unit.healthf(),
-            unit.team.id,
-            unit.elevation(),
-            partAmmo(unit),
-            floatingTracker.getOrDefault(unit, 0f),
-            treadTracker.getOrDefault(unit, 0f)
-        );
+    public float fetchFloating(Unit unit){
+        if(floatingTracker.containsKey(unit)) return floatingTracker.get(unit);
+        return onWater(unit) ? 1f : 0f;
     }
 
 

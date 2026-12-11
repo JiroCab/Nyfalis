@@ -1,31 +1,25 @@
 package olupis.world.blocks.defence;
 
-import arc.Core;
-import arc.audio.Sound;
-import arc.func.Boolf;
-import arc.graphics.g2d.Draw;
-import arc.graphics.g2d.TextureRegion;
-import arc.math.Angles;
-import arc.math.Mathf;
-import arc.math.geom.Vec2;
-import arc.scene.ui.layout.Collapser;
-import arc.scene.ui.layout.Table;
-import arc.struct.ObjectMap;
-import arc.struct.Seq;
+import arc.*;
+import arc.audio.*;
+import arc.func.*;
+import arc.graphics.g2d.*;
+import arc.math.*;
+import arc.math.geom.*;
+import arc.scene.ui.layout.*;
+import arc.struct.*;
 import arc.util.*;
-import mindustry.content.Fx;
-import mindustry.content.UnitTypes;
-import mindustry.core.World;
+import mindustry.content.*;
+import mindustry.core.*;
 import mindustry.entities.*;
-import mindustry.entities.bullet.BulletType;
-import mindustry.entities.part.DrawPart;
-import mindustry.entities.pattern.ShootPattern;
-import mindustry.game.Team;
+import mindustry.entities.bullet.*;
+import mindustry.entities.part.*;
+import mindustry.entities.pattern.*;
+import mindustry.game.*;
 import mindustry.gen.*;
-import mindustry.graphics.Drawf;
-import mindustry.graphics.Pal;
-import mindustry.logic.LAccess;
-import mindustry.ui.Styles;
+import mindustry.graphics.*;
+import mindustry.logic.*;
+import mindustry.ui.*;
 import mindustry.world.meta.*;
 
 import static mindustry.Vars.*;
@@ -70,20 +64,24 @@ public class PropellerCoreTurret extends PropellerCoreBlock {
     public PropellerCoreTurret(String name){
         super(name);
         modes = Seq.with(
-                new CoreMode(false, false, true ),
-                new CoreMode( true, false, true ),
-                new CoreMode(false, true, false )
+                new CoreMode("mode-storage" ,false, false, true ),
+                new CoreMode("mode-factory", true, false, true ),
+                new CoreMode("mode-turret",false, true, false )
         );
     }
 
     @Override
     public void setStats(){
-        stats.add(Stat.ammo, table ->{
+        if(shootType == null){
+            super.setStats();
+            return;
+        }
+        stats.add(Stat.weapons, table ->{
             table.table(Styles.grayPanel, t ->{
                 t.row();
 
                 Table ic = new Table();
-                StatValues.ammo(ObjectMap.of(this, shootType), 0, false).display(ic);
+                StatValues.ammo(ObjectMap.of(this, shootType), false, false).display(ic);
                 Collapser coll = new Collapser(ic, true);
                 coll.setDuration(0.1f);
 
@@ -130,7 +128,7 @@ public class PropellerCoreTurret extends PropellerCoreBlock {
     public void drawPlace(int x, int y, int rotation, boolean valid){
         super.drawPlace(x, y, rotation, valid);
 
-        Drawf.dashCircle(x * tilesize + offset, y * tilesize + offset, range, Pal.placing);
+        Drawf.dashCircle(x * tilesize , y * tilesize, range, Pal.placing);
 
         if(fogRadiusMultiplier < 0.99f && state.rules.fog){
             Drawf.dashCircle(x * tilesize + offset, y * tilesize + offset, range * fogRadiusMultiplier, Pal.lightishGray);
@@ -226,6 +224,11 @@ public class PropellerCoreTurret extends PropellerCoreBlock {
             return Mathf.clamp(reloadCounter / reload);
         }
 
+
+        public float reloadF(){
+            return Mathf.clamp(reloadCounter / reload);
+        }
+
         @Override
         public float warmup(){
             return shootWarmup;
@@ -236,6 +239,7 @@ public class PropellerCoreTurret extends PropellerCoreBlock {
         }
 
         public BulletType peekAmmo() {
+            if(shootType == null) return Bullets.placeholder;
             return shootType;
         }
 
@@ -288,7 +292,12 @@ public class PropellerCoreTurret extends PropellerCoreBlock {
         }
 
         public void updateTile() {
-            unit.ammo(unit.type().ammoCapacity);
+            if(shootType == null){
+                super.updateTile();
+                return;
+            }
+
+            unit.ammo(1);
             if (!validateTarget()) target = null;
 
             float warmupTarget = (isShooting() && canConsume()) || charging() ? 1f : 0f;
@@ -394,6 +403,11 @@ public class PropellerCoreTurret extends PropellerCoreBlock {
             return efficiency;
         }
 
+        @Override
+        public void drawSelect(){
+            super.drawSelect();
+            Drawf.dashCircle(x, y, range, team.color);
+        }
 
         protected void updateReload() {
             float multiplier = 1f;
@@ -463,7 +477,7 @@ public class PropellerCoreTurret extends PropellerCoreBlock {
 
         protected void updateShooting() {
 
-            if (reloadCounter >= reload && !charging() && shootWarmup >= minWarmup && currentMode().stats[1]) {
+            if (reloadCounter >= reload && !charging() && shootWarmup >= minWarmup && currentMode.stats[1]) {
                 BulletType type = peekAmmo();
 
                 shoot(type);

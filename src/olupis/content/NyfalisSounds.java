@@ -4,6 +4,7 @@ import arc.Core;
 import arc.audio.Sound;
 import arc.struct.Seq;
 import mindustry.content.Planets;
+import mindustry.gen.*;
 import mindustry.type.Planet;
 import mindustry.world.Block;
 
@@ -15,43 +16,63 @@ import static olupis.content.NyfalisPlanets.*;
 public class NyfalisSounds {
     /*Music has been moved to https://github.com/JiroCab/Nyfalis-Music*/
     public static Sound
-            as2ArmorBreak = new Sound(),
-            as2PlasmaShot = new Sound(),
-            cncZhBattleMasterWeapon = new Sound(),
-            cncZhAvengerPdl = new Sound(),
-            sawActiveLoop = new Sound(),
-            sawCollision = new Sound(),
+        as2ArmorBreak = new Sound(),
+        as2PlasmaShot = new Sound(),
+        shootPVC1 = new Sound(),
+        shootPVC2 = new Sound(),
+        shootCncBattleMaster = new Sound(),
+        shootCncOsprey = new Sound(),
+        shootCncQuad = new Sound(),
+        shootCncV4MissileLand = new Sound(),
+        shootCncAvengerPdl = new Sound(),
+        shootBarrel = new Sound(),
+        shootMicrowave = new Sound(),
+        shootSnip = new Sound(),
+        shootSpawn = new Sound(),
+        sawActiveLoop = new Sound(),
+        sawCollision = new Sound(),
 
-            barrelLaunch = new Sound(),
+        cascadeDangerWarning = new Sound(),
 
-            cascadeDangerWarning = new Sound(),
+        space = new Sound(),
+        space2 = new Sound(),
+        rainbow1 = new Sound(),
+        rainbow2 = new Sound(),
 
-            space = new Sound(),
-            space2 = new Sound(),
-            rainbow1 = new Sound(),
-            rainbow2 = new Sound(),
-
-            mossSpread = new Sound();
+        mossSpread = new Sound(),
+        dunk = new Sound();
     ;
-    public static Seq<Sound> spaces;
+    public static Seq<Sound> spaces, menuFunny;
 
     public static void  LoadSounds(){
         //Note: Vars.tree.loadSound only works with .mp3 and .ogg
         as2PlasmaShot = tree.loadSound("as2-plasma-shot");
         as2ArmorBreak = tree.loadSound("as2-broke-armor");
-        cncZhBattleMasterWeapon = tree.loadSound("cnc-zh-battlemaster-weapon");
-        cncZhAvengerPdl = tree.loadSound("cnc-zh-avenger-pdl");
+        shootCncBattleMaster = tree.loadSound("cnc-zh-battlemaster-weapon");
+        shootCncAvengerPdl = tree.loadSound("cnc-zh-avenger-pdl");
         sawActiveLoop = tree.loadSound("sawblade-active-loop");
         sawCollision = tree.loadSound("sawblade-collision");
-        barrelLaunch = tree.loadSound("barrel-launch");
+        shootSnip = tree.loadSound("snip");
+        shootBarrel = tree.loadSound("barrel-launch");
         cascadeDangerWarning = tree.loadSound("cascade-danger-warning");
         rainbow1 = tree.loadSound("rainbow-stat-music1");
         rainbow2 = tree.loadSound("rainbow-stat-music2");
         space = tree.loadSound("space");
         space2 = tree.loadSound("space2");
         mossSpread = tree.loadSound("moss-spread");
+        shootCncOsprey = tree.loadSound("cnc-ra2-destoryer-osprey");
+        shootCncQuad = tree.loadSound("cnc-zh-quad-pew");
+        shootCncV4MissileLand = tree.loadSound("cnc-ra3-v4missland4");
+
+        shootPVC1 = tree.loadSound("pvc-rocket1");
+        shootPVC2 = tree.loadSound("pvc-rocket2");
+        shootMicrowave =  tree.loadSound("microwave-beep");
+        shootSpawn =  tree.loadSound("legacy-respawn");
+
+        dunk =  tree.loadSound("dunk1");
 
         spaces = Seq.with(space, space2);
+        menuFunny = Seq.with(dunk, mossSpread, Sounds.plantBreak, shootPVC1, shootSnip, shootPVC2, shootMicrowave, space);
     }
 
 
@@ -66,8 +87,8 @@ public class NyfalisSounds {
         if (Core.settings.getBool("nyfalis-music-only")) return true;
         if (Core.settings.getBool("nyfalis-music") && state.isCampaign()){
             Planet sector = state.getSector().planet;
-            if(sector == arthin) return true;
-            if(sector == spelta) return true;
+            if(sector == seredris) return true;
+            if(sector == vorgin) return true;
             return sector == nyfalis;
         }
         if(state.rules.env == defaultEnv && state.getPlanet() == Planets.sun) return false;

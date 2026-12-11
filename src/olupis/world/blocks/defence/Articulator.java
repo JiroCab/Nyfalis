@@ -1,22 +1,28 @@
 package olupis.world.blocks.defence;
 
+import arc.*;
 import arc.util.*;
 import mindustry.entities.units.*;
 import mindustry.gen.Building;
 import mindustry.world.Block;
 import mindustry.world.draw.*;
 import mindustry.world.meta.BlockGroup;
+import olupis.world.interfaces.*;
 
 import static mindustry.Vars.world;
 
 public class Articulator extends Block {
     public DrawBlock drawer = new DrawDefault();
+    public int tier = 1;
+    public @Nullable String boosterDesc;
 
     public Articulator(String name){
         super(name);
         rotate = rotateDraw = destructible = update = true;
         quickRotate = solid = false;
         group = BlockGroup.units;
+
+        boosterDesc = Core.bundle.get(getContentType() + "." + this.name + ".asBoost", name +  "has no .asBoost key!");
     }
 
     @Override
@@ -33,8 +39,12 @@ public class Articulator extends Block {
 
 
     public class ArticulatorBuild extends Building {
-        public ItemUnitTurret.ItemUnitTurretBuild link;
+        public Moduleable link;
         public int lastChange = -2;
+
+        public int tier(){
+            return tier;
+        }
 
         @Override
         public void draw(){
@@ -52,7 +62,10 @@ public class Articulator extends Block {
             if(link != null){
                 link.removeModule(this);
             }
-            link = this.front() instanceof ItemUnitTurret.ItemUnitTurretBuild bld  ? bld : null;
+            if(this.front() == null) return;
+            if(this.front().team != team()) return;
+
+            link = this.front() instanceof Moduleable bld  ? bld : null;
             if(link != null){
                 link.updateModules(this);
             }
@@ -62,7 +75,7 @@ public class Articulator extends Block {
         public void onRemoved(){
             super.onRemoved();
 
-            link = this.front() instanceof ItemUnitTurret.ItemUnitTurretBuild bld ? bld : null;
+            link = this.front() instanceof Moduleable bld ? bld : null;
             if(link != null){
                 link.removeModule(this);
             }
@@ -72,7 +85,7 @@ public class Articulator extends Block {
         public void placed() {
             super.placed();
 
-            link = this.front() instanceof ItemUnitTurret.ItemUnitTurretBuild bld ? bld : null;
+            link = this.front() instanceof Moduleable bld ? bld : null;
             if(link != null){
                 link.updateModules(this);
             }

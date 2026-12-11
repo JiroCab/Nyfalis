@@ -1,15 +1,23 @@
 package olupis.world.blocks.power;
 
-import arc.Core;
-import arc.math.Mathf;
-import arc.struct.EnumSet;
-import mindustry.content.Fx;
-import mindustry.content.Liquids;
-import mindustry.entities.Effect;
-import mindustry.world.Block;
-import mindustry.world.blocks.power.PowerGenerator;
+import arc.*;
+import arc.graphics.g2d.*;
+import arc.math.*;
+import arc.struct.*;
+import arc.util.*;
+import mindustry.content.*;
+import mindustry.entities.*;
+import mindustry.entities.units.*;
+import mindustry.game.*;
+import mindustry.gen.*;
+import mindustry.graphics.*;
+import mindustry.world.*;
+import mindustry.world.blocks.power.*;
+import mindustry.world.consumers.*;
 import mindustry.world.draw.*;
 import mindustry.world.meta.*;
+import olupis.world.blocks.drawers.*;
+import olupis.world.consumer.*;
 
 public class WindMill extends PowerGenerator {
     //ThermalGenerator but Attribute multiples a base number and doesn't require the attribute tiles
@@ -18,7 +26,8 @@ public class WindMill extends PowerGenerator {
     public final boolean displayEfficiency = true;
     public final Effect generateEffect = Fx.none;
     public final float effectChance = 0.05f;
-    public float boosterMultiplier = 1f;
+    public float boosterMultiplier = 6.6f;
+    public @Nullable ConsumeLiquidBase lubrication;
 
     public WindMill(String name){
         super(name);
@@ -27,11 +36,25 @@ public class WindMill extends PowerGenerator {
         group = BlockGroup.power;
 
         drawer = new DrawMulti(
-            new DrawRegion("-bottom"),
-            new DrawLiquidTile(Liquids.oil, 2f){{alpha = 0.8f;}},
-            new DrawDefault(),
-            new DrawBlurSpin("-rotator", 0.6f * 9f){{blurThresh =  0.01f;}}
+            new VariantableDrawRegion(2, "-bottom"),
+            new DrawLiquidTile(){{alpha = 0.85f; padding = 2f;}},
+            new VariantableDrawRegion(5),
+            new DrawBlurSpinDerlictStopped("-rotator", 0.6f * 9f){{blurThresh =  0.01f;}
+
+                @Override
+                public void drawPlan(Block block, BuildPlan plan, Eachable<BuildPlan> list){
+                    Draw.rect(region, plan.drawx()+ x, plan.drawy() + y, 0);
+                }
+            }
         );
+    }
+
+    @Override
+    public void init(){
+        super.init();
+        if (lubrication == null) {
+            lubrication = findConsumer(c -> c instanceof ConsumeLubricant);
+        }
     }
 
     @Override
@@ -62,10 +85,7 @@ public class WindMill extends PowerGenerator {
 
         @Override
         public void updateTile(){
-            productionEfficiency = (sum * attributeMul) + attribute.env() + 1f;
-            if(boosterMultiplier > 1f){
-                productionEfficiency *= Mathf.lerp(1f, boosterMultiplier, optionalEfficiency);
-            }
+            productionEfficiency = ((sum * attributeMul) + attribute.env() + 1f) * updateLube();
 
 
             if(productionEfficiency > 0.1f && Mathf.chanceDelta(effectChance)){
@@ -78,6 +98,28 @@ public class WindMill extends PowerGenerator {
             super.onProximityAdded();
 
             sum = sumAttribute(attribute, tile.x, tile.y);
+        }
+
+        @Override
+        public float getPowerProduction(){
+            return (float)Mathf.round(super.getPowerProduction() * 60, 5) /60;
+        }
+
+
+
+
+        public float updateLube(){
+            float out = 1f;
+            if(lubrication == null) return out;
+            if(this.liquids == null) return out;
+            if(lubrication.efficiency(this) == 0) return out;
+            if(efficiency == 0) return out;
+
+            if(lubrication instanceof ConsumeLiquidFilter filter){
+                out +=  Math.abs(filter.getConsumed(this).heatCapacity) * (lubrication.amount * lubrication.efficiency(this)) * boosterMultiplier;
+
+            }
+            return out;
         }
 
     }

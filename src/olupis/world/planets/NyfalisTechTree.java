@@ -1,8 +1,10 @@
 package olupis.world.planets;
 
 import arc.struct.*;
+import mindustry.*;
 import mindustry.content.*;
 import mindustry.game.*;
+import mindustry.game.Objectives.*;
 
 import static mindustry.content.Items.*;
 import static mindustry.content.TechTree.*;
@@ -13,16 +15,17 @@ import static olupis.content.NyfalisSectors.*;
 import static olupis.content.NyfalisUnits.*;
 
 public class NyfalisTechTree {
+    TechTree.TechNode[] parentSector = new TechTree.TechNode[3];
 
     public static void load(){
-        nyfalis.techTree = nodeRoot("olupis", coreRemnant, () -> {
+        system.techTree = nodeRoot("olupis", coreRemnant, () -> {
             node(system, () -> {
-                node(arthin, () ->{
+                node(seredris, () ->{
                     node(sanctuary, () -> {
-                        node(terrarootCaves,
+                        node(terrarootCavern,
                                 Seq.with(new Objectives.SectorComplete(sanctuary)),
                         () -> {
-                            node(dyingForest, Seq.with(new Objectives.SectorComplete(terrarootCaves)), () -> {
+                            node(dyingForest, Seq.with(new Objectives.SectorComplete(terrarootCavern)), () -> {
                                 node(coldFlats, Seq.with(new Objectives.SectorComplete(conciditRuins)),  () -> {
                                     node(glasierSea,Seq.with(new Objectives.SectorComplete(coldFlats), new Objectives.SectorComplete(dyingForest)), () -> {
 
@@ -57,12 +60,10 @@ public class NyfalisTechTree {
                             new Objectives.SectorComplete(glasierSea),
                             new Objectives.SectorComplete(coldFlats)
                     ), () ->{
-                        node(forestOfSerenity,Seq.with(new Objectives.SectorComplete(conservatorium)), () -> {
 
-                        });
                     });
                 });
-                node(spelta, Seq.with(
+                node(vorgin, Seq.with(
                         new Objectives.SectorComplete(sanctuary), new  Objectives.Research(groundConstruct)
                 ), () ->{
                     node(forestOfHope, Seq.with(
@@ -77,20 +78,101 @@ public class NyfalisTechTree {
                 });
             });
 
-            node(gnat, ()->{
-                node(spirit, Seq.with(
-                new  Objectives.Research(construct)
-                ), () ->{
-                    node(banshee,  Seq.with(
-                    new  Objectives.Produce(quartz)
-                    ), () ->{
-                        node(phantom, Seq.with(
-                        new  Objectives.Produce(graphite)
-                        ), () -> {
-                            node(revenant, Seq.with(
-                            new  Objectives.Produce(silicon)
-                            ), () -> {
+            nodeProduce(rustyIron, () ->{
+                nodeProduce(copper, () ->{
+                    nodeProduce(scrap, () ->{
 
+                    });
+                    nodeProduce(ironFrame, () -> {
+                        nodeProduce(graphiteFrame, () -> {
+
+                        });
+                    });
+                    nodeProduce(copperWire, () ->{
+                        nodeProduce(siliconCircuit, () ->{
+
+                        });
+                    });
+                });
+                nodeProduce(lead, () ->{
+                    nodeProduce(sand, () ->{
+                        nodeProduce(quartz, () ->{
+
+                        });
+                    });
+                    nodeProduce(crudeBattery, () ->{
+                        nodeProduce(graphiteCell, () ->{
+
+                        });
+                    });
+                    nodeProduce(ironPlate, () ->{
+                        nodeProduce(graphitePlan, () ->{
+
+                        });
+                    });
+                });
+                nodeProduce(iron, () ->{
+                    nodeProduce(basicRotor, () ->{
+                        nodeProduce(electricMotor, () -> {
+
+                        });
+                    });
+                    nodeProduce(alcoAlloy, ()->{
+                        nodeProduce(aluminum, () -> {
+
+                        });
+                        nodeProduce(cobalt, ()->{
+
+                        });
+                        nodeProduce(Liquids.slag, () ->{
+
+                        });
+                    });
+                    nodeProduce(condensedBiomatter, () ->{
+
+                    });
+                });
+                nodeProduce(Liquids.water, ()->{
+                    nodeProduce(steam, () ->{
+
+                    });
+                    nodeProduce(emulsiveSlop, () ->{
+                        nodeProduce(Liquids.oil,()->{
+                            nodeProduce(graphite, ()->{
+
+                            });
+                            nodeProduce(silicon, ()->{
+
+                            });
+                        });
+                    });
+                });
+            });
+
+            node(gnat, ()->{
+                node(shade, Seq.with(
+                new Objectives.Produce(shade){
+                    @Override
+                    public boolean complete(){
+                        //Work around so it unlocks as soon as you make them
+                        return content.unlockedHost() || (!Vars.net.client() && Vars.player.team().data().units.contains(u -> u.type == shade));
+                    }
+                }),
+                () -> {
+                    node(spirit, Seq.with(
+                    new  Objectives.Research(construct)
+                    ), () ->{
+                        node(banshee,  Seq.with(
+                        new  Objectives.Produce(quartz)
+                        ), () ->{
+                            node(phantom, Seq.with(
+                            new  Objectives.Produce(graphite)
+                            ), () -> {
+                                node(revenant, Seq.with(
+                                new  Objectives.Produce(silicon)
+                                ), () -> {
+
+                                });
                             });
                         });
                     });
@@ -105,7 +187,9 @@ public class NyfalisTechTree {
                         node(falcon, Seq.with(
                         new  Objectives.Research(adaptiveFabricator)
                         ), () -> {
+                            node(vortex, () ->{
 
+                            });
                         });
                     });
                 });
@@ -123,19 +207,6 @@ public class NyfalisTechTree {
                     });
                 });
 
-                node(venom, Seq.with(
-                        new  Objectives.Research(groundConstruct)
-                ), () -> {
-                    node(serpent, Seq.with(
-                            new  Objectives.Research(alternateArticulator)
-                    ), () -> {
-                        node(reaper, Seq.with(
-                        new  Objectives.Research(adaptiveFabricator)
-                        ), () -> {
-
-                        });
-                    });
-                });
                 node(supella, Seq.with(
                         new  Objectives.Research(groundConstruct)
                 ), () -> {
@@ -145,25 +216,32 @@ public class NyfalisTechTree {
                         node(luridiblatta, Seq.with(
                         new  Objectives.Research(adaptiveFabricator)
                         ), () -> {
+                            node(vaga, () ->{
+                                node(parcoblatta, () ->{
 
+                                });
+                            });
                         });
                     });
                 });
-                node(porter, Seq.with(
+                node(sentry, Seq.with(
                         new  Objectives.Research(navalConstruct)
                 ), () -> {
                     node(zoner, () -> {
 
                     });
-                    node(essex, Seq.with(
+                    node(warden, Seq.with(
                             new  Objectives.Research(alternateArticulator)
                     ), () -> {
                         node(regioner, () -> {
 
                         });
-                        node(lexington, Seq.with(
+                        node(guardian, Seq.with(
                         new  Objectives.Research(adaptiveFabricator)
                         ), () -> {
+                            node(domination, () ->{
+
+                            });
                             node(district, () -> {
 
                             });
@@ -179,13 +257,15 @@ public class NyfalisTechTree {
                         node(crusader, Seq.with(
                         new  Objectives.Research(adaptiveFabricator)
                         ), () -> {
+                            node(torrent, () ->{
 
+                            });
                         });
                     });
                 });
-                node(pedicia, Seq.with(new Objectives.Research(coreVestige)), () ->{
+                node(pedicia, Seq.with(new Objectives.Research(coreEmergent)), () ->{
                     node(phorid, Seq.with(
-                            new Objectives.SectorComplete(sanctuary), new  Objectives.Research(coreRelic)
+                            new Objectives.SectorComplete(sanctuary), new  Objectives.Research(corePrime)
                     ), () -> {
                         node(diptera, () -> {
 
@@ -200,36 +280,43 @@ public class NyfalisTechTree {
                 ), () -> {
 
                 });
-            });
-
-            node(mossyBoulder, ()-> {
-
-                node(coreVestige, () ->{
-                    node(coreRelic, () -> {
-                        node(coreShrine, () -> {
-                            node(coreTemple, () -> {
+                node(flea, Seq.with(
+                new  Objectives.Research(scoutPad)
+                ), () -> {
+                    node(mite, () -> {
+                        node(flea, () ->{
+                            node(lice, () ->{
 
                             });
                         });
                     });
+
                 });
+            });
+
+            node(coreEmergent, () ->{
+                node(corePrime, () -> {
+                    node(coreApex, () -> {
+                        node(coreAscendant, () -> {
+
+                        });
+                    });
+                });
+            });
+
+            node(mossyBoulder, ()-> {
 
                 node(wire, Seq.with(new Objectives.Research(rustyDrill)), () -> {
                     node(windMills, () -> {
-                        node(rustElectrolyzer, Seq.with(new Objectives.Research(corroder), new Objectives.SectorComplete(sanctuary)), () -> {
+                        node(rustElectrolyzer, Seq.with(new Objectives.Research(fracture), new Objectives.SectorComplete(sanctuary)), () -> {
                             node(garden, Seq.with(new Objectives.SectorComplete(dyingForest)),()->{
-                                node(bioMatterPress, () ->{
+                                node(biomassGenerator, () ->{
 
                                 });
+
                             });
                             node(siliconKiln, ()->{
-                                node(hydrochloricGraphitePress, Seq.with(new Objectives.OnSector(dyingForest)), ()->{
-                                    node(siliconArcSmelter , Seq.with(
-                                            new  Objectives.Research(hydrochloricGraphitePress)
-                                    ), ()->{
 
-                                    });
-                                });
                             });
                             node(inductionSmelter, Seq.with(new Objectives.Research(alcoAlloy)), () -> {
                                 node(rustEngraver, () ->{
@@ -251,11 +338,7 @@ public class NyfalisTechTree {
                             });
                         });
                         node(taurus ,Seq.with(new Objectives.Research(sanctuary)), ()->{
-                            node(ladar, Seq.with(
-                                    new  Objectives.Research(hydrochloricGraphitePress)
-                            ), () -> {
 
-                            });
                         });
                     });
                 });
@@ -281,7 +364,7 @@ public class NyfalisTechTree {
 
                             });
                             node(steamBoiler,
-                                    Seq.with(new Objectives.OnSector(terrarootCaves)),
+                                    Seq.with(new Objectives.OnSector(terrarootCavern)),
                             ()->{
                                 node(steamAgitator, Seq.with(new Objectives.Research(steam)),()->{
                                     node(fortifiedRadiator, () ->{
@@ -289,9 +372,16 @@ public class NyfalisTechTree {
                                     });
                                 });
                                 node(demulsifier, Seq.with(new Objectives.OnSector(dyingForest), new Objectives.Produce(emulsiveSlop)),()->{
+                                    node(compoundCrucible, () ->{
+                                        node(siliconPlan, Seq.with(new Objectives.OnSector(conservatorium), new Objectives.Research(siliconArcSmelter)), () ->{
 
+                                        });
+                                        node(graphitePlan, () ->{
+
+                                        });
+                                    });
                                 });
-                                node(broiler, Seq.with(new Objectives.Research(graphite), new Objectives.Research(siliconArcSmelter)),()->{
+                                node(Liquifier, Seq.with(new Objectives.Research(graphite), new Objectives.Research(siliconArcSmelter)),()->{
 
                                 });
 
@@ -318,16 +408,15 @@ public class NyfalisTechTree {
 
                             });
                         });
-                        node(ironConveyor, ()->{
-                            node(cobaltConveyor, ()->{
+                        node(ironDistributor, ()->{
+                            node(ironConveyor, ()->{
+                                node(cobaltConveyor, ()->{
 
+                                });
                             });
+                            node(ironUnderflow, () -> {
+                                node(ironOverflow, () -> {
 
-                            node(ironOverflow, () ->{
-                                node(ironUnderflow, () -> {
-                                    node(ironDistributor, () -> {
-
-                                    });
                                 });
                             });
 
@@ -354,16 +443,21 @@ public class NyfalisTechTree {
                 ), () ->{
                     node(fortifiedContainer, () ->{
                         node(fortifiedVault, () ->{
-                            node(deliveryCannon, () ->{
-                                node(deliveryTerminal, () ->{
+                            node(offloader, () ->{
 
+                            });
+                            node(deliveryCannon, () ->{
+                                node(deliveryReciver, () ->{
+                                    node(deliveryTerminal, () -> {
+
+                                    });
                                 });
                             });
                         });
                     });
                 });
 
-                node(corroder, Seq.with(new Objectives.Research(rustyPump)), ()-> {
+                node(fracture, Seq.with(new Objectives.Research(rustyPump)), ()-> {
                     node(avenger, () -> {
                         node(strata, ()->{
                             node(mossMine, ()->{
@@ -376,21 +470,25 @@ public class NyfalisTechTree {
                                 });
                             });
                         });
-                        node(aegis, ()->{
-                            node(cascade, ()->{
+                        node(corroder, ()->{
+                            node(aegis, ()->{
+                                node(cascade, ()->{
 
+                                });
                             });
                         });
                     });
                     node(slash, ()->{
-                        node(shredder, ()->{
-                            node(porcupine, ()->{
-                                node(hive, ()->{
+                        node(cutboi, () -> {
+                            node(shredder, ()->{
+                                node(porcupine, ()->{
+                                    node(hive, ()->{
+
+                                    });
+                                });
+                                node(laceration, () -> {
 
                                 });
-                            });
-                            node(laceration, () -> {
-
                             });
                         });
                     });
@@ -398,6 +496,17 @@ public class NyfalisTechTree {
                         node(rustyWallLarge, ()->{
                             node(rustyWallHuge, ()->{
 
+                            });
+                        });
+                        node(rustyScrapWall, Seq.with(new Objectives.SectorComplete(sanctuary), new Research(rustyScrapWallHuge)), () ->{
+                            node(rustyScrapWallLarge, ()->{
+                                node(rustyScrapWallHuge, ()->{
+                                    node(rustyScrapWallGigantic, ()->{
+                                        node(rustyScrapWallHumongous, ()->{
+
+                                        });
+                                    });
+                                });
                             });
                         });
                         node(ironWall, ()->{
@@ -414,43 +523,75 @@ public class NyfalisTechTree {
                             });
                         });
                     });
+                    node(lamp, () -> {
+                        node(ladar, ()->{
+                            node(search, ()->{
+
+                            });
+                        });
+                    });
                 });
 
-                node(unitReplicatorSmall, Seq.with(new Objectives.OnSector(terrarootCaves)),()->{
-                    node(construct, Seq.with(new Objectives.Research(ironRouter), new Objectives.OnSector(dyingForest)), ()->{
-                        node(groundConstruct,
-                            Seq.with(new Objectives.Research(iron))
-                        , () ->{
+                node(unitReplicatorSmall, Seq.with(new Objectives.OnSector(terrarootCavern)),()->{
+                    node(construct, Seq.with(new Objectives.Research(componentFabricator), new Objectives.OnSector(dyingForest)), ()->{
+                        node(groundConstruct, Seq.with(new Objectives.Research(iron)), () ->{
                             node(arialConstruct, Seq.with(new Objectives.SectorComplete(dyingForest)), () ->{
                                 node(navalConstruct, () ->{
+                                    node(alternateArticulator,  Seq.with(new  Objectives.SectorComplete(abandonedPayloadTerminal)), () -> {
+                                        node(adaptiveFabricator,  Seq.with(new  Objectives.SectorComplete(conservatorium)), () -> {
+                                            node(alternateAmalgamator, () -> {
 
+                                            });
+                                            });
+                                        });
+                                    });
                                 });
                             });
                         });
+
+                    node(repairPin, () -> {
+
+                    });
+
+                    node(unitReplicator,  Seq.with(new Objectives.OnSector(dyingForest)),()->{
+
+                    });
+
+                    node(fortifiedPayloadConveyor, Seq.with(new Objectives.OnSector(abandonedPayloadTerminal)), () -> {
                         node(fortifiedPayloadConveyor, () -> {
-                            node(fortifiedPayloadConveyor, () -> {
-
-                            });
-                        });
-                        node(repairPin, () -> {
                             node(scoutPad,  Seq.with(
-                                    new  Objectives.OnSector(glasierSea)
+                            new  Objectives.OnSector(glasierSea)
                             ), () -> {
+
 
                             });
-                            node(alternateArticulator,  Seq.with(
-                                    new  Objectives.SectorComplete(abandonedPayloadTerminal)
-                            ), () -> {
-                                node(adaptiveFabricator,  Seq.with(
-                                new  Objectives.SectorComplete(conservatorium)
-                                ), () -> {
+                        });
+                        });
 
-                                });
+                    node(componentFabricator,  Seq.with(new Objectives.Research(ironRouter)), () -> {
+                        node(ironFramePlan, () -> {
+                            node(graphiteFramePlan, ()->{
+
+                            });
+                        });
+                        node(crudeBatteryPlan, () -> {
+                            node(graphiteCellPlan, () -> {
+
+                            });
+                        });
+                        node(copperWirePlan, ()-> {
+                            node(siliconCircuitPlan,  () ->{
+
+                            });
+                        });
+                        node(basicRotorPlan, () -> {
+                            node(electricMotorPlan, () ->{
+
                             });
                         });
 
-                        node(unitReplicator,  Seq.with(new Objectives.OnSector(dyingForest)),()->{
-
+                        node(ironPlatePlan, () -> {
+                            node(ceramicPlatingPlan);
                         });
                     });
                 });
@@ -466,57 +607,10 @@ public class NyfalisTechTree {
                     });
                 });
 
-
-                nodeProduce(rustyIron, () ->{
-                    nodeProduce(copper, () ->{
-
-                    });
-                    nodeProduce(lead, () ->{
-                        nodeProduce(sand, () ->{
-                            nodeProduce(quartz, () ->{
-
-                            });
-                        });
-                    });
-                    nodeProduce(iron, () ->{
-                        nodeProduce(alcoAlloy, ()->{
-                            nodeProduce(aluminum, () -> {
-
-                            });
-                            nodeProduce(cobalt, ()->{
-
-                            });
-                            nodeProduce(Liquids.slag, () ->{
-
-                            });
-                        });
-                        nodeProduce(condensedBiomatter, () ->{
-
-                        });
-                    });
-                    nodeProduce(Liquids.water, ()->{
-                        nodeProduce(steam, () ->{
-
-                        });
-                        nodeProduce(emulsiveSlop, () ->{
-                            nodeProduce(Liquids.oil,()->{
-                                nodeProduce(graphite, ()->{
-
-                                });
-                                nodeProduce(silicon, ()->{
-
-                                });
-                            });
-                        });
-                    });
-                });
-
             });
 
         });
-        arthin.techTree = nyfalis.techTree;
-        spelta.techTree = nyfalis.techTree;
-        system.techTree = nyfalis.techTree;
 
+        seredris.techTree = nyfalis.techTree = vorgin.techTree = system.techTree;
     }
 }

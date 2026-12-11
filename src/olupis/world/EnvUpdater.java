@@ -1,346 +1,595 @@
 package olupis.world;
 
 import arc.*;
-import arc.graphics.*;
+import arc.func.*;
 import arc.math.*;
 import arc.struct.*;
 import arc.util.*;
+import arc.util.TaskQueue;
+import mindustry.*;
+import mindustry.ai.*;
+import mindustry.async.*;
 import mindustry.content.*;
+import mindustry.core.*;
 import mindustry.game.*;
 import mindustry.gen.*;
+import mindustry.input.*;
 import mindustry.io.*;
 import mindustry.world.*;
 import mindustry.world.blocks.environment.*;
-import mindustry.world.blocks.production.*;
-import olupis.world.blocks.environment.*;
+import mindustry.world.blocks.storage.CoreBlock.*;
+import olupis.*;
+import olupis.world.blocks.calyx.ineternal.*;
 
-import java.util.Arrays;
+import java.io.*;
+import java.util.*;
 
 import static mindustry.Vars.*;
+import static olupis.NyfalisVars.*;
+import static olupis.NyfalisVars.nyfRule;
 
-public class EnvUpdater{
-    public static class OreUpdateEvent{};
+/** Yes, this class has race conditions and possibly memory leaks, cry about it */
+public class EnvUpdater implements AsyncProcess{
+    public static ObjectMap<String, ObjectSet<Block>> blacklists = new ObjectMap<>();
+    public static EnvStruct[] instances;
 
-    public static final ObjectSet<Block> generated = new ObjectSet<>();
-    public static final int iterations = 4;
-    public static int completed = 0;
+    // a queue for stuff that has to be done on the main thread
+    public static TaskQueue tasks = new TaskQueue();
+    // list of tiles to set blocks on, per block type & layer
+    public static BlockSet[] queue = new BlockSet[]{};
+    // prop count for various floors
+    private static short[] props = new short[]{};
 
-    private static final Seq<Tile> tiles = new Seq<>(), sims = new Seq<>(), dormantTiles = new Seq<>();
-    public static final ObjectMap<Tile, ObjectIntMap<Integer>> data = new ObjectMap<>(), replaced = new ObjectMap<>();
-    private static Timer.Task validator, simulator;
-    private static int timer;
+    static boolean ready;
+    public static int space, wsize;
+    static float wwidth, wheight;
+    static double lastTick;
+
+    // amount of layers to keep track of, 3 for vanilla (floor, overlay, block)
+    static final int blockLayers = 3;
+
+
+    // Tiles with (0.5 * n)  extra chance, usually the furthest to give vein growth more outward movement
+    public static short[]spearTiles; // %, actually value is  n * 0.01 (max of 327.67)
+    public static float lazyTickPeriod = 5f;
+    static int spearTimer;
+    public static int spearSpread = 2;
+    public static Seq<Tile> spearQueue;
+    //Lazy way of checking infested blocks
+
+    public static final Seq<String> calyxSpeciesNames = Seq.with("calyx-brittle-leaf", "calyx-temp1", "calyx-temp2");
+
+
 
     public static void load(){
-        Log.info("EnvUpdater loaded");
-        SaveVersion.addCustomChunk("envupdater-data-v" + iterations, new EnvSaveIO());
-
-        netServer.clientCommands.<Player>register("envobjects", "Prints the host's current EnvUpdater load to chat", (args, player) ->
-           player.sendMessage(Strings.format("Current object count: @\nOf which:\n> @ active\n> @ dormant", tiles.size + dormantTiles.size, tiles.size, dormantTiles.size))
+        Events.on(EventType.ContentInitEvent.class, e ->
+            Core.app.post(() ->
+                queue = new BlockSet[content.blocks().size]
+            )
         );
-
-        Events.on(OreUpdateEvent.class, e -> {
-            var set = content.blocks().select(b -> b instanceof SpreadingFloor);
-            if(++completed >= set.size)
-                set.each(t -> ((SpreadingFloor) t).addGenerated(generated));
+        // This is here only to avoid in-editor crashes,
+        Events.on(EventType.ResizeEvent.class, e -> {
+            EnvStruct[] resized = new EnvStruct[world.width() * world.height()];
+            for(int i = 0; i < resized.length; i++)
+                resized[i] = new EnvStruct();
+            instances = resized;
         });
 
-        Events.on(EventType.SaveWriteEvent.class, e -> {
-            Log.info("Adjusting EnvUpdater world snapshot to the new world size");
+        SaveVersion.addCustomChunk("nyf-envstruct-io", new EnvUpdaterIO());
+    }
 
-            world.tiles.eachTile(t -> {
-                if(!data.containsKey(t))
-                    data.put(t, new ObjectIntMap<>(EnvUpdater.iterations, 1));
-                if(!replaced.containsKey(t))
-                    replaced.put(t, new ObjectIntMap<>(EnvUpdater.iterations, 1));
-            });
+    public static EnvStruct getStruct(int index){
+        EnvStruct struct = new EnvStruct();
+
+        Tile lookup = world.tiles.geti(index);
+        Floor floor = lookup.floor();
+        Floor overlay = lookup.overlay();
+
+        // cleanup & setup
+        if(floor instanceof UpdatingEnvironment e){
+            if(e.replacement() == null){
+                Log.err(e +  "'s floor is null!");
+            }else if(!e.isValid(lookup))
+                lookup.setFloorNet(e.replacement(), overlay);
+            else struct.setFloorIndex(e.replacement());
+        }
+
+        if(overlay instanceof UpdatingEnvironment e){
+            if(!e.isValid(lookup))
+                lookup.setOverlayNet(e.replacement());
+            else struct.setOverlayIndex(e.replacement());
+        }
+
+        if(lookup.block() instanceof UpdatingEnvironment e){
+            if(!e.isValid(lookup))
+                lookup.setNet(e.replacement());
+            else struct.setBlockIndex(e.replacement());
+        }
+
+        if(!lookup.block().isStatic())
+            space++;
+
+        return struct;
+    }
+
+    @Override
+    public void init(){
+        wsize = world.width() * world.height();
+        wwidth = (world.width() - 1) * tilesize;
+        wheight = (world.height() - 1) * tilesize;
+
+        instances = new EnvStruct[wsize];
+        props = new short[content.blocks().size];
+
+        spearTiles = new short[wsize];
+        spearTimer = Integer.MAX_VALUE;
+
+        for(int i = 0; i < wsize; i++)
+            instances[i] = getStruct(i);
+
+        Core.app.post(
+            () -> ready = state.isGame() && !state.isEditor()
+        );
+    }
+
+    @Override
+    public void process(){
+        boolean
+            full = state.tick - lastTick > lazyTickPeriod,
+            reCalc = spearTimer >= 120
+        ;
+
+        if(full){
+            lastTick = state.tick;
+            spearTimer++;
+        }
+        if(nyfRule.calyxSpreading){
+            for(int i = 0; i < wsize; i++){
+
+                Tile lookup = world.tiles.geti(i);
+                EnvStruct instance = instances[i];
+                boolean state = false;
+                if(lookup.floor() instanceof UpdatingEnvironment e){
+                    e.updateEnv(lookup, instance);
+                    state = true;
+                }
+
+                if(lookup.overlay() instanceof UpdatingEnvironment e){
+                    e.updateEnv(lookup, instance);
+                    state = true;
+                }
+
+                if(lookup.block() instanceof UpdatingEnvironment e){
+                    e.updateEnv(lookup, instance);
+                    state = true;
+                }
+                instance.infested = state;
+            }
+
+            if( nyfRule.calyxSpearFactor > 0){
+                if(reCalc)calculateSpear();
+                else if(spearTimer % 5 == 0) processSpear();
+            }
+        } else {
+            //Cut down version just for infested checks why? idk debugging
+            for(int i = 0; i < wsize; i++){
+                Tile lookup = world.tiles.geti(i);
+                EnvStruct instance = instances[i];
+                if(lookup.floor() instanceof UpdatingEnvironment || lookup.overlay() instanceof UpdatingEnvironment || lookup.block() instanceof UpdatingEnvironment){
+                    instance.infested = true;
+                }
+            }
+        }
+    }
+
+    //per tick
+    public void processSpear(){
+        if(spearQueue == null || spearQueue.size < 2) return;
+
+        Seq<Tile> qmq = new Seq<>(), omo;
+        Tile in = spearQueue.pop(), out = spearQueue.pop(), tRNG;
+        omo = Astar.pathfind(in, out, t -> t.solid() ? 100 : 1, t -> !t.floor().isDeep());
+        int rng;
+
+        for(Tile tile : omo){
+
+            spearTiles[tile.array()] += 150;
+            //try to break up straight lines
+            tRNG = tile;
+            rng = Mathf.random(0, 5);
+            if(tRNG.nearby(rng) != null || rng == 5) spearTiles[tRNG.array()] += 250;
+
+
+
+            qmq.clear();
+
+            //TODO: is this actually in line for longish smanywall veins
+            for(int iy = -spearSpread; iy < spearSpread; iy++){
+                for(int ix = -spearSpread; ix < spearSpread; ix++){
+                    tRNG = world.tiles.get(tile.x + ix, tile.y + iy);
+
+                    //try to break up straight lines
+                    rng = Mathf.random( 0, 5);
+                    if(rng >= 5 || tRNG.nearby(rng) != null) tRNG = tRNG.nearby(rng);
+
+                    if(tRNG != null) qmq.addUnique(tRNG);
+                }
+            }
+
+            for(Tile idk : qmq) spearTiles[idk.array()] += 15;
+        }
+    }
+
+    public void calculateSpear(){
+
+        //todo: optimize this shit, something something rushie makes thing exist then improve later
+        spearTimer = 0;
+        spearTiles = new short[wsize];
+
+        Seq<Building> cores = new Seq<>(), hearts = new Seq<>();
+        Groups.build.each( b ->{
+            if (b instanceof CoreBuild && !(b instanceof Calyxian)) cores.add(b);
+            if(b instanceof Calyxian cal && cal.isHeart()) hearts.add(b);
         });
 
-        Events.on(EventType.WorldLoadEvent.class, e -> {
-            data.clear();
-            replaced.clear();
-            tiles.clear();
-            dormantTiles.clear();
+        if(hearts.size < 1) return;
+        spearQueue = new Seq<>();
 
-            Log.info("Cleared old snapshots");
+        Seq<Tile> out= new Seq<>();
 
-            if(state.isEditor()) return;
-            Log.info("Starting EnvUpdater simulation task");
+        for(int h = 0; h < hearts.size; h++){
+            Building heart = hearts.get(h);
+            out.clear();
 
-            if(!net.client()){
-                Log.info("Creating world snapshot");
 
-                timer = 0;
-                world.tiles.eachTile(t -> {
-                    var floor = t.floor() instanceof SpreadingFloor f ? f : t.overlay() instanceof SpreadingFloor f ? f : null;
-                    var ore = t.overlay() instanceof SpreadingOre f ? f : null;
-                    var wall = t.block() instanceof GrowingWall w ? w : null;
+            //Guaranteed move towards core fuckery
+            @Nullable Building  core = cores.random();
+            if(core != null && core.tileOn() != null)out.add(core.tileOn());
 
-                    if(floor != null || ore != null || wall != null){
-                        tiles.add(t);
+            //Random aesthetic spreading
+            for(int i = 0; i < 3; i++){
+                int fx = Mathf.random(0, world.width());
+                int fy = Mathf.random(0, world.height());
 
-                        if(floor != null && floor.overlay){
-                            Seq<Floor> tmp = new Seq<>();
-                            for(int i = 0; i <= 3; i++){
-                                Tile nearby = t.nearby(i);
-                                if(nearby != null && nearby.floor() != null && !(nearby.floor() instanceof SpreadingFloor sf && sf.overlay))
-                                    tmp.add(nearby.floor());
-                            }
-                            t.setFloorNet(tmp.isEmpty() ? Blocks.stone : tmp.random(), floor);
-                        }
-                    }
+                Seq<Tile> set = new Seq<>(false);
+                World.raycast(heart.tileX(), heart.tileY(), fx, fy, (x, y ) ->{
+                    Tile tile = Vars.world.tile(x, y);
+                    if(tile != null && (!tile.solid() || tile.build != null) && !tile.floor().isLiquid) set.add(tile);
+
+                    return false;
                 });
 
-                tiles.each(t ->{
-                    data.put(t, new ObjectIntMap<>(iterations, 1));
-                    replaced.put(t, new ObjectIntMap<>(iterations, 1));
-                });
-
-                Log.info("Snapshot created, " + (tiles.size) + " tiles to update");
+                //try again
+                if(!set.any()) i--;
+                out.add(set.random());
             }
 
-            if(validator == null || !validator.isScheduled())
-                validator = Timer.schedule(() -> {
-                    if(!state.isGame() || state.isEditor() || state.isPaused()) return;
+            for(Tile meow : out){
+                Tile[] temps = new Tile[]{meow, heart.tileOn()};
+                if(Mathf.randomSeed(meow.pos(), 0, 1) == 0){
+                    int sizes = 2;
+                    if(meow.build != null) sizes += meow.build.block.size;
 
-                    updateCache();
-                    if(net.client()) return;
+                    temps[0] = world.tiles.get(
+                    Mathf.randomSeed(meow.pos(), -sizes, sizes) + meow.x,
+                    Mathf.randomSeed(meow.pos(), -sizes, sizes) +  meow.y
+                    );
+                    if(temps[0] == null) temps[0] = meow;
+                }
 
-                    updateSpread();
-                    if(timer++ >= 10){
-                        updateDormant();
-                        timer = 0;
-                    }
-                }, 0, 1);
+                if(heart instanceof  Calyxian cc){
+                    temps[1] = cc.module().graph.all.sort(b -> temps[1].dst(b)).first().tileOn();
+                }
 
-            if(simulator == null || !simulator.isScheduled())
-                simulator = Timer.schedule(() ->{
-                    if(!state.isGame() || state.isEditor() || state.isPaused()) return;
+                spearQueue.add(temps);
 
-                    sims.each(EnvUpdater::simulateSlowdown);
-                }, 0, 1f/20f);
+            }
+        }
+    }
+
+    public static float getSpearChance(int tile){
+        if(spearTiles == null || spearTiles.length == 0) return 0;
+        return spearTiles[tile] * 0.01f;
+    }
+
+    public static void spearDebugCalc(){
+        if(ready) spearTimer = Integer.MAX_VALUE;
+    }
+
+    @Override
+    public void end(){
+        if(!ready) return;
+
+        tasks.run();
+        if(net.client()) return;
+
+        for(BlockSet set : queue){
+            if(set != null && set.positions.size > 0){
+                switch(set.layer){
+                    case 0 -> set.positions.chunked(200, tiles -> Call.setTileFloors(set.block, tiles));
+                    case 1 -> set.positions.chunked(200, tiles -> Call.setTileOverlays(set.block, tiles));
+                    case 2 -> set.positions.chunked(200, tiles -> Call.setTileBlocks(set.block, Team.derelict, tiles));
+                }
+
+                set.positions.clear();
+            }
+        }
+    }
+
+    public static IntSeq queue(Block block){
+        if(queue[block.id] == null)
+            queue[block.id] = new BlockSet(block);
+        return queue[block.id].positions;
+    }
+
+    @Override
+    public void reset(){
+        // dereference all the garbage
+        Arrays.fill(queue, null);
+        instances = null;
+        props = null;
+
+        spearTiles = new short[wsize];
+        spearTimer = 0;
+        lastTick = state.tick;
+
+        ready = false;
+    }
+
+    @Override
+    public boolean shouldProcess(){
+        return ready;
+    }
+
+    public static void addProp(int id){
+        ++props[id];
+    }
+
+    public static boolean canSpawn(int id, int limit, float scaling){
+        return props[id] < limit + (scaling * space);
+    }
+
+    /** Gets an infested tile within the specified radius, if one exists <br/>All variables are in world units */
+    public static Tile getInfested(float x, float y, float radius){
+        return getInfested(x, y, radius, 0f);
+    }
+
+    /** Gets an infested tile that's within the specified radius but not within the offset, if one exists <br/>All variables are in world units */
+    public static Tile getInfested(float x, float y, float radius, float offset){
+        for(float dx = Math.max(x - radius, 0); dx <= Math.min(x + radius, wwidth); dx += tilesize){
+            for(float dy = Math.max(y - radius, 0); dy <= Math.min(y + radius, wheight); dy += tilesize){
+                Tile ret = world.tileWorld(dx, dy);
+                if(ret.build == null && ret.within(x, y, radius) && (offset <= 0f || !ret.within(x, y, offset)) && instances[ret.array()].infested)
+                    return ret;
+            }
+        }
+
+        return null;
+    }
+
+    public static void eachInfested(float x, float y, float radius, float offset, Cons<Tile> run){
+        for(float dx = Math.max(x - radius, 0); dx <= Math.min(x + radius, wwidth); dx += tilesize){
+            for(float dy = Math.max(y - radius, 0); dy <= Math.min(y + radius, wheight); dy += tilesize){
+                Tile ret = world.tileWorld(dx, dy);
+                    if(ret != null && ret.within(x, y, radius) && (offset <= 0f || !ret.within(x, y, offset)) && instances[ret.array()].infested) run.get(ret);
+            }
+        }
+    }
+
+    // using the queue in this method is unnecessary, all this stuff is done on the main thread anyway
+    public static void resetTile(Tile tile){
+        if(tile == null) return;
+
+        tile.getLinkedTiles(t -> {
+            int ptr = t.array();
+            EnvStruct instance = instances[ptr];
+            if(!instance.infested) return;
+
+            int arr = instance.replacedIndexes[0];
+            if(arr > 0) // air is never a good replacement for floors
+                t.setFloorNet(content.block(arr), t.overlay());
+
+            arr = instance.replacedIndexes[1];
+            if(arr >= 0)
+                t.setOverlayNet(content.block(arr));
+
+            if(t.build == null){
+                arr = instance.replacedIndexes[2];
+                if(arr >= 0)
+                    t.setNet(content.block(arr));
+            }
+
+            instances[ptr] = new EnvStruct();
         });
     }
 
-    private static void updateCache(){
-        sims.clear();
-        world.tiles.eachTile(t -> {
-            if(t != null && t.overlay() instanceof SpreadingOre)
-                sims.add(t);
-        });
+    public static ObjectSet<Block> blacklist(String key){
+        return blacklists.get(key, ObjectSet::new);
     }
 
-    private static void updateSpread(){
-        var it = tiles.iterator();
-        while(it.hasNext()){
-            Tile tile = it.next();
-            if(tile == null) continue;
+    // save chunk - only writing the necessary stuff, everything else gets recreated
+    public static class EnvUpdaterIO implements SaveFileReader.CustomChunk{
+        final short exitVal = Short.MIN_VALUE + 1;
+        @Override
+        public void write(DataOutput stream) throws IOException{
+            stream.writeByte(1);
 
-            int iter = 0, complete = 0;
-            var floor = tile.floor() instanceof SpreadingFloor f ? f : null;
-            if(updateStatus(floor, tile, iter)) ++complete;
+            stream.writeBoolean(ready);
+            if(ready)
+                writeOptimizedDataChunk(stream);
+        }
 
-            ++iter;
-            var overlay = tile.overlay() instanceof SpreadingFloor f ? f : null;
-            if(updateStatus(overlay, tile, iter)) ++complete;
+        @Override
+        public void read(DataInput stream) throws IOException{
+            byte version = stream.readByte();
 
-            ++iter;
-            var ore = tile.overlay() instanceof SpreadingOre f ? f : null;
-            if(ore != null && ((ore.set != null && tile.floor() != ore.set) || ore.next != null || canSpread(tile, ore.parent.spreadOffset, ore.parent.blacklist))){
-                if(Mathf.chance(ore.parent.spreadChance)) data.get(tile).increment(iter);
+            if(stream.readBoolean())
+                readOptimizedDataChunk(stream, version);
+        }
 
-                if(data.get(tile).get(iter) >= ore.parent.spreadTries){
-                    data.get(tile).put(iter, 0);
+        @Override
+        public boolean shouldWrite(){
+            return ready;
+        }
 
-                    if(replaced.get(tile).get(iter, -1) <= 0)
-                        replaced.get(tile).put(iter, tile.overlay().id);
-                    if(ore.next != null)
-                        tile.setFloorNet(tile.floor(), ore.next);
-                    if(ore.set != null)
-                        tile.setFloorNet(ore.set, ore);
+        @Override
+        public boolean writeNet(){
+            return ready;
+        }
 
-                    Seq<Tile> nearby = getNearby(tile, ore.parent.spreadOffset, ore.parent.blacklist);
-                    if(!nearby.isEmpty()){
-                        if(ore.parent.fullSpread){
-                            for(Tile t : nearby)
-                                spreadOre(ore, t, iter);
-                        }else spreadOre(ore, nearby.random(), iter);
-                    }
+        public void writeName(DataOutput stream, short id) throws IOException{
+            Block b = content.block(id);
+            if(b == null)
+                b = Blocks.air;
+
+            stream.writeUTF(b.name);
+        }
+
+        public short readName(DataInput stream) throws IOException{
+            Block b = content.block(stream.readUTF());
+            if(b == null)
+                b = Blocks.air;
+
+            return b.id;
+        }
+
+        public void writeOptimizedDataChunk(DataOutput stream) throws IOException{
+            stream.writeByte(blockLayers);
+            for(int i = 0; i < blockLayers; i++){
+                int count = 0;
+                short index = instances[0].formatID(i);
+                for(EnvStruct instance : instances){
+                    if(count >= Short.MAX_VALUE || index != instance.formatID(i)){
+                        stream.writeShort(count);
+                        writeName(stream, index);
+
+                        index = instance.formatID(i);
+                        count = 1;
+                    }else ++count;
                 }
-            }else ++complete;
 
-            ++iter;
-            var wall = tile.block() instanceof GrowingWall w ? w : null;
-            if(wall != null){
-                if(Mathf.chance(wall.growChance)) data.get(tile).increment(iter);
-
-                if(data.get(tile).get(iter) >= wall.growTries){
-                    data.get(tile).put(iter, 0);
-
-                    if(wall.growEffect != null)
-                        Call.effect(wall.growEffect, tile.worldx(), tile.worldy(), 0, Color.clear);
-                    tile.setNet(wall.next);
+                if(count > 0){
+                    stream.writeShort(count);
+                    writeName(stream, index);
                 }
-            }else ++complete;
 
-            if(complete >= 4){
-                it.remove();
-                dormantTiles.addUnique(tile);
+                stream.writeShort(exitVal);
+            }
+        }
+
+        public void readOptimizedDataChunk(DataInput stream, int version) throws IOException{
+            int layers = stream.readByte();
+            for(int i = 0; i < layers; i++){
+                int arrayIndex = 0;
+                while(true){
+                    short count = stream.readShort();
+                    if(count == exitVal)
+                        break;
+
+                    short id = readName(stream);
+                    for(int idx = arrayIndex; idx < (arrayIndex + count); idx++)
+                        instances[idx].replacedIndexes[i] = id;
+
+                    arrayIndex += count;
+                }
             }
         }
     }
 
-    private static void updateDormant(){
-        Log.info(Strings.format("Tiles: @ (@ active, @ dormant)", tiles.size + dormantTiles.size, tiles.size, dormantTiles.size));
+    /** Class containing the bare minimum required for the Call.set methods */
+    public static class BlockSet{
+        final IntSeq positions = new IntSeq();
+        final Block block;
+        final byte layer;
 
-        var it = dormantTiles.iterator();
-        while(it.hasNext()){
-            Tile t = it.next();
-
-            var floor = t.floor() instanceof SpreadingFloor f ? f : null;
-            var overlay = t.overlay() instanceof SpreadingFloor f ? f : null;
-            var ore = t.overlay() instanceof SpreadingOre o ? o : null;
-
-            if(floor == null && overlay == null && ore == null){ // tiles like these do not need re-instancing, so we remove them
-                it.remove();
-                continue;
-            }
-
-            boolean replaced = true;
-            if(ore != null){
-                Seq<Tile> check = getNearby(t, ore.parent.spreadOffset, ore.parent.blacklist);
-
-                if(!check.isEmpty()){
-                    for(Tile tile : check){
-                        if(tile.floor() != ore.set){
-                            replaced = false;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            var op = floor == null ? overlay : floor;
-            if(op != null && !getNearby(t, op.spreadOffset, op.blacklist).isEmpty())
-                replaced = false;
-
-            if(replaced) continue;
-
-            it.remove();
-            tiles.addUnique(t);
+        public BlockSet(Block block){
+            this.block = block;
+            layer = (byte) (block.isOverlay() ? 1 : block.isFloor() ? 0 : 2);
         }
     }
 
-    public static void simulateSlowdown(Tile t){
-        if(t != null && t.overlay() instanceof SpreadingOre ore && ore.parent.drillEfficiency < 1f && t.build instanceof Drill.DrillBuild drill){
-            drill.applySlowdown(ore.parent.drillEfficiency, 120f);
+    /** Class containing all necessary values for environment updates, alongside methods to access and change said values for ease of use and readability */
+    public static class EnvStruct{
+        public final byte[] tileValues = new byte[blockLayers];
+        public final short[] replacedIndexes = new short[blockLayers];
+        public boolean infested;
+
+        public EnvStruct(){
+            Arrays.fill(replacedIndexes, Short.MIN_VALUE);
+        }
+
+        public short formatID(int layer){
+            return replacedIndexes[layer] > 0 ? replacedIndexes[layer] : Blocks.air.id;
+        }
+
+        public void setFloorIndex(Block block){
+            short value = block.id;
+            if(block instanceof UpdatingEnvironment e)
+                value = e.replacement().id;
+
+            replacedIndexes[0] = value;
+        }
+
+        public int getIncrementFloor(){
+            return tileValues[0]++;
+        }
+
+        public void clearFloorVal(){
+            tileValues[0] = 0;
+        }
+
+        public boolean canWriteFloor(){
+            return replacedIndexes[0] <= 0;
+        }
+
+        public void setOverlayIndex(Block block){
+            short value = block.id;
+            if(block instanceof UpdatingEnvironment e)
+                value = e.replacement().id;
+
+            replacedIndexes[1] = value;
+        }
+
+        public int getIncrementOverlay(){
+            return tileValues[1]++;
+        }
+
+        public void clearOverlayVal(){
+            tileValues[1] = 0;
+        }
+
+        public boolean canWriteOverlay(){
+            return replacedIndexes[1] <= 0;
+        }
+
+        public void setBlockIndex(Block block){
+            short value = block.id;
+            if(block instanceof UpdatingEnvironment e)
+                value = e.replacement().id;
+
+            replacedIndexes[2] = value;
+        }
+
+        public int getIncrementBlock(){
+            return tileValues[2]++;
+        }
+
+        public void clearBlockVal(){
+            tileValues[2] = 0;
+        }
+
+        public boolean canWriteBlock(){
+            return replacedIndexes[2] <= 0;
         }
     }
 
-    public static void debugUpdateActive(){
-        updateSpread();
-        updateDormant();
-    }
+    public interface UpdatingEnvironment{
+        default void updateEnv(Tile tile, EnvStruct i){}
 
-    private static boolean updateStatus(SpreadingFloor var, Tile tile, int iter){
-        if(var != null && (canGrow(var, tile) || canSpread(tile, var.spreadOffset, var.blacklist))){
-            if(Mathf.chance(var.spreadChance)) data.get(tile).increment(iter);
+        default void lazyEnv(Tile tile){}
 
-            if(data.get(tile).get(iter) >= var.spreadTries){
-                data.get(tile).put(iter, 0);
+        default boolean isValid(Tile tile){ return false; }
 
-                if(var.next != null){
-                    if(var.upgradeEffect != null)
-                        Call.effect(var.upgradeEffect, tile.worldx(), tile.worldy(), 0, Color.clear);
-
-                    var next = var.next instanceof SpreadingFloor s ? s : null;
-                    boolean isOverlay = next != null ? next.overlay : var.next.isOverlay();
-
-                    if(isOverlay) tile.setOverlayNet(var.next);
-                    else tile.setFloorNet(var.next, tile.overlay());
-                }
-
-                if(var.set != null){
-                    Seq<Tile> nearby = getNearby(tile, var.spreadOffset, var.blacklist);
-                    if(nearby.isEmpty()) return false;
-
-                    if(var.fullSpread){
-                        for(Tile t : nearby)
-                            spreadFloor(var, t, iter);
-                    }else spreadFloor(var, nearby.random(), iter);
-                }
-            }
-
-            return false;
-        }
-
-        return true;
-    }
-
-    private static void spreadFloor(SpreadingFloor floor, Tile tile, int iter){
-        if(floor.spreadEffect != null)
-            Call.effect(floor.spreadEffect, tile.worldx(), tile.worldy(), 0, Color.clear);
-        if(floor.spreadSound != null)
-            Call.soundAt(floor.spreadSound, tile.worldx(), tile.worldy(), 0.6f, 1f);
-
-        Core.app.post(() -> tiles.addUnique(tile));
-        if(replaced.get(tile).get(iter, -1) <= 0)
-            replaced.get(tile).put(iter, iter == 0 ? tile.floor().id : tile.overlay().id);
-
-        if(iter == 0) tile.setFloorNet(floor.replacements.containsKey(tile.floor()) ? floor.replacements.get(tile.floor()) : floor.set, floor.replacements.containsKey(tile.overlay()) ? floor.replacements.get(tile.overlay()) : tile.overlay());
-        else tile.setOverlayNet(floor.replacements.containsKey(tile.overlay()) ? floor.replacements.get(tile.overlay()) : floor.set);
-        if(floor.replacements.containsKey(tile.block())){
-            if(replaced.get(tile).get(3, -1) <= 0)
-                replaced.get(tile).put(iter, tile.block().id);
-            tile.setNet(floor.replacements.get(tile.block()));
-        }
-    }
-
-    private static void spreadOre(SpreadingOre ore, Tile tile, int iter){
-        if(ore.parent.replacements.containsKey(tile.overlay())){
-            if(ore.parent.spreadEffect != null)
-                Call.effect(ore.parent.spreadEffect, tile.worldx(), tile.worldy(), 0, Color.clear);
-            if(ore.parent.spreadSound != null)
-                Call.soundAt(ore.parent.spreadSound, tile.worldx(), tile.worldy(), 0.6f, 1f);
-
-            Core.app.post(() -> tiles.addUnique(tile));
-            if(replaced.get(tile).get(iter, -1) <= 0)
-                replaced.get(tile).put(iter, tile.overlay().id);
-
-            tile.setOverlayNet(ore.parent.replacements.get(tile.overlay()));
-            if(ore.parent.replacements.containsKey(tile.block())){
-                if(replaced.get(tile).get(3, -1) <= 0)
-                    replaced.get(tile).put(iter, tile.block().id);
-                tile.setNet(ore.parent.replacements.get(tile.block()));
-            }
-        }else spreadFloor(ore.parent, tile, ore.parent.overlay ? 1 : 0);
-    }
-
-    private static boolean canSpread(Tile tile, int radius, ObjectSet<Block> blacklist){
-        return !getNearby(tile, radius, blacklist).isEmpty();
-    }
-
-    private static boolean canGrow(SpreadingFloor var, Tile tile){
-        return var.next != null && (var.next instanceof SpreadingFloor next ? next.overlay ? tile.overlay() != next : tile.floor() != next : var.next.isOverlay() ? tile.overlay() != var.next : tile.floor() != var.next);
-    }
-
-    private static Seq<Tile> getNearby(Tile tile, int radius, ObjectSet<Block> blacklist){
-        Seq<Tile> ret = new Seq<>();
-        if(tile.block().isStatic())
-            return ret;
-        Tile t = null;
-
-        if(radius <= 0)
-            for(int i = 0; i <= 3; i++){ // linear
-                t = tile.nearby(i);
-                if(t != null && !(blacklist.contains(t.floor()) || blacklist.contains(t.overlay())))
-                    ret.add(t);
-            }
-        else
-            tile.circle(radius, tmp -> { // random
-                if(tmp != null && !(blacklist.contains(tmp.floor()) || blacklist.contains(tmp.overlay())))
-                    ret.add(tmp);
-            });
-
-        return ret;
+        default Block replacement(){ return null; }
     }
 }

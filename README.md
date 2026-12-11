@@ -3,18 +3,24 @@ A [Mindustry](https://github.com/Anuken/Mindustry) Java mod that aims to add a n
 With slight lean on RTS Elements and providing pain from the base game has to offer
 
 # Misc Info
-### [Consider getting the music companion mod here!](https://github.com/JiroCab/Nyfalis-Music)
-(Alpha version / not in releases) This Mod has [TMI support](https://github.com/eb-wilson/toomanyitems)!
-
-[Releases](https://github.com/JiroCab/Olupis/releases) for all release versions automatically created from commits to `main`.
-otherwise use [GitHub Actions](https://github.com/JiroCab/Olupis/actions) for ready to download jars per commit on any branch.
+### [> Discord server to talk and complain about the mod.](https://discord.gg/S8wuZAF4ZZ) 
 See [change logs here](https://github.com/JiroCab/Olupis/blob/main/changelog.txt).
+
+# Mod Supports 
+- [TMI support](https://github.com/eb-wilson/toomanyitems) - has recipe providers for the custom building
+- [Extremity](https://github.com/WMF-Industries/Extremity) - Unit spitting gimmic supported, Turrets needing coolant is impossible in early game
+
+
+# Building
+
+[Releases](https://github.com/JiroCab/Olupis/releases) for all release versions automatically created from commits to `main` that contain `!release!` in the commit title. (filter for needing to change readme, yml & etc. )
+otherwise use [GitHub Actions](https://github.com/JiroCab/Olupis/actions) for ready to download jars per commit on any branch.
+Jars Based on [Experimental branch](https://github.com/JiroCab/Olupis/tree/experimental) commits can also be found in the discord above
 
 Building Locally works the same as most other mods,  use `./gradlew jar` or `./gradlew deploy`.
 alternatively you may use [Toxopid](https://github.com/Xpdustry/Toxopid) with `./gradlew runMindustryDesktop `, `./gradlew runClientwithLocalMods` , `./gradlew runMindustryServer`.
 you can figure out the rest, you got this, you're a smart cookie
 
-[Discord server](https://discord.gg/S8wuZAF4ZZ) to talk and complain about the mod.
 
 # Contributing
 With the way the repository is structured, please refer to the [Experimental branch](https://github.com/JiroCab/Olupis/tree/experimental) on basing changes to avoid future conflict.
@@ -31,7 +37,7 @@ And refer to the [Experimental branch changelog.txt](https://github.com/JiroCab/
 * [Kapzduke](https://github.com/kapzduke) - Sprites
 * [Otamamori](https://github.com/Otamamori917) - Sprites
 * [Catana](https://github.com/Catana791) - Sprites
-* [ItsKirby69](https://github.com/ItsKirby69) - Sprites, Fx
+* [ItsKirby69](https://github.com/ItsKirby69) - Sprites, Fx8
 * slario&asterisk.txt - Maps
 * https://freesound.org/
 

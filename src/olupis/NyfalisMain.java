@@ -1,13 +1,16 @@
 package olupis;
 
 import arc.*;
+import arc.math.*;
 import arc.scene.style.*;
 import arc.struct.*;
 import arc.util.*;
+import arc.util.Time;
 import mindustry.*;
+import mindustry.ai.*;
 import mindustry.content.*;
 import mindustry.core.*;
-import mindustry.game.*;
+import mindustry.ctype.*;
 import mindustry.game.EventType.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
@@ -18,33 +21,38 @@ import olupis.content.*;
 import olupis.input.*;
 import olupis.input.ui.*;
 import olupis.world.*;
+import olupis.world.ai.*;
+import olupis.world.blocks.turret.*;
 import olupis.world.blocks.unit.*;
-import olupis.world.entities.packets.*;
+import olupis.world.entities.abilities.*;
+import olupis.world.logic.*;
 import olupis.world.planets.*;
 
 import java.util.*;
 
 import static mindustry.Vars.*;
+import static olupis.NyfalisVars.*;
 import static olupis.content.NyfalisBlocks.*;
 import static olupis.content.NyfalisPlanets.*;
 
 public class NyfalisMain extends Mod{
-    public static NyfalisSounds soundHandler = new NyfalisSounds();
-    public static LimitedLauncherSelect sectorSelect;
-    public static NyfalisLogicDialog logicDialog;
-    public NyfalisSettingsDialog nyfalisSettings;
-    public static boolean shownWarning = false, incompatible = false;
+
 
     @Override
     public void loadContent(){
-        incompatible = !(Version.number == 7 && Objects.equals(Version.type, "official"));
+        NyfalisVars.incompatible = !(Version.number == 7 && Objects.equals(Version.type, "official"));
 
+        NyfUnitTeamMapper.load();
         NyfalisShaders.LoadShaders();
         NyfalisShaders.LoadCacheLayer(); //idk when to load this so it 1st -Rushie
         NyfalisItemsLiquid.LoadItems();
         NyfalisStatusEffects.loadStatusEffects();
         NyfalisItemsLiquid.LoadLiquids();
+        NyfalisUnitCommands.loadUnitCommands();
+        NyfalisColors.load();
+        NyfalisPathfind.load();
         NyfalisUnits.LoadUnits();
+        NyfalisPathfind.assignFlowfields();
         NyfalisBlocks.LoadWorldTiles();
         NyfalisBlocks.LoadBlocks();
         NyfalisSchematic.LoadSchematics();
@@ -58,30 +66,32 @@ public class NyfalisMain extends Mod{
         NyfalisAttributeWeather.AddAttributes();
         NyfalisUnits.PostLoadUnits();
 
+        LogicIO.allStatements.addAll(NyfLStatements.allNyf);
+
         Log.info("OwO, Nyfalis (Olupis) content Loaded! Hope you enjoy nya~");
     }
 
     public NyfalisMain(){
+        loadModSupport();
         EnvUpdater.load();
 
         //Load sounds once they're added to the file tree
         Events.on(FileTreeInitEvent.class, e -> Core.app.post(NyfalisSounds::LoadSounds));
 
-        Events.on(EventType.WorldLoadBeginEvent.class, I -> {
-            if(net.server() || !net.active()){
-                NyfalisTurrets.cascadeAlt = Core.settings.getBool("nyfalis-bread-gun");
-                NyfalisTurrets.dynamicTurretContent();
+        Events.on(ContentInitEvent.class, e -> NyfWorldFuckingHelper.initLevelMap());
 
-                NyfalisSyncOtherSettingsPacket packet = new NyfalisSyncOtherSettingsPacket();
-                packet.cascadeBread = NyfalisTurrets.cascadeAlt;
-                Vars.net.send(packet, true);
-            }if(net.client())Call.serverPacketReliable("olupis-getsettings", "");
-
-        });
-
-        Events.on(EventType.WorldLoadEvent.class, l ->{
+        Events.on(WorldLoadEvent.class, l ->{
             /*Delayed since custom games, for some reason needs it*/
+            NyfalisVars.reset();
             Time.run(0.5f * Time.toSeconds, NyfalisMain::sandBoxCheck);
+            nyfalianPlanet = false;
+                if(isNyfalianPlanet(state.getPlanet())) nyfalianPlanet = true;
+            else for(Block c : NyfalisBlocks.nyfalisCores){
+                if(indexer.isBlockPresent(c)){
+                    nyfalianPlanet = true;
+                    break;
+                }
+            }
 
             //Clean up of the old system of banning stuff
             NyfalisPlanets.unlockPlanets();
@@ -89,84 +99,167 @@ public class NyfalisMain extends Mod{
             if(state.isCampaign() && NyfalisPlanets.isNyfalianPlanet(state.getPlanet())){
                 if(state.rules.blockWhitelist) state.rules.blockWhitelist = false;
             }
-            Events.on(EventType.SectorLaunchEvent.class, e -> {
-                //When launching, prevents exporting to items to where you launched from if it's out of range
-                if(NyfalisPlanets.isNyfalianPlanet(e.sector.planet) && !e.sector.near().contains(e.sector.info.destination)) e.sector.info.destination = e.sector;
-            });
             if(headless)return;
             NyfalisStartUpUis.rebuildDebugTable();
 
-            Events.on(EventType.TurnEvent.class, e -> {
-                sectorPostTurn();
-            });
-            //debug and if someone needs to convert a map and said map does not have the Nyfalis Block set / testing
-            if( Core.settings.getBool("nyfalis-debug")) NyfalisStartUpUis.buildDebugUI(Vars.ui.hudGroup);
             soundHandler.replaceSoundHandler();
         });
 
+        Events.on(SectorLaunchEvent.class, e -> {
+            //When launching, prevents exporting to items to where you launched from if it's out of range
+            if(NyfalisPlanets.isNyfalianPlanet(e.sector.planet) && !e.sector.near().contains(e.sector.info.destination)) e.sector.info.destination = e.sector;
+
+            Time.run(renderer.landTime + Time.toSeconds, NyfWorldFuckingHelper::youPickedTheWrongCoreLmao);
+        });
         if(headless)return;
-        Events.on(EventType.SectorCaptureEvent.class, event -> {
+        Events.on(TurnEvent.class, e -> sectorPostTurn());
+        Events.on(SectorCaptureEvent.class, event -> {
             for (Building b : Groups.build)
                 if (b instanceof Replicator.ReplicatorBuild r) {
                     Tile tile = r.tile;
                     tile.setNet(r.getReplacement());
                     r.remove();
-                    NyfalisFxs.replicatorDie.at(r.x, r.y, 0, b.team.color, r.getReplacement());
+                    NyfalisFxs.explosionReplicatorDie.at(r.x, r.y, 0, b.team.color, r.getReplacement());
                 }
         });
-        Events.on(EventType.UnlockEvent.class, event -> unlockPlanets());
-        Events.on(EventType.SectorCaptureEvent.class, event -> unlockPlanets());
+        Events.on(UnlockEvent.class, event ->{
+            unlockPlanets();
+        });
+
+
+        Events.on(SectorCaptureEvent.class, event -> unlockPlanets());
 
         Events.on(ClientLoadEvent.class, e -> {
+            globalLoadEvent();
             NyfalisSettingsDialog.AddNyfalisSoundSettings();
             if(Core.settings.getBool("nyfalis-disclaimer"))NyfalisStartUpUis.disclaimerDialog();
             NyfalisStartUpUis.saveDisclaimerDialog();
+            NyfalisStartUpUis.buildDebugUI(Vars.ui.hudGroup);
+            NyfalisMenu.load();
+            TurretModes.loadIcons();
+
+            //Thank you wmf for telling me this exists
+            //Delayed for cases like when mapping utils
+            Time.run(0.5f * Time.toSeconds, () -> {
+                //pause menu
+                NyfalisStartUpUis.nyfAdditionalRules(Reflect.get(ui.paused, "rulesDialog"));
+                //main menu custom game
+                NyfalisStartUpUis.nyfAdditionalRules(Reflect.get((Object)Reflect.get(ui.custom, "dialog"), "dialog"));
+                //editor > custom game
+                NyfalisStartUpUis.nyfAdditionalRules(Reflect.get((Object)Reflect.get(ui.editor, "playtestDialog"), "dialog"));
+                //editor > info > rules
+                NyfalisStartUpUis.nyfAdditionalRules(Reflect.get((Object)Reflect.get(ui.editor, "infoDialog"), "ruleInfo"));
+                //editor > info > screen shader
+                NyfalisShaderDialog.addToMapInfo(Reflect.get(ui.editor, "infoDialog"));
+            });
+
 
             Vars.ui.planet.shown(() -> {
                 if(Core.settings.getBool("nyfalis-space-sfx")) Core.audio.play(NyfalisSounds.spaces.random(), Core.settings.getInt("ambientvol", 100) / 100f, 1, 0, false);
             });
 
-            arthin.uiIcon = bush.fullIcon;
+            for(Planet planet : planetList){
+                setDefRules(planet, false);
+            }
+
+            seredris.uiIcon = bush.fullIcon;
             nyfalis.uiIcon = redSandBoulder.fullIcon;
-            spelta.uiIcon = pinkTree.fullIcon;
+            vorgin.uiIcon = pinkTree.fullIcon;
             system.uiIcon = Icon.planet.getRegion();
             if(Core.settings.getBool("nyfalis-debug")){
                 Log.debug("Nfyalis Debug is on! Nya~");
                 //Vars.renderer.maxZoom  = 100; //just going to leave this here so aligning, screenshot are easier
                 //if(control.saves.getSaveSlots().first() != null) ui.load.runLoadSave(control.saves.getSaveSlots().first());
-                //ui.planet.debugSelect = true;
+                ui.planet.debugSelect = true;
+                //ui.content.show(NyfalisUnits.aero);
+                //drawDebugHitboxes = true;
+                enableDarkness = false;
             }
+            NyfalisClassMap.load(this.getClass().getPackage().getName());
 
-            /*For those people who don't like the name/icon or overwrites in general*/
-            if(Core.settings.getBool("nyfalis-green-icon")) Team.green.emoji = "\uf7a6";
-            if(Core.settings.getBool("nyfalis-green-name")) Team.green.name = "nyfalis-green";
-            /* uncomment when name/icon is final
-            if(Core.settings.getBool("nyfalis-blue-icon")) Team.green.name = "";
-            if(Core.settings.getBool("nyfalis-blue-name")) Team.green.name = "nyfalis-blue";*/
+            content.each(c -> {
+                if(c.minfo != null && c.minfo.mod != null && Objects.equals(c.minfo.mod.name, "olupis")){
+                    if(c instanceof  Planet) return;
+                    if( c instanceof UnlockableContent uc && !uc.fullIcon.found()) uc.uiIcon = uc.fullIcon = Core.atlas.find(Mathf.randomBoolean(0.5f) ? "alphaaaa" :  "ranai");
+                }
+                if(c instanceof UnitType u){
+                    for(int i = 0; i < u.abilities.size; i++) if(u.abilities.get(i) instanceof CarrierResupplyAbility cra) cra.loadRegions();
+                }
+            });
+        });
+
+        Events.on(ServerLoadEvent.class, e-> globalLoadEvent());
+
+        Events.on(UnitDamageEvent.class, e -> {
+            if(!e.unit.hasEffect(NyfalisStatusEffects.marked)) return;
+            if(e.bullet.owner instanceof  Statusc s ){
+                s.apply(NyfalisStatusEffects.concentrated);
+            }
+        });
+
+        Events.run(Trigger.update, () -> {
+            NyfalisSettingsDialog.updateSettings();
+            NyfWorldFuckingHelper.allUpdaters();
+        });
+
+        Events.run(Trigger.draw, () -> {
+            NyfWorldFuckingHelper.allDrawers();
+            NyfalisScreenShader.queue();
         });
     }
 
+    public void loadModSupport(){
+        //https://github.com/WMF-Industries/Extremity/
+        Core.settings.put("extremity-unitdex-olupis", "olupis-striker=olupis-aero:olupis-falcon=olupis-striker:olupis-vortex=olupis-aero&olupis-falcon:olupis-acerodon=olupis-pteropus:olupis-nyctalus=olupis-acerodon:olupis-mirimiri=olupis-nyctalus&olupis-pteropus:olupis-regioner=olupis-zoner:olupis-district=olupis-regioner:olupis-division=olupis-district:olupis-germanica=olupis-supella:olupis-luridiblatta=olupis-germanica:olupis-vaga=olupis-supella&olupis-luridiblatta:olupis-parcoblatta=olupis-vaga:olupis-warden=olupis-sentry:olupis-guardian=olupis-warden:olupis-domination=olupis-sentry&olupis-guardian:olupis-blitz=olupis-bay:olupis-crusader=olupis-blitz:olupis-torrent=olupis-crusader&olupis-bay:olupis-vanguard=olupis-torrent:olupis-flea:olupis-spirit=olupis-shade:olupis-phantom=olupis-shade:olupis-banshee=olupis-shade:olupis-revenant=olupis-shade:olupis-diptera=olupis-phorid:olupis-phorid=olupis-pedicia:olupis-pedicia=olupis-gnat:olupis-gnat=olupis-shade");
+//
+    }
+
+
+    public static void globalLoadEvent(){
+        NyfalisUnits.GenerateWeapons();
+        NyfalisVars.load();
+
+        for(SectorPreset sector : content.sectors()){
+            if(sector.planet == nyfalis){
+                sector.databaseTabs.remove(vorgin);
+                sector.databaseTabs.remove(seredris);
+            }else if(sector.planet == vorgin){
+                sector.databaseTabs.remove(nyfalis);
+                sector.databaseTabs.remove(seredris);
+            }else if(sector.planet == seredris){
+                sector.databaseTabs.remove(nyfalis);
+                sector.databaseTabs.remove(vorgin);
+            }
+        }
+
+        try{
+            asyncCore.processes.add(new EnvUpdater());
+        }catch(Exception e){
+            Log.warn("Failed to initialize EnvUpdater with the following exception:");
+            Log.warn(e.getMessage());
+        }
+    }
 
     public static void sectorPostTurn(){
         Seq<String> lostSectors = new Seq<>();
 
-        for (Sector sec : system.sectors) { //Guaranteed lost, if a base is left alone in 3 turns (6 minutes)
-            if(sec.hasBase() && !sec.isBeingPlayed() && !sec.isCaptured()){
-                sec.info.damage = Math.min(sec.info.damage + 0.33f, 1f);
-
-                if(sec.info.damage >= 0.999){
-                    if(sec.info.wave < sec.info.winWave && sec.info.hasCore){
-                        lostSectors.add(sec.name() + "");
-                        Events.fire(new EventType.SectorLoseEvent(sec));
-
-                        sec.info.items.clear();
-                        sec.info.damage = 1f;
-                        sec.info.hasCore = false;
-                        sec.info.production.clear();
-                    }
-                }
-            }
-        }
+//        for (Sector sec : system.sectors) { //Guaranteed lost, if a base is left alone in 3 turns (6 minutes)
+//            if(sec.hasBase() && !sec.isBeingPlayed() && !sec.isCaptured()){
+//                sec.info.damage = Math.min(sec.info.damage + 0.33f, 1f);
+//
+//                if(sec.info.damage >= 0.999){
+//                    if(sec.info.wave < sec.info.winWave && sec.info.hasCore){
+//                        lostSectors.add(sec.name() + "");
+//                        Events.fire(new SectorLoseEvent(sec));
+//
+//                        sec.info.items.clear();
+//                        sec.info.damage = 1f;
+//                        sec.info.hasCore = false;
+//                        sec.info.production.clear();
+//                    }
+//                }
+//            }
+//        }
         Time.run(0.5f * Time.toSeconds, () -> abandonedSectorsWarning(lostSectors));
     }
 
@@ -186,28 +279,25 @@ public class NyfalisMain extends Mod{
     }
 
     public static void sandBoxCheck(Boolean auto){
-        if(NyfalisMain.incompatible) return;
+        if(incompatible) return;
         if(!state.isPlaying()) return;
         if(net.client())return;
+
         if(!Core.settings.getBool("nyfalis-auto-ban") && auto) return;
         boolean changed = false, anyPlanet = false;
         int prevEnv = state.rules.env;
         if(state.isCampaign()){ Planet sector = state.getSector().planet;
             if(NyfalisPlanets.isNyfalianPlanet(sector)){
                 changed = true;
-                if(!state.rules.weather.contains(w -> w.weather ==  NyfalisAttributeWeather.cloudShadow)){
-                    state.rules.weather.add(new Weather.WeatherEntry(NyfalisAttributeWeather.cloudShadow));
-                    Log.info("(Nyfalis) Cloud shadows weather added!");
-
-                }
             }
         }
         if(state.rules.env == defaultEnv && state.getPlanet() == Planets.sun){
             anyPlanet = changed = true;
         }
-        if(state.rules.hiddenBuildItems.isEmpty()){
-            anyPlanet = changed = true;
-        }
+
+//        if(state.rules.items.isEmpty()){
+//            anyPlanet = changed = true;
+//        }
 
         if(!changed){
             for (Block c : NyfalisBlocks.nyfalisCores) {
@@ -237,8 +327,9 @@ public class NyfalisMain extends Mod{
     @Override
     public void init() {
         NyfalisBlocks.NyfalisBlocksPlacementFix();
-        nyfalisSettings = new NyfalisSettingsDialog();
+        NyfalisVars.nyfalisSettings = new NyfalisSettingsDialog();
         if(!headless){
+            NyfUnitTeamMapper.loadTeam();
 
             NyfalisColors.infoPanel = (TextureRegionDrawable) Tex.whiteui;
             NyfalisColors.infoPanel = (TextureRegionDrawable) NyfalisColors.infoPanel.tint(Pal.darkerGray);

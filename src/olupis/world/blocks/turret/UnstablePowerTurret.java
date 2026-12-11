@@ -1,41 +1,38 @@
 package olupis.world.blocks.turret;
 
-import arc.Core;
-import arc.Events;
-import arc.audio.Sound;
-import arc.graphics.Color;
-import arc.math.Mathf;
-import arc.struct.ObjectMap;
-import arc.util.Tmp;
-import arc.util.io.Reads;
-import arc.util.io.Writes;
-import mindustry.content.Fx;
+import arc.*;
+import arc.audio.*;
+import arc.graphics.*;
+import arc.graphics.g2d.*;
+import arc.math.*;
+import arc.struct.*;
+import arc.util.*;
+import arc.util.io.*;
+import mindustry.content.*;
 import mindustry.entities.*;
-import mindustry.game.EventType.Trigger;
-import mindustry.gen.Sounds;
-import mindustry.graphics.Drawf;
-import mindustry.graphics.Pal;
-import mindustry.logic.LAccess;
-import mindustry.type.Liquid;
-import mindustry.ui.Bar;
-import mindustry.world.Tile;
-import mindustry.world.blocks.defense.turrets.PowerTurret;
-import mindustry.world.meta.Stat;
-import mindustry.world.meta.StatValues;
-import olupis.content.NyfalisSounds;
-import olupis.world.entities.parts.DrawUnstableTurret;
-
-import java.util.concurrent.atomic.AtomicInteger;
+import mindustry.game.EventType.*;
+import mindustry.gen.*;
+import mindustry.graphics.*;
+import mindustry.logic.*;
+import mindustry.type.*;
+import mindustry.ui.*;
+import mindustry.world.*;
+import mindustry.world.blocks.defense.turrets.*;
+import mindustry.world.meta.*;
+import olupis.content.*;
+import olupis.world.blocks.drawers.*;
+import olupis.world.entities.*;
 
 import static mindustry.Vars.*;
+import static mindustry.Vars.tilesize;
 
 public class UnstablePowerTurret extends PowerTurret {
 
-    public Effect explodeEffect = Fx.titanExplosion;
-    public Sound explodeSound = Sounds.boom;
+    public Effect explodeEffect = NyfalisFxs.explosionCascade;
+    public Sound explodeSound = Sounds.blockExplodeElectricBig;
     public Sound warningSound = NyfalisSounds.cascadeDangerWarning;
 
-    public float explosionDamage = 200, explosionRadius = 80;
+    public float explosionDamage = 60, explosionRadius = 40;
     public Liquid explosionPuddleLiquid = null;
     public int explosionPuddles = 4;
     public float explosionShake = 3, explosionShakeDuration = 30;
@@ -44,7 +41,7 @@ public class UnstablePowerTurret extends PowerTurret {
     public float coolantPower = 0.05f;
     public float heatTime = 5f * 60f;
     public float minimumHeatTime = 10;
-    public int maxCopies = 4;
+    public int maxCopies = 3;
     public Color coolColor = new Color(1, 1, 1, 0f);
     public Color hotColor = Color.red;
     public Color flashColor1 = Color.red, flashColor2 = Color.yellow;
@@ -68,9 +65,15 @@ public class UnstablePowerTurret extends PowerTurret {
     public void setStats() {
         super.setStats();
         this.stats.remove(Stat.ammo);
-        this.stats.add(Stat.ammo, StatValues.ammo(ObjectMap.of(new Object[]{this, this.shootType})));
+        this.stats.add(Stat.ammo, NyfalisStats.ammo(ObjectMap.of(new Object[]{this, this.shootType})));
         this.stats.remove(Stat.booster);
         this.stats.add(Stat.input, StatValues.boosters(this.reload, this.coolant.amount, this.coolantMultiplier, false, this::consumesLiquid));
+    }
+
+    @Override
+    public void drawPlace(int x, int y, int rotation, boolean valid) {
+        super.drawPlace(x, y, rotation, valid);
+        Drawf.dashCircle(x * tilesize + offset, y * tilesize + offset, explosionRadius * tilesize, Color.red);
     }
 
     public class UnstablePowerTurretBuild extends PowerTurretBuild{
@@ -80,10 +83,12 @@ public class UnstablePowerTurret extends PowerTurret {
         public float flash;
         @Override
         public void updateTile(){
-            AtomicInteger copies = new AtomicInteger(0);
+            int[] copies= {0};
             Units.nearbyBuildings(this.x,this.y,range,b -> {
-                        if (b.block == this.block() && b.team == this.team && b != this){
-                            copies.incrementAndGet();
+                        if (b.block == this.block && b.team == this.team && b != this){
+                            if(!Core.settings.getBool("nyfalis-sandbox-super-weapon-cap")){
+                                copies[0]++;
+                            }
                         };
                     });
             unit.ammo(power.status * (float)unit.type().ammoCapacity);
@@ -101,10 +106,10 @@ public class UnstablePowerTurret extends PowerTurret {
 
             if(isShooting() && power.status > 0){
                 heatT = Mathf.clamp(heatT);
-                if (heatTime - (60*copies.get()) <= minimumHeatTime){
+                if (heatTime - (60* copies[0]) <= minimumHeatTime){
                     heatT += edelta() / minimumHeatTime;
                 }else{
-                    heatT += edelta() / (heatTime - (60*copies.get()));
+                    heatT += edelta() / (heatTime - (60*copies[0]));
                 }
                 heatT = Mathf.clamp(heatT);
             }
@@ -112,11 +117,11 @@ public class UnstablePowerTurret extends PowerTurret {
             //So logic cant cheese it
             if(heatT > 0 &&  liquids.currentAmount() > 0.5f){
                 float maxUsed = Math.min(liquids.currentAmount(), heatT / coolantPower);
-                if(copies.get() <= maxCopies){
+                if( copies[0] <= maxCopies){
                     //for some reason, heat doesn't accumulate after the water hits zero this way, so I added this if
                     heatT -= maxUsed * coolantPower;
                 }
-                liquids.remove(liquids.current(), maxUsed + (20*copies.get()));
+                liquids.remove(liquids.current(), maxUsed + (20* copies[0]));
                 if(!isShooting() && liquids.currentAmount() <= 0){
                     heatT = Mathf.clamp(heatT - 0.0005f);
                 }
@@ -180,6 +185,34 @@ public class UnstablePowerTurret extends PowerTurret {
             }
             super.drawLight();
         }
+
+        @Override
+        public void drawSelect() {
+            super.drawSelect();
+            Drawf.dashCircle(x, y, explosionRadius*8, Color.red);
+
+            int[] c = {0};
+            Units.nearbyBuildings(this.x,this.y,range,b -> {
+                float rad = b.block.size * 6f;
+                if (b.block == this.block && b.team == this.team && b != this){
+                    if(!Core.settings.getBool("nyfalis-sandbox-super-weapon-cap")){
+                        Tmp.c1.set(c[0] < maxCopies ? Pal.placing : Color.red);
+                        Fill.lightInner(b.x, b.y, 6,
+                            Math.max(0f, rad * 0.8f),
+                            rad,
+                            0f,
+                            Tmp.c3.set(Tmp.c1).a(0f),
+                            Tmp.c2.set(Tmp.c1).a(0.7f)
+                        );
+                        c[0]++;
+                        Lines.stroke(1f);
+                        Draw.color(Tmp.c1);
+                        Lines.poly(b.x, b.y, 6, rad + 0.5f);
+                    }
+                }
+            });
+        }
+
 
         @Override
         public double sense(LAccess sensor){

@@ -9,11 +9,13 @@ import arc.math.Mathf;
 import arc.scene.ui.layout.Table;
 import arc.struct.Seq;
 import arc.util.*;
+import mindustry.ai.types.*;
 import mindustry.content.Fx;
 import mindustry.content.StatusEffects;
 import mindustry.entities.Effect;
 import mindustry.entities.Units;
 import mindustry.entities.abilities.Ability;
+import mindustry.entities.units.*;
 import mindustry.game.Team;
 import mindustry.gen.*;
 import mindustry.graphics.Drawf;
@@ -21,6 +23,7 @@ import mindustry.graphics.Layer;
 import mindustry.type.StatusEffect;
 import mindustry.world.meta.Stat;
 import mindustry.world.meta.StatUnit;
+import olupis.content.*;
 
 import static mindustry.Vars.*;
 
@@ -30,7 +33,7 @@ public class MicroWaveFieldAbility extends Ability {
     public float damage = 1, reload = 100, range = 60, boostRange = 30, groundRange = 60;
     public Effect healEffect = Fx.heal, hitEffect = Fx.hitFuse, damageEffect = Fx.none, shootEffect = Fx.none;
     public StatusEffect status = StatusEffects.none;
-    public Sound shootSound = Sounds.noammo;
+    public Sound shootSound = NyfalisSounds.shootMicrowave;
     public float statusDuration = 60f * 6f;
     public float x, y;
     public boolean targetGround = true, targetAir = true, hitBuildings = true, hitUnits = true;
@@ -64,7 +67,7 @@ public class MicroWaveFieldAbility extends Ability {
         t.add("[lightgray]" + Stat.reload.localized() + ": [white]" + Strings.autoFixed(60f / reload, 2) + " " + StatUnit.perSecond.localized()).row();
         t.add("[lightgray]" + Stat.shootRange.localized() + ": [white]" +  Strings.autoFixed(groundRange / tilesize, 2) + " " + StatUnit.blocks.localized()).row();
         t.add("[lightgray]" + Core.bundle.get("ability.microwavefieldAbility.boostrange") + ": [white]" +  Strings.autoFixed(boostRange / tilesize, 2) + " " + StatUnit.blocks.localized()).row();
-        t.add(Core.bundle.format("ability.energyfield.maxtargets", maxTargetsGround)).row();
+        t.add(Core.bundle.format("ability.microwavefieldAbility.maxtargets", maxTargetsGround)).row();
         t.add(Core.bundle.format("ability.microwavefieldAbility.maxtargetsBoost", maxTargetBoost)).row();
 
         if(status != StatusEffects.none){
@@ -76,6 +79,7 @@ public class MicroWaveFieldAbility extends Ability {
     @Override
     public void draw(Unit unit){
         super.draw(unit);
+        //Todo Rendering "cracking" on the ground to show dryness idk look at rise of the reds one
 
         Draw.z(layer);
         Draw.color(color);
@@ -102,7 +106,7 @@ public class MicroWaveFieldAbility extends Ability {
         range = Mathf.lerpDelta(range, unit.isFlying() ? boostRange : groundRange, 0.25f);
         maxTargets = unit.isFlying() ? maxTargetBoost : maxTargetsGround;
 
-        if((timer += Time.delta) >= reload && shouldShoot && (!useAmmo || unit.ammo > 0 || !state.rules.unitAmmo)){
+        if((timer += Time.delta) >= reload && shouldShoot ){
             Tmp.v1.trns(unit.rotation - 90, x, y).add(unit.x, unit.y);
             float rx = Tmp.v1.x, ry = Tmp.v1.y;
             anyNearby = false;
@@ -126,7 +130,13 @@ public class MicroWaveFieldAbility extends Ability {
                 });
             }
 
-            all.sort(h -> h.dst2(rx, ry));
+
+            all.sort(h -> h.dst2(rx, ry) + Mathf.randomSeed( unit.id, 0f, 20f));
+            if(unit.controller() instanceof CommandAI c && c.attackTarget instanceof Healthc h && all.contains(h)){
+                all.remove(h);
+                all.add(h);
+            }
+
             int len = Math.min(all.size, maxTargets);
             for(int i = 0; i < len; i++){
                 Healthc other = all.get(i);
@@ -155,8 +165,6 @@ public class MicroWaveFieldAbility extends Ability {
 
             if(anyNearby){
                 shootSound.at(unit);
-
-                if(useAmmo && state.rules.unitAmmo) unit.ammo--;
             }
 
             timer = 0f;

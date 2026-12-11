@@ -6,19 +6,22 @@ import arc.graphics.g2d.*;
 import arc.math.*;
 import arc.util.*;
 import mindustry.content.*;
+import mindustry.entities.units.*;
 import mindustry.game.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
 import mindustry.type.*;
 import mindustry.world.meta.*;
+import olupis.world.entities.status.*;
 
 import java.util.*;
 
 public class NyfalisStatusEffects {
-    public static StatusEffect lubed, mossed, deployed, corupt, malfuct, glitch, sloppy, unloaded, drained;
+    public static StatusEffect
+        lubed, mossed, deployed, corupt, malfuct, glitch, sloppy, unloaded, drained, marked, concentrated, alternate, comradery, overTuned, magnetized, retreating;
 
     public static void loadStatusEffects(){
-
+        //lube buff
         lubed = new StatusEffect("lubed"){{
             color = Color.valueOf("6b675f");
             speedMultiplier = 1.15f;
@@ -27,6 +30,7 @@ public class NyfalisStatusEffects {
             init(() -> this.affinities = StatusEffects.tarred.affinities);
         }};
 
+        //used by bats to no move
         deployed = new StatusEffect("deployed"){{
             color = Color.valueOf("DE9458");
             speedMultiplier = 0.001f;
@@ -37,9 +41,10 @@ public class NyfalisStatusEffects {
             });
         }};
 
+        //cobalt debuffs
         corupt = new StatusEffect("corupt"){
             @Override
-            public void update(Unit unit, float time){
+            public void update(Unit unit, StatusEntry entry){
                 if(unit.type.canBoost && !unit.type.flying) unit.elevation = Math.max(unit.elevation - 0.1f * Time.delta, 0f);
                 if(unit.hasEffect(malfuct)){
                     unit.unapply(this);
@@ -78,7 +83,7 @@ public class NyfalisStatusEffects {
         malfuct = new StatusEffect("malfuct"){
             final float dmg = 4;
             @Override
-            public void update(Unit unit, float time){
+            public void update(Unit unit, StatusEntry entry){
                 if(unit.isShooting()) unit.damagePierce(dmg);
                 if(unit.type.canBoost && !unit.type.flying) unit.elevation = Math.max(unit.elevation - 0.1f * Time.delta, 0f);
                 if(unit.hasEffect(corupt)){
@@ -142,7 +147,8 @@ public class NyfalisStatusEffects {
             }
 
             @Override
-            public void update(Unit unit, float time){
+            public void update(Unit unit, StatusEntry entry){
+                float time = entry.time;
                 if (!U.containsKey(unit))
                     start(unit,time);
                 if (unitTime.get(unit) < time)
@@ -162,6 +168,7 @@ public class NyfalisStatusEffects {
             }
         };
 
+        //slop debuff
         sloppy = new StatusEffect("sloppy"){{
             color = Color.valueOf("6b675f");
             speedMultiplier = 1.15f;
@@ -171,6 +178,7 @@ public class NyfalisStatusEffects {
             init(() -> this.opposites = StatusEffects.tarred.opposites);
         }};
 
+        //mossed debuff
         mossed = new StatusEffect("mossed"){{
             color = Color.valueOf("5a9e70");
             speedMultiplier = reloadMultiplier = 0.9f;
@@ -183,15 +191,91 @@ public class NyfalisStatusEffects {
             });
         }};
 
+        //marker to tell nyf weapons to unload (gnat nerf)
         unloaded = new StatusEffect("unloaded"){{ //Just tells Nyfalis weapon to unload/reset reload
             color = Color.valueOf("6b675f");
             effect = Fx.oily;
             show = false;
         }};
 
+        //Weaker sapped
         drained = new StatusEffect("drained"){{
             color = Color.valueOf("A258A3");
             speedMultiplier = healthMultiplier = 0.9f;
+        }};
+
+        //Used my guardian & lidar & search
+        marked = new StatusEffect("marked"){{
+            color = Color.valueOf("6b675f");
+            show = true;
+        }
+
+            @Override
+            public void draw(Unit unit){
+                super.draw(unit);
+                Draw.z((unit.isFlying() ? Layer.flyingUnitLow : Layer.groundUnit) - 0.05f);
+
+                Lines.stroke(1.5f);
+                float rad = unit.hitSize * ((1f + Mathf.sin(Time.time / 50f) )/2f);
+                Draw.color(unit.team.color, 0.8f);
+                Lines.circle(unit.x,  unit.y, rad);
+                Lines.spikes(unit.x, unit.y, 3f/7f * rad, 6f/8f * rad, 4, Time.time * 1.5f);
+                Draw.reset();
+            }
+        };
+
+        //buff effect of marked
+        concentrated = new StatusEffect("concentrated"){{
+            reloadMultiplier = damageMultiplier = 1.25f;
+            show = true;
+        }};
+
+        //Tell units to do more, ie scrab's payload to shoot
+        alternate = new StatusEffect("alternate"){{
+            speedMultiplier = 0.95f;
+            color = Color.valueOf("6b675f");
+            show = true;
+            effect = Fx.pickup;
+        }};
+
+        //luridiblatta death buff
+        comradery = new StatusEffect("comradery"){{
+            speedMultiplier = 1.3f;
+            damageMultiplier = 1.3f;
+            reloadMultiplier = 1.3f;
+        }
+
+            @Override
+            public void draw(Unit unit){
+                super.draw(unit);
+
+                Draw.z((unit.isFlying() ? Layer.flyingUnitLow : Layer.groundUnit) - 0.05f);
+                float rad = unit.hitSize * (0.6f + (Mathf.sin(Time.time / 50f) /2f ));
+                Draw.color(unit.team.color, 0.8f);
+                Lines.square(unit.x,  unit.y, rad, unit.rotation + 45f);
+                Lines.spikes(unit.x, unit.y, 3f/7f * unit.hitSize, 3f/6.5f * unit.hitSize, 4, unit.rotation + 45f);
+                Draw.reset();
+            }
+        };
+
+        //alt to overclock
+        overTuned = new StatusEffect("overtuned"){{
+            color = Pal.accent;
+            damageMultiplier = 1.30f;
+            reloadMultiplier = 1.30f;
+            effectChance = 0.07f;
+            effect = NyfalisFxs.statusOverTuned;
+        }};
+
+        magnetized = new TrackedSatusEffect("magnetized"){{
+            color = Color.valueOf("6b675f");
+            show = true;
+            effect = Fx.redgeneratespark;
+        }};
+
+        retreating = new StatusEffect("retreating"){{
+            color = Pal.boostTo;
+            speedMultiplier = 1.25f;
         }};
     }
 }

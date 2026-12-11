@@ -3,6 +3,7 @@ package olupis.world.entities.units;
 import arc.*;
 import arc.graphics.*;
 import arc.graphics.g2d.*;
+import arc.math.*;
 import arc.scene.ui.layout.*;
 import arc.struct.*;
 import arc.util.*;
@@ -16,28 +17,30 @@ import mindustry.game.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
 import mindustry.type.*;
-import mindustry.type.ammo.*;
 import mindustry.ui.*;
 import mindustry.world.*;
 import mindustry.world.blocks.storage.*;
 import mindustry.world.blocks.units.*;
+import mindustry.world.consumers.*;
 import mindustry.world.meta.*;
-import olupis.*;
 import olupis.content.*;
 import olupis.input.*;
+import olupis.input.NyfalisUnitCommands.*;
+import olupis.world.*;
 import olupis.world.ai.*;
 import olupis.world.blocks.defence.*;
 import olupis.world.blocks.unit.*;
 import olupis.world.entities.*;
-import olupis.world.entities.parts.*;
+
+import java.util.*;
 
 import static arc.Core.settings;
 import static mindustry.Vars.*;
 
 public class NyfalisUnitType extends UnitType {
     /*Custom RTS commands*/
-    public boolean canCircleTarget = false, canHealUnits = false, canGuardUnits  = false, canMend = false, canDeploy = false, canDash = false, canCharge = false,
-                           constructHideDefault = false, customMineAi = false, waveHunts = false, cantMove = false, AiCircleBomb = false;
+    public boolean canCircleTarget = false, canHealUnits = false, canGuardUnits  = false, canMend = false, canDeploy = false, canDash = false, canCharge = false, canRetreat = false,
+                            constructHideDefault = false, customMineAi = false, waveHunts = false, cantMove = false, AiCircleBomb = false;
     /*Makes (legged) units boost automatically regardless of Ai*/
     public boolean alwaysBoostOnSolid = false;
     /*Replace Move Command to a custom one*/
@@ -56,16 +59,28 @@ public class NyfalisUnitType extends UnitType {
     public Seq<UnlockableContent> displayFactory = new Seq<>();
     /*secondary light  parameters*/
     public boolean emitSecondaryLight = false,
-                            generateDisplayFacotry = true;
+                            generateDisplayFactory = true,
+                            payloadUnitsUpdate = false,
+                            payloadUpdateRequiresStatus = false,
+                            pickupBlocks = true,  //Only used in LeggedPayloadUnit
+                            payloadDisarms = false,
+                            healingIgnoresMines = false,
+                            attackRotationLock = false
+    ;
     public Color secondaryLightColor = NyfalisColors.floodLightColor;
-    public float secondaryLightRadius = lightRadius  * 2;
+public float secondaryLightRadius = lightRadius  * 2, deathRegrowChance = 0.1f;
+    public StatusEffect
+        payloadUpdateSE = StatusEffects.none,
+        payloadDisarmSE = StatusEffects.disarmed
+        ;
 
     public TextureRegion bossRegion;
+
+    //TODO: This is a mess, mostly a proof of concept please replace
 
     public NyfalisUnitType(String name){
         super(name);
         outlineColor = NyfalisColors.contentOutline;
-        ammoType = new ItemAmmoType(NyfalisItemsLiquid.rustyIron);
         researchCostMultiplier = 0f;
         generateIcons = true;
         if(customMoveCommand) defaultCommand = NyfalisUnitCommands.nyfalisMoveCommand;
@@ -74,35 +89,43 @@ public class NyfalisUnitType extends UnitType {
     @Override
     public void init(){
         super.init();
-
-        if(NyfalisMain.incompatible) return;
-        Seq<UnitCommand> cmds = Seq.with(commands);
+        
             if (customMoveCommand || cantMove){
-                cmds.remove(UnitCommand.moveCommand);
-                if(customMoveCommand)cmds.add(NyfalisUnitCommands.nyfalisMoveCommand);
+                if(customMoveCommand){
+                    commands.replace(UnitCommand.moveCommand, NyfalisUnitCommands.nyfalisMoveCommand);
+                    if(defaultCommand == UnitCommand.moveCommand) defaultCommand = NyfalisUnitCommands.nyfalisMoveCommand;
+                }
+                else commands.remove(UnitCommand.moveCommand);
             }
-            if(canDeploy)cmds.add(NyfalisUnitCommands.nyfalisDeployCommand);
-            if(canCircleTarget) cmds.add(NyfalisUnitCommands.circleCommand);
-            if(canHealUnits) cmds.add(NyfalisUnitCommands.healCommand);
-            if(canMend) cmds.add(NyfalisUnitCommands.nyfalisMendCommand);
+            if(canDeploy)commands.add(NyfalisUnitCommands.nyfalisDeployCommand);
+            if(canCircleTarget) commands.add(NyfalisUnitCommands.circleCommand);
+            if(canHealUnits) commands.add(NyfalisUnitCommands.healCommand);
+            if(canMend) commands.add(NyfalisUnitCommands.nyfalisMendCommand);
             if (customMineAi){
-                if(cmds.contains(UnitCommand.mineCommand)) cmds.remove(UnitCommand.mineCommand);
-                cmds.add(NyfalisUnitCommands.nyfalisMineCommand);
+                if(commands.contains(UnitCommand.mineCommand)) commands.remove(UnitCommand.mineCommand);
+                commands.add(NyfalisUnitCommands.nyfalisMineCommand);
             }
-            if (canGuardUnits) cmds.add(NyfalisUnitCommands.nyfalisGuardCommand);
-            if (canDash)cmds.add(NyfalisUnitCommands.nyfalisDashCommand);
-            if (canCharge) cmds.add(NyfalisUnitCommands.nyfalisChargeCommand);
-            if (canBoost && alwaysBoosts) cmds.remove(UnitCommand.boostCommand);
-        commands = cmds.toArray();
+            if (canGuardUnits) commands.add(NyfalisUnitCommands.nyfalisGuardCommand);
+            if (canDash)commands.add(NyfalisUnitCommands.nyfalisDashCommand);
+            if (canCharge) commands.add(NyfalisUnitCommands.nyfalisChargeCommand);
+            //if (canBoost && alwaysBoosts) commands.remove(UnitCommand.boostCommand);
+            if(canRetreat) commands.add(NyfalisUnitCommands.nyfalisRetreatCommand);
+            //Move it to last
+            if (commands.contains(UnitCommand.enterPayloadCommand)){
+                commands.remove(UnitCommand.enterPayloadCommand);
+                commands.add(UnitCommand.enterPayloadCommand);
+            }
 
-        if(generateDisplayFacotry){
+
+
+        if(generateDisplayFactory){
             var pwr = (PowerUnitTurret) Vars.content.blocks().find(b -> b instanceof PowerUnitTurret c && c.allUnitTypes().contains(this));
             if(pwr  != null)displayFactory.add(pwr);
 
             var cons = (ItemUnitTurret) Vars.content.blocks().find(b -> b instanceof ItemUnitTurret c && c.allUnitTypes().contains(this));
             if(cons != null && pwr == null){
                 displayFactory.add(cons);
-                if(cons.statArticulator != null && cons.possibleUnitTypes(false).contains(this)) displayFactory.add(cons.statArticulator);
+                if(cons.statArticulator != null && cons.possibleUnitTypes(true).contains(this)) displayFactory.add(cons.statArticulator);
             }
 
             var rec = (Reconstructor)content.blocks().find(b -> b instanceof Reconstructor re && re.upgrades.contains(u -> u[1] == this));
@@ -128,23 +151,55 @@ public class NyfalisUnitType extends UnitType {
 
     @Override
     public @Nullable ItemStack[] getRequirements(@Nullable UnitType[] prevReturn, @Nullable float[] timeReturn){
-       var cons = (ItemUnitTurret) Vars.content.blocks().find(b -> b instanceof ItemUnitTurret c && c.allUnitTypes().contains(this));
 
-       if(cons != null){
-           boolean alt = cons.possibleUnitTypes(false).contains(this);
-           if(prevReturn != null &&cons.possibleUnitTypes(true).contains(this)){
-               //prevReturn[0] = rec.upgrades.find(u -> u[1] == this)[0];
-           }
-           if(timeReturn != null){
-               float mul = cons.ammoTypes.values().toSeq().find(b -> b.spawnUnit == this).reloadMultiplier;
-               timeReturn[0] = cons.reload * mul;
-           }
+        //Find a constructor
+        var cons = (ItemUnitTurret) Vars.content.blocks().find(b -> b instanceof ItemUnitTurret c && c.allUnitTypes().contains(this));
+        if(cons != null){
+            boolean alt = cons.possibleUnitTypes(false).contains(this);
+            if(timeReturn != null){
+                float mul = cons.ammoTypes.values().toSeq().find(b -> b.spawnUnit == this).reloadMultiplier;
+                timeReturn[0] = cons.reload * mul;
+            }
 
-           //can't be bothered to add the modifier item - rushie
-           return alt  ? cons.requiredItems : cons.requiredAlternate;
-       }
+           //idk
+            Item modifier = cons.unitTypeToAmmo(this);
+            if(!modifier.isHidden()){
+                ItemStack[] cost = alt  ? cons.requiredItems : cons.requiredAlternate;
+                ItemStack[] out = new ItemStack[cost.length + 1];
+                for(int i = 0; i < cost.length; i++){
+                    out[i] = cost[i];
+                }
 
-       return super.getRequirements(prevReturn, timeReturn);
+                out[cost.length] = new ItemStack(modifier, 1);
+                return out;
+            } else  return  alt  ? cons.requiredItems : cons.requiredAlternate;
+        }
+
+        //find Fabricator
+        // only the 3rd real entry is considered a
+        var rec = (Fabricator)content.blocks().find(b -> b instanceof Fabricator re && re.upgrades.contains(u -> u[1] == this));
+
+        if(rec != null && rec.findConsumer(i -> i instanceof ConsumeItems) instanceof ConsumeItems ci){
+            ItemSeq reqs = new ItemSeq();
+            reqs.add(ci.items);
+
+            if(prevReturn != null){
+                //3rd entry is the real upgrade from, not the inputted
+                var up = rec.upgrades.find(u -> u[1] == this);
+                if(up.length >= 3){
+                    prevReturn[0] = rec.upgrades.find(u -> u[1] == this)[3];
+                    for(var stack : rec.upgrades.find(u -> u[1] == this)[0].getTotalRequirements()){
+                        reqs.add(stack.item, stack.amount);
+                    }
+                } else prevReturn[0] =  rec.upgrades.find(u -> u[1] == this)[0];
+            }
+            if(timeReturn != null){
+                timeReturn[0] = rec.constructTime;
+            }
+            return reqs.toArray();
+        }
+
+        return super.getRequirements(prevReturn, timeReturn);
     };
 
     @Override
@@ -169,13 +224,13 @@ public class NyfalisUnitType extends UnitType {
 
         /*We have a weird tech tree, this just makes it easier for the player's end*/
         if(displayFactory.size >= 1){
-            stats.add(Stat.input, table -> displayFactory.each(fac -> {
+            stats.add(new Stat("olupis-relevant", StatCat.optional), table -> displayFactory.each(fac -> {
                 table.row();
-                table.table(Styles.grayPanel, t -> {
+                table.table(NyfalisColors.infoPanel, t -> {
                     boolean show = (fac instanceof Block b && b.isVisible()) || (fac instanceof  UnitType u && !u.isBanned());
                     if(!fac.unlocked() && (Vars.state.isCampaign() || !Vars.state.isPlaying())) t.image(Icon.lock.getRegion()).tooltip(fac.localizedName).size(25).pad(10f).left().scaling(Scaling.fit);
                     else {
-                        if(show) t.image(fac.fullIcon).size(40).pad(10f).left().scaling(Scaling.fit);
+                        if(show) t.image(fac.uiIcon).size(40).pad(10f).left().scaling(Scaling.fit).get().clicked(()-> ui.content.show(fac));
                         else t.image(Icon.cancel.getRegion()).color(Pal.remove).size(40).pad(10f).left().scaling(Scaling.fit);
                         t.table(info -> {
                             info.add(fac.localizedName).left();
@@ -186,7 +241,7 @@ public class NyfalisUnitType extends UnitType {
                         });
                         t.button("?", Styles.flatBordert, () -> ui.content.show(fac)).size(40f).pad(10).right().grow().visible(fac::unlockedNow);
                     }
-                }).growX().pad(5).row();
+                }).growX().padBottom(5f).padLeft(10f).padRight(10f).row();
             }));
         }
 
@@ -203,16 +258,9 @@ public class NyfalisUnitType extends UnitType {
 
     @Override
     public Unit create(Team team){
-        Unit unit = constructor.get();
+        Unit unit =  super.create(team);
 
-        unit.team = team;
-        unit.setType(this);
-        unit.ammo = ammoCapacity; //fill up on ammo upon creation
         unit.elevation = flying || alwaysBoosts ? 1f : 0;
-        unit.heal();
-        if(unit instanceof TimedKillc u){
-            u.lifetime(lifetime);
-        }
         unit.apply(spawnStatus, spawnStatusDuration);
         if(weaponsStartEmpty)unit.apply(NyfalisStatusEffects.unloaded, 60f); //is now a second bc it won't get synced properly
         return unit;
@@ -220,7 +268,7 @@ public class NyfalisUnitType extends UnitType {
 
     @Override
     public void draw(Unit unit){
-        if(parts.size > 0) updatePrams(unit);
+        if(parts.size > 0) NyfPartParms.nyfparams.set(unit);
 
         super.draw(unit);
     }
@@ -241,13 +289,20 @@ public class NyfalisUnitType extends UnitType {
     }
 
     public float partAmmo(Unit unit){
-        return unit.ammo/ ammoCapacity;
+        return 0.369f;
+//        return unit.ammo/ ammoCapacity;
     }
 
     @Override
     public void drawLight(Unit unit){
         if(lightRadius > 0) Drawf.light(unit.x, unit.y, lightRadius, lightColor, lightOpacity);
         if(secondaryLightRadius > 0) Drawf.light(unit.x, unit.y, secondaryLightRadius, secondaryLightColor, secondaryLightColor.a);
+    }
+
+    @Override
+    public void killed(Unit unit){
+        super.killed(unit);
+        if(deathRegrowChance > 0 &&  Mathf.randomBoolean(deathRegrowChance) &&unit.team ==  state.rules.waveTeam) NyfWorldFuckingHelper.growSprigs(unit.tileOn());
     }
 
     @Override
@@ -267,20 +322,49 @@ public class NyfalisUnitType extends UnitType {
             }
         }
 
-        if(alwaysBoostOnSolid && canBoost && (unit.controller() instanceof CommandAI c && c.command != UnitCommand.boostCommand)){
+        if(alwaysBoostOnSolid && canBoost && (unit.controller() instanceof CommandAI c && !c.hasStance(UnitStance.boost))){
             unit.updateBoosting(unit.onSolid());
         }
+
+        if(payloadDisarms && unit instanceof  Payloadc p && p.hasPayload()){
+            unit.apply(payloadDisarmSE, Time.toSeconds);
+        }
+
     }
 
-    public void updatePrams(Unit unit){
-        NyfPartParms.nyfparams.set(unit.healthf(), unit.team.id, unit.elevation(), partAmmo(unit));
-    }
-
-    public boolean onWater(Unit unit){
+    public static boolean onWater(Unit unit){
         return unit.floorOn().isLiquid;
     }
 
     public boolean onDeepWater(Unit unit){
         return onWater(unit) && unit.floorOn().drownTime > 0;
+    }
+
+    public boolean canUpdatePayload(Unit unit){
+        return payloadUnitsUpdate || (payloadUpdateRequiresStatus && unit.hasEffect(payloadUpdateSE));
+    }
+
+    public void updatePayload(Unit unit){
+
+    }
+
+
+    @Override
+    public void getUnitStances(Unit unit, Seq<UnitStance> out){
+        if(!(unit.controller() instanceof CommandAI ai)) return;
+
+        var current = ai.currentCommand();
+        if(current == NyfalisUnitCommands.nyfalisMineCommand){
+            out.add(UnitStance.mineAuto);
+            for(Item item : indexer.getAllPresentOres()){
+                if(unit.canMine(item) && ((mineFloor && indexer.hasOre(item)) || (mineWalls && indexer.hasWallOre(item)))){
+                    var itemStance = ItemUnitStance.getByItem(item);
+                    if(itemStance != null){
+                        out.add(itemStance);
+                    }
+                }
+            }
+        }
+        else super.getUnitStances(unit, out);
     }
 }

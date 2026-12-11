@@ -1,44 +1,31 @@
 package olupis.content;
 
-import arc.func.Cons;
-import arc.graphics.Color;
-import arc.struct.Seq;
+import arc.*;
+import arc.graphics.*;
+import arc.math.*;
+import arc.math.geom.*;
+import arc.struct.*;
 import arc.util.*;
-import mindustry.content.Planets;
-import mindustry.game.Rules;
-import mindustry.game.Team;
-import mindustry.graphics.Pal;
+import mindustry.content.*;
+import mindustry.game.*;
+import mindustry.graphics.*;
 import mindustry.graphics.g3d.*;
-import mindustry.maps.planet.AsteroidGenerator;
-import mindustry.type.Planet;
-import mindustry.type.Sector;
-import mindustry.world.meta.Env;
+import mindustry.maps.planet.*;
+import mindustry.type.*;
+import mindustry.world.meta.*;
 import olupis.world.planets.*;
 
-import static mindustry.Vars.content;
-
 public class NyfalisPlanets {
-    public static Planet nyfalis, arthin, spelta, system;
+    public static NyfPlanet nyfalis, seredris, vorgin, system;
     private static final Seq<Sector> systemSector = new Seq<>();
     public static final Seq<Planet> planetList = new Seq<>();
 
-    public static Cons<Rules> commonRules = r ->{
-        r.unitCrashDamageMultiplier = 0.25f;
-
-        r.bannedBlocks.clear();
-        r.waveTeam = Team.green;
-
-        r.placeRangeCheck = r.disableOutsideArea = r.staticFog = r.blockWhitelist = false;
-        r.waves = r.showSpawns = r.unitPayloadUpdate = r.coreDestroyClear = r.coreIncinerates = r.fog = r.hideBannedBlocks = true;
-
-        r.env =  Env.oxygen | NyfalisAttributeWeather.nyfalian;
-    };
-
     public  static void LoadPlanets(){
-        /*I Exist so Tech Tree's Item pool is shared among the 3 planets*/
-        system = new Planet("system", Planets.sun, 0.4f){{
-            accessible = visible = unlocked = hasAtmosphere = updateLighting = drawOrbit = false;
-            hideDetails = alwaysUnlocked = true;
+        /*I Exist so Tech Tree's Item pool is shared among the 3 planets
+        * Would have made the diffculity picker here, but its ignored and respective planet is used*/
+        system = new NyfPlanet("system", Planets.sun, 0.4f){{
+            accessible = unlocked = hasAtmosphere = updateLighting = drawOrbit = allowCampaignRules =false;
+            hideDetails = visible =  alwaysUnlocked  = true;
 
             clipRadius = 2f;
             minZoom = 0.7f;
@@ -46,14 +33,32 @@ public class NyfalisPlanets {
             defaultEnv = Env.space;
             icon = "rename";
 
-            sectors.set(systemSector);
+            /*No sector grid here, so sectors are added by hand, otherwise sector presets crash on load (sector % 0)
+            * Slot 0 is swapped for sanctuary in PostLoadPlanet, the rest are easter eggs
+            * A sector's id must equal its index, saves look them up as "system-<id>"*/
+            for(int i = 0; i < 2; i++) sectors.add(new Sector(this, new PlanetGrid.Ptile(i, 0)));
+
             generator = new AsteroidGenerator();
-            meshLoader = () -> new HexMesh(this, 3);
+            meshLoader = () -> {
+
+                Seq<GenericMesh> meshes = new Seq<>();
+                Rand rand = new Rand(id + 2);
+
+                meshes.add(new MatMesh(
+                    new NoiseMesh(this,  69, 1, 0.025f, 2, 0.6f, 0.65f, 20f,
+                    new Color().set(NyfalisBlocks.galenaFloor.mapColor).lerp(Color.black, 0.7f), NyfalisBlocks.mossierStone.mapColor, 3, 0.6f, 0.18f, 0.7f),
+                    new Mat3D().setToTranslation(Tmp.v31.setToRandomDirection(rand).setLength((rand.random(3.52f, 4.27f)))))
+                );
+
+                return new MultiMesh(meshes.toArray(GenericMesh.class));
+            };
+            campaignRuleDefaults = new NyfCampaignRules();
+            campaignRules = new NyfCampaignRules();
         }};
 
-        nyfalis = new Planet("olupis", Planets.sun, 1.1f, 3){{
+        nyfalis = new NyfPlanet("nyfalis", Planets.sun, 1.1f, 3){{
             allowSectorInvasion = allowLaunchLoadout = false;
-            allowWaves = enemyCoreSpawnReplace  = prebuildBase = allowWaveSimulation = hasAtmosphere = true;
+            allowWaves = enemyCoreSpawnReplace  = prebuildBase = hasAtmosphere = allowCampaignRules = true;
 
             totalRadius = 2.7f;
             atmosphereRadIn = 0.01f;
@@ -62,8 +67,8 @@ public class NyfalisPlanets {
             sectorSeed = 2;
             launchCapacityMultiplier = 0.4f;
 
+            setDefRules(this);
             systemSector.add(sectors);
-            ruleSetter = commonRules;
             system.position = this.position;
             defaultCore = NyfalisBlocks.coreRemnant;
             generator = new NyfalisPlanetGenerator() ;
@@ -72,76 +77,110 @@ public class NyfalisPlanets {
             atmosphereColor = Color.valueOf("87CEEB");
             landCloudColor = new Color().set(Color.valueOf("C7E7F1").cpy().lerp(Color.valueOf("D7F5DC"), 0.55f));
             unlockedOnLand.addAll(NyfalisBlocks.coreRemnant, NyfalisItemsLiquid.rustyIron);
-            hiddenItems.addAll(content.items()).removeAll(NyfalisItemsLiquid.nyfalisItems);
             meshLoader = () -> new HexMesh(this, 7);
+
             cloudMeshLoader = () -> new MultiMesh(
-                    new HexSkyMesh(this, 11, 0.7f, 0.13f, 5, new Color().set(Color.valueOf("C7E7F1")).mul(0.9f).a(0.55f), 2, 0.45f, 0.9f, 0.38f),
-                new HexSkyMesh(this, 1, 0.2f, 0.16f, 5, Pal.regen.cpy().lerp(Color.valueOf("D7F5DC"), 0.55f).a(0.55f), 2, 0.45f, 1f, 0.41f)
+                new HexSkyMesh(this, 11, 0.7f, 0.06f, 5, new Color().set(Color.valueOf("C7E7F1")).mul(0.9f).a(0.55f), 2, 0.45f, 0.4f, 0.38f),
+                new HexSkyMesh(this, 1, 0.2f, 0.08f, 5, Pal.regen.cpy().lerp(Color.valueOf("D7F5DC"), 0.55f).a(0.55f), 2, 0.45f, 0.5f, 0.41f)
             );
         }};
 
         //1st moon
-        arthin = new Planet("arthin", NyfalisPlanets.nyfalis, 1.1f, 1){{
-            accessible = alwaysUnlocked = clearSectorOnLose = allowSectorInvasion = updateLighting = allowLaunchSchematics = allowWaveSimulation = true;
+        seredris = new NyfPlanet("seredris", NyfalisPlanets.nyfalis, 0.4f, 1){{
+            accessible = alwaysUnlocked = clearSectorOnLose = allowSectorInvasion = updateLighting = allowLaunchSchematics = allowCampaignRules = true;
 
             startSector = 2;
             lightDstTo = 0.8f;
             lightDstFrom = 0f;
             enemyBuildSpeedMultiplier = 0.4f;
+            orbitRadius = 9f;
+            minZoom = 1.85f;
+            maxZoom = 3.5f;
             icon = "effect";
-            ruleSetter = commonRules;
+            setDefRules(this);
             systemSector.add(sectors);
             defaultCore = NyfalisBlocks.coreRemnant;
-            generator = new ArthinPlanetGenerator();
+            generator = new SeredrisPlanetGenerator();
             defaultEnv = Env.oxygen | NyfalisAttributeWeather.nyfalian;
             iconColor = NyfalisItemsLiquid.condensedBiomatter.color;
-            meshLoader = () -> new HexMesh(this, 5);
-            hiddenItems.addAll(content.items()).removeAll(NyfalisItemsLiquid.nyfalisItems);
+            meshLoader = () -> new HexMesh(this, 4);
+            lightColor = Color.white.cpy().a(0.5f);
+            cloudMeshLoader = () -> new MultiMesh(
+                new HexSkyMesh(this, 11, 0.7f, 0.13f, 5, new Color().set(Color.valueOf("C7E7F1")).mul(0.9f).a(0.35f), 2, 0.45f, 0.9f, 0.38f),
+                new HexSkyMesh(this, 1, 0.2f, 0.16f, 5, Pal.regen.cpy().lerp(Color.valueOf("D7F5DC"), 0.55f).a(0.25f), 2, 0.45f, 1f, 0.41f)
+            );
         }};
 
-        spelta = new Planet("spelta", NyfalisPlanets.nyfalis, 0.9f, 2){{
+        vorgin = new NyfPlanet("vorgin", NyfalisPlanets.nyfalis, 0.37f, 2){{
             //TODO: planet gimmick: mostly attack sectors + you can place a core in any spot
-            clearSectorOnLose = allowSectorInvasion = updateLighting = accessible= allowWaveSimulation = true;
+            clearSectorOnLose = allowSectorInvasion = updateLighting = accessible = allowCampaignRules = true;
 
             startSector = 1;
             enemyBuildSpeedMultiplier = 0.4f;
             icon = "effect";
-            ruleSetter = commonRules;
+            setDefRules(this);
             systemSector.add(sectors);
-            generator = new SpeltaPlanetGenerator();
+            generator = new VorginPlanetGenerator();
             defaultCore = NyfalisBlocks.coreRemnant;
             iconColor = NyfalisBlocks.pinkTree.mapColor;
             defaultEnv = Env.oxygen | NyfalisAttributeWeather.nyfalian;
             meshLoader = () -> new HexMesh(this, 5);
-            hiddenItems.addAll(content.items()).removeAll(NyfalisItemsLiquid.nyfalisItems);
         }};
 
         //TODO: rework the planets generators
-        //TODO: Caves, capture 1, get 2 sectors!
         //TODO: LUMA THEMED ASTEROID
     }
 
+    public static void  setDefRules(Planet planet){
+        setDefRules(planet, true);
+    }
+
+    public static void  setDefRules(Planet planet, boolean full){
+        planet.ruleSetter = r ->{
+            r.unitCrashDamageMultiplier = 0.25f;
+
+            r.bannedBlocks.clear();
+            r.waveTeam = NyfUnitTeamMapper.verdentTeam;
+
+            r.placeRangeCheck = r.disableOutsideArea = r.staticFog = r.blockWhitelist = false;
+            r.waves = r.hideSpawns = r.unitPayloadUpdate = r.coreDestroyClear = r.coreIncinerates = r.fog = r.hideBannedBlocks = true;
+
+            r.env =  Env.oxygen | NyfalisAttributeWeather.nyfalian;
+        };
+
+        if(!full)return;
+        planet.campaignRuleDefaults = new NyfCampaignRules();
+        planet.campaignRules = new NyfCampaignRules();
+        
+        planet.campaignRuleDefaults.fog = true;
+        planet.campaignRuleDefaults.hideSpawns= true;
+        planet.showRtsAIRule = true;
+        planet.campaignRuleDefaults.legacyLaunchPads = true;
+
+    }
+
     public  static void PostLoadPlanet(){
-         Seq<Sector> finalSectors = new Seq<>();
-         finalSectors.add(systemSector.find(t -> t.preset == NyfalisSectors.sanctuary)); //prevents launching at sector 0 of nyfalis if you double tap while system is selected
-         systemSector.remove(t -> t.preset == NyfalisSectors.sanctuary);
-         finalSectors.add(systemSector);
-        system.sectors.set(finalSectors);
-        planetList.add(nyfalis, arthin, spelta, system);
+        //slot 0 becomes sanctuary, prevents launching at sector 0 of nyfalis if you double tap while system is selected
+        //easter egg sectors keep their slots so their index still matches their id
+        Sector sanctuary = systemSector.find(t -> t.preset == NyfalisSectors.sanctuary);
+        systemSector.remove(sanctuary);
+        system.sectors.set(0, sanctuary);
+
+        planetList.add(nyfalis, seredris, vorgin, system);
     }
 
     public static boolean isNyfalianPlanet (Planet planet){
         if (planet == null) return false;
-        if (planet == arthin) return true;
-        if (planet == spelta) return true;
+        if (planet == seredris) return true;
+        if (planet == vorgin) return true;
         return planet == nyfalis;
     }
 
 
     public static void unlockPlanets(){
-        if(nyfalis.alwaysUnlocked && spelta.alwaysUnlocked) return;
+        if(nyfalis.alwaysUnlocked && vorgin.alwaysUnlocked) return;
         nyfalisCheck();
-        speltaCheck();
+        vorginCheck();
     }
 
     public static void nyfalisCheck(){
@@ -152,11 +191,40 @@ public class NyfalisPlanets {
         }
     }
 
-    public static void speltaCheck(){
+    public static void vorginCheck(){
         if(NyfalisSectors.forestOfHope.unlocked()){
-            Log.info("Spelta Check passed!");
-            spelta.quietUnlock();
-            spelta.alwaysUnlocked = spelta.visible = true;
+            Log.info("Vorgin Check passed!");
+            vorgin.quietUnlock();
+            vorgin.alwaysUnlocked = vorgin.visible = true;
+        }
+    }
+
+    public static class NyfPlanet extends Planet{
+
+        public NyfPlanet(String name, Planet parent, float radius){
+            super(name, parent, radius);
+        }
+
+        public NyfPlanet(String name, Planet parent, float radius, int sectorSize){
+            super(name,parent,radius,sectorSize);
+        }
+
+
+        @Override
+        public void loadRules(){
+            campaignRules = Core.settings.getJson(name + "-campaign-rules", CampaignRules.class, () -> campaignRules);
+
+            NyfCampaignRules owo = new NyfCampaignRules();
+            owo.fog = campaignRules.fog;
+            owo.hideSpawns = campaignRules.hideSpawns;
+            owo.sectorInvasion = campaignRules.sectorInvasion;
+            owo.randomWaveAI = campaignRules.randomWaveAI;
+            owo.legacyLaunchPads = campaignRules.legacyLaunchPads;
+            owo.rtsAI =  campaignRules.rtsAI;
+            owo.clearSectorOnLose = campaignRules.clearSectorOnLose;
+            owo.difficulty = campaignRules.difficulty;
+
+            campaignRules = owo;
         }
     }
 }

@@ -1,22 +1,33 @@
 package olupis.content;
 
-import arc.graphics.Color;
-import arc.struct.Seq;
+import arc.*;
+import arc.graphics.*;
+import arc.math.*;
+import arc.struct.*;
 import mindustry.content.*;
 import mindustry.type.*;
 
-import static mindustry.Vars.content;
 import static mindustry.content.Items.*;
 
 public class NyfalisItemsLiquid {
 
-    public static Item condensedBiomatter, rustyIron, iron, cobalt, quartz, alcoAlloy, aluminum, cryoRods, steel, silicatePowder, powerAmmoItem;
-    public static final Seq<Item> nyfalisOnlyItems = new Seq<>(), nyfalisItems = new Seq<>();
+    public static Item
+        //ores
+        rustyIron, iron, cobalt, quartz, alcoAlloy,
+        // other raw
+        condensedBiomatter,
+        // manufactured
+        aluminum, ash,
+        //unit component
+        ironFrame, copperWire, crudeBattery, basicRotor, ironPlate, graphiteFrame, siliconCircuit, ceramicPlating, graphiteCell, electricMotor,
+        //internal
+        powerAmmoItem;
+
+    public static final Seq<Item> nyfalisOnlyItems = new Seq<>(), nyfalisItems = new Seq<>(), nyfalisCompentItems = new Seq<>();
     public static Liquid heavyOil, lightOil, steam, lubricant, emulsiveSlop;
 
     public static  void LoadItems(){
         //region Items
-        /*Texture is from Tech reborn: https://github.com/TechReborn/TechReborn/blob/1.19/src/main/resources/assets/techreborn/textures/item/part/compressed_plantball.png*/
         condensedBiomatter = new Item("condensed-biomatter", Color.valueOf("5a9e70")) {{
             buildable = false;
 
@@ -51,16 +62,84 @@ public class NyfalisItemsLiquid {
             hidden = true;
             charge = 1f;
         }};
+        ash = new Item("ash", Color.valueOf("4B4B4B")){{
+            flammability = 1f;
+        }};
+
+        //endregion
+        //region unit component
 
 
-        nyfalisOnlyItems.addAll(rustyIron,iron,condensedBiomatter,cobalt, quartz, alcoAlloy, aluminum);
+        ironFrame = new Item("iron-frame", Color.valueOf("989AA4")) {{
+            hardness = 1;
+            healthScaling = 0.30f;
+        }};
+
+        copperWire = new Item("copper-wire", Color.valueOf("989AA4")) {{
+            hardness = 1;
+            healthScaling = 0.30f;
+        }};
+
+        crudeBattery = new Item("crude-battery", Color.valueOf("989AA4")) {{
+            hardness = 1;
+            healthScaling = 0.30f;
+            explosiveness = 0.25f;
+        }};
+
+        basicRotor = new Item("basic-rotor", Color.valueOf("989AA4")) {{
+            hardness = 1;
+            healthScaling = 0.30f;
+            explosiveness = 0.25f;
+        }};
+
+        ironPlate = new Item("iron-plate", Color.valueOf("989AA4")) {{
+            hardness = 2;
+            healthScaling = 0.60f;
+        }};
+
+        graphiteFrame = new Item("graphite-frame", Color.valueOf("989AA4")) {{
+            hardness = 2;
+            healthScaling = 0.60f;
+        }};
+
+        ceramicPlating = new Item("ceramic-plating", Color.valueOf("989AA4")) {{
+            hardness = 2;
+            healthScaling = 0.60f;
+        }};
+
+        siliconCircuit = new Item("silicon-circuit", Color.valueOf("989AA4")) {{
+            hardness = 2;
+            healthScaling = 0.60f;
+        }};
+
+        graphiteCell = new Item("graphite-cell", Color.valueOf("989AA4")) {{
+            hardness = 2;
+            healthScaling = 0.60f;
+            explosiveness = 0.45f;
+        }};
+
+        electricMotor = new Item("electric-motor", Color.valueOf("989AA4")) {{
+            hardness = 2;
+            healthScaling = 0.60f;
+            explosiveness = 0.45f;
+        }};
+
+
+        //endregion
+        nyfalisCompentItems.addAll(
+            ironFrame, copperWire, crudeBattery, basicRotor, ironPlate, graphiteFrame, siliconCircuit, ceramicPlating, graphiteCell, electricMotor
+        );
+
+        nyfalisOnlyItems.addAll(
+            rustyIron,iron,condensedBiomatter,cobalt, quartz, alcoAlloy, aluminum
+        );
+        nyfalisOnlyItems.addAll(nyfalisCompentItems);
+
         nyfalisItems.add(nyfalisOnlyItems);
         nyfalisItems.addAll(copper, lead, silicon, graphite, sand, scrap);
 
-        /*.forEach() Crashes mobile*/
-        for (Planet p : content.planets()) {
-            if (!p.name.contains("olupis-")) p.hiddenItems.addAll(NyfalisItemsLiquid.nyfalisOnlyItems);
-        }
+
+
     }
 
     public static void LoadLiquids(){
@@ -79,7 +158,7 @@ public class NyfalisItemsLiquid {
             viscosity = 0.7f;
             flammability = 1.2f;
             explosiveness = 1.3f;
-            heatCapacity = 0.86f;
+            heatCapacity = 0.90f;
             barColor = Color.valueOf("C4AA90");
             effect = NyfalisStatusEffects.lubed;
             boilPoint = 0.65f;

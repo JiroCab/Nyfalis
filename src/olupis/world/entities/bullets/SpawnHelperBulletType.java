@@ -1,36 +1,41 @@
 package olupis.world.entities.bullets;
 
-import arc.Events;
-import arc.math.Mathf;
-import arc.util.Nullable;
-import mindustry.ai.types.MissileAI;
-import mindustry.entities.Mover;
-import mindustry.entities.bullet.BasicBulletType;
-import mindustry.entities.bullet.BulletType;
-import mindustry.game.EventType;
-import mindustry.game.Team;
+import arc.*;
+import arc.func.*;
+import arc.math.*;
+import arc.util.*;
+import mindustry.ai.types.*;
+import mindustry.entities.*;
+import mindustry.entities.bullet.*;
+import mindustry.game.*;
 import mindustry.gen.*;
 import mindustry.type.*;
-import mindustry.world.blocks.ControlBlock;
-import olupis.world.ai.AgressiveFlyingAi;
-import olupis.world.blocks.defence.ItemUnitTurret;
-import olupis.world.entities.units.AmmoLifeTimeUnitType;
+import mindustry.world.blocks.*;
+import olupis.world.blocks.defence.*;
+import olupis.world.blocks.defence.ItemUnitTurret.*;
+import olupis.world.entities.units.*;
+import olupis.world.interfaces.*;
 
 import static mindustry.Vars.*;
 
 public class SpawnHelperBulletType extends BasicBulletType {
-    public boolean hasParent = false, eventMake = true;
+    public boolean hasParent = false, eventMake = true, targetsFlames = false;
     public BulletType alternateType;
     public float unitRange = -1;
+    public @Nullable Cons<Unit> handler = null;
 
+    //This will not make a bullet since it made to help with spawning
     @Override
-    public @Nullable Bullet create(@Nullable Entityc owner, @Nullable Entityc shooter, Team team, float x, float y, float angle, float damage, float velocityScl, float lifetimeScl, Object data, @Nullable Mover mover, float aimX, float aimY) {
+    public @Nullable Bullet create(@Nullable Entityc owner, @Nullable Entityc shooter, Team team, float x, float y, float angle, float damage, float velocityScl, float lifetimeScl, Object data, @Nullable Mover mover, float aimX, float aimY, @Nullable Teamc target) {
         if (spawnUnit != null) {
             //don't spawn units clientside!
             if (!net.client()) {
-                Unit spawned =  spawnUnit instanceof AmmoLifeTimeUnitType al ? al.create(team, unitRange, x, y) : spawnUnit.create(team);
+                Unit spawned =  spawnUnit.create(team);
                 spawned.set(x, y);
                 spawned.rotation = angle;
+
+                if(handler != null) handler.get(spawned);
+
                 //immediately spawn at top speed, since it was launched
                 if (spawnUnit.missileAccelTime <= 0f) spawned.vel.trns(angle, spawnUnit.speed);
                 //assign unit owner
@@ -51,10 +56,12 @@ public class SpawnHelperBulletType extends BasicBulletType {
                 } else if (eventMake && owner instanceof Unit u){
                     Events.fire(new EventType.UnitCreateEvent(spawned, null, u));
                 }
-                if(spawned.controller() instanceof AgressiveFlyingAi ai && hasParent) {
-                    ai.hasParent = true;
-                    if (shooter instanceof Unit unit) ai.parent = unit;
-                    if (shooter instanceof ControlBlock control) ai.parent = control.unit();
+                if(hasParent){
+                    if(shooter instanceof ItemUnitTurretBuild b) b.child = spawned;
+                    if(spawned instanceof AmmoNyf b && shooter instanceof Teamc unit){
+                        if (shooter instanceof ControlBlock control) b.setParent(control.unit());
+                        else b.setParent(unit);
+                    }
                 }
 
 
@@ -70,7 +77,7 @@ public class SpawnHelperBulletType extends BasicBulletType {
 
             //no bullet returned
             return null;
-        } return super.create(owner, shooter, team, x, y, angle, damage, velocityScl, lifetimeScl, data, mover, aimX, aimY);
+        } return super.create(owner, shooter, team, x, y, angle, damage, velocityScl, lifetimeScl, data, mover, aimX, aimY, target);
     }
 
     public UnitType getUnits(boolean alt){
