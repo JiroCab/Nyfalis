@@ -948,8 +948,8 @@ public class NyfalisUnits {
                     under = true;
                     mirror = false;
                     layerOffset = -5;
-                    progress = NyfPartParms.NyfPartProgress.speedP;
-                    moves.add(new PartMove(PartProgress.reload.sustain(0,10,20), 0,0, 360f));
+                    progress = PartProgress.time.loop(10f);
+                    moveRot = 360f;
                 }}
             );
         }};
@@ -1318,21 +1318,12 @@ public class NyfalisUnits {
                    }};
                    parts.addAll(
                        new RegionPart("olupis-serpent-blade"){{
-                           layerOffset = -0.01f;
-                           mirror = false;
-                           under = true;
-                           progress = PartProgress.warmup;
-                       }
-                           @Override
-                           public void draw(PartParams params){
-
-                               if(!Vars.state.isPaused()){
-                                   this.rotation += 10 * progress.get(params);
-                               }
-
-                               super.draw(params);
-                           }
-                       }
+                               layerOffset = -0.01f;
+                               mirror = false;
+                               under = true;
+                               progress = PartProgress.warmup.mul(PartProgress.time).loop(5f);
+                               moveRot = 360f;
+                       }}
                    );
                }},
                 new SnekPointDefence("cleroi-point-defense"){{

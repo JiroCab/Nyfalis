@@ -392,10 +392,9 @@ public class NyfalisTurrets {
                             layer = Layer.legUnit + 0.1f;
                             mirror = false;
                             under = true;
-                            progress = PartProgress.warmup;
                             y = 6;
                             moveY = 8;
-                            moves.add(new PartMove(PartProgress.warmup.sustain(0, 10, 20).loop(1f), 0,0, 360f));
+                            moves.add(new PartMove(PartProgress.warmup.mul(PartProgress.time).loop(5), 0,0, 360f));
                         }}
                 );
             }};

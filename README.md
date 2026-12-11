@@ -7,14 +7,14 @@ With slight lean on RTS Elements and providing pain from the base game has to of
 See [change logs here](https://github.com/JiroCab/Olupis/blob/main/changelog.txt).
 
 # Mod Supports 
-- [TMI support](https://github.com/eb-wilson/toomanyitems) - has recipe providers for the custom blocks
-- [Extremity](https://github.com/WMF-Industries/Extremity) - Unit spitting gimmit supported, early game might be inposible as there isnt early game coolant
+- [TMI support](https://github.com/eb-wilson/toomanyitems) - has recipe providers for the custom building
+- [Extremity](https://github.com/WMF-Industries/Extremity) - Unit spitting gimmic supported, Turrets needing coolant is impossible in early game
 - [Anime units display ](https://github.com/aazamitsu/anime-units-display) - ***(WIP)*** Only gnat has a placeholder sprite, more to come
 
 
 # Building
 
-[Releases](https://github.com/JiroCab/Olupis/releases) for all release versions automatically created from commits to `main` that contain `!release!` in the commit title. (filter for needing to change readm, yml & etc. )
+[Releases](https://github.com/JiroCab/Olupis/releases) for all release versions automatically created from commits to `main` that contain `!release!` in the commit title. (filter for needing to change readme, yml & etc. )
 otherwise use [GitHub Actions](https://github.com/JiroCab/Olupis/actions) for ready to download jars per commit on any branch.
 Jars Based on [Experimental branch](https://github.com/JiroCab/Olupis/tree/experimental) commits can also be found in the discord above
 
@@ -38,7 +38,7 @@ And refer to the [Experimental branch changelog.txt](https://github.com/JiroCab/
 * [Kapzduke](https://github.com/kapzduke) - Sprites
 * [Otamamori](https://github.com/Otamamori917) - Sprites
 * [Catana](https://github.com/Catana791) - Sprites
-* [ItsKirby69](https://github.com/ItsKirby69) - Sprites, Fx
+* [ItsKirby69](https://github.com/ItsKirby69) - Sprites, Fx8
 * slario&asterisk.txt - Maps
 * https://freesound.org/
 

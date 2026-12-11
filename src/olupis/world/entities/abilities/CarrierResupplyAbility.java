@@ -58,7 +58,7 @@ public class CarrierResupplyAbility extends Ability{
     @Nullable public AmmoNyf[] docked;
     IntSeq queue = new IntSeq();
 
-    protected float scanTime, resupplyTime;
+    public float scanTime, resupplyTime;
 
     public CarrierResupplyAbility(int tier, float beam,  float[][] docks){
         this(tier, docks);
@@ -124,7 +124,8 @@ public class CarrierResupplyAbility extends Ability{
                 continue;
             }
 
-            if((resupplyTime += Time.delta) >= resupplyDelay){
+            resupplyTime += Time.delta;
+            if((resupplyTime) >= resupplyDelay){
                 resupplyTime = 0;
                 float hb = 0;
                 if(ae instanceof Hitboxc hu) hb = hu.hitSize();
@@ -147,7 +148,8 @@ public class CarrierResupplyAbility extends Ability{
         }
 
         //Look for new units to dock
-        if((scanTime += Time.delta) >= scanDelay)return;
+        scanTime += Time.delta;
+        if(scanTime >= scanDelay)return;
         scanTime = 0;
         queue.clear();
 
@@ -187,6 +189,7 @@ public class CarrierResupplyAbility extends Ability{
             && ( //Unit Ai check, so it ignores anything that isn't trying to resupply 1st, (aka stop beaming moving empty units via beam)
                 (other.isCommandable() && (other.command().command == NyfalisUnitCommands.nyfalisRetreatCommand || (other.command().command == UnitCommand.moveCommand && other.command().targetPos == null)))
                 || (other.controller() instanceof RetreatAi)
+                || (other.isPlayer())
             )
         ;
     }

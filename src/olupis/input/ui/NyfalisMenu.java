@@ -398,7 +398,7 @@ public class NyfalisMenu{
             NyfalisSounds.shootMicrowave.play();
         }if(Mathf.randomBoolean(0.03f)){
             NyfalisSounds.cascadeDangerWarning.play();
-        } else Sounds.uiButton.play();
+        } //else Sounds.uiButton.play(); //Turns out it does play the audio and rushie is just deaf, but keep it it for the funny
     }
 
     static void audioFeedBack(Runnable run){

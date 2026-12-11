@@ -44,7 +44,7 @@ public class AmmoEnabledUnitClass extends UnitEntity implements AmmoNyf{
         ammo = read.i();
         prevParentId = read.i();
         if(Core.settings.getBool("nyf-debug-read-float")) ammoTime = Math.round(read.f());
-        else ammoTime = ammoTimeOffset();
+        else ammoTime = read.i();
     }
 
     @Override
