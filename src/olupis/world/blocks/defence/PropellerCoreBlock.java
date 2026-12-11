@@ -86,7 +86,7 @@ public class PropellerCoreBlock extends CoreBlock  {
     public void setBars() {
         super.setBars();
         addBar("bar.progress", (PropellerCoreBuild entity) ->
-            entity.currentMode.stats[0] ? new Bar("bar.progress", Pal.ammo,() -> entity.unitProg / unitTimer) :
+            entity.currentMode.stats[0] ? new Bar(Core.bundle.format("bar.progress", entity.unitProg / unitTimer), Pal.ammo,() -> entity.unitProg / unitTimer) :
             entity.currentMode.stats[1] && entity instanceof PropellerCoreTurretBuild tur ? new Bar("stat.reload", Pal.ammo,() -> tur.reloadF() ) :
             //entity.currentMode().stats[3] ? new Bar("bar.progress", Pal.ammo,() -> entity.unitProg / unitTimer) :
 
@@ -114,11 +114,13 @@ public class PropellerCoreBlock extends CoreBlock  {
             table.table(Styles.grayPanel, b -> {
                 b.image(spawns.uiIcon).size(40).pad(10f).left().scaling(Scaling.fit);
                 b.table(info -> {
-                    info.add(spawns.localizedName).left();
+                    info.add(spawns.localizedName + " x" + unitAmount).left();
                     if(Core.settings.getBool("console")){
                         info.row();
                         info.add(spawns.name).left().color(Color.lightGray);
                     }
+                    info.row();
+                    info.add(Iconc.units + " [accent]" + Math.round(unitPowerCost * 60f) + Iconc.power ).left().color(Color.lightGray);
                 });
                 b.button("?", Styles.flatBordert, () -> ui.content.show(spawns)).size(40f).pad(10).right().grow().visible(() -> spawns.unlockedNow());
             }).growX().pad(5).row();
@@ -456,7 +458,8 @@ public class PropellerCoreBlock extends CoreBlock  {
             super.read(read, revision);
             if(revision >= 1){
                 if(revision >= 3 ){
-                    currentMode = modes.find( m -> Objects.equals(m.name, read.str()));
+                    String in = read.str();
+                    currentMode = modes.find( m -> Objects.equals(m.name, in));
 
                 } else currentMode = modes.get(read.i());
 
