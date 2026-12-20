@@ -3505,21 +3505,21 @@ public class NyfalisUnits {
             @Override
             public void update(Unit unit){
                 //note: ladar block also tp's to the target to reduce stuttering
-                if(unit instanceof AmmoEnabledUnitClass ae && ae.parent() != null && ae.parent instanceof LadarBuild r && r.target != null) ae.set(r.target);
+                if(unit instanceof AmmoEnabledUnitClass ae && ae.parent() != null && ae.parent instanceof LadarBuild r && r.target != null) r.moveSlave();
                 super.update(unit);
             }
 
             @Override
             public void draw(Unit unit){
-                    if(Core.settings.getBool("nyfalis-debug")){
-                        Tmp.v1.set(player.mouseX(), player.mouseY());
-                        if(unit.within(Tmp.v1, 50f)){
-                            Draw.z(Layer.flyingUnit);
-                            Draw.color(unit.team.color);
-                            Draw.rect(Icon.eye.getRegion(), unit.x, unit.y, unit.rotation - 90);
-                            Draw.reset();
-                        }
+                if(Core.settings.getBool("nyfalis-debug")){
+                    Tmp.v1.set(player.mouseX(), player.mouseY());
+                    if(unit.within(Tmp.v1, 50f)){
+                        Draw.z(Layer.flyingUnit);
+                        Draw.color(unit.team.color);
+                        Draw.rect(Icon.eye.getRegion(), unit.x, unit.y, unit.rotation - 90);
+                        Draw.reset();
                     }
+                }
             }
         };
 

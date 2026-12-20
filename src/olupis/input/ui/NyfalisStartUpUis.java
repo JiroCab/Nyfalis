@@ -39,7 +39,7 @@
 
     public class NyfalisStartUpUis {
     public static Table debugTable = new Table();
-    
+
     public static void  disclaimerDialog(){
         BaseDialog dialog = new BaseDialog("@nyfalis-disclaimer.name");
         dialog.centerWindow();

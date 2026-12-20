@@ -17,6 +17,8 @@ import mindustry.world.*;
 import mindustry.world.blocks.defense.*;
 import mindustry.world.meta.*;
 import olupis.world.*;
+import olupis.world.entities.entities.*;
+import olupis.world.entities.units.*;
 
 import static mindustry.Vars.*;
 import static olupis.world.NyfWorldFuckingHelper.bestEnemyFog;
@@ -44,7 +46,8 @@ public class Ladar extends Radar {
         decayDelay = -1,
         minHealth = 1,
         /*Time before we pick a new target*/
-        spotRetargeting = Math.round(Time.toSeconds * 2.5f)
+        spotRetargeting = Math.round(Time.toSeconds * 2.5f),
+        spotRandomDelays = Math.round(Time.toSeconds)
     ;
     public StatusEffect spotted = StatusEffects.none;
     public Ladar(String name){
@@ -99,17 +102,21 @@ public class Ladar extends Radar {
                 }
 
                 if(slave != null){
+                    if(slave instanceof AmmoEnabledUnitClass ae &&(ae.parent != this)) ae.setParent(this);
+
                     if(efficiency <= minEffReveal) slave.kill();
                     //note: ladar helper also tp's to the target to reduce stuttering
-                    else if(target != null) slave.set(target);
-                    else slave.set(x,y);
+                    else moveSlave();
                 }
             }
 
             retarget--;
+           if( Units.invalidateTarget(target, team, x, y)) target = null;
+
             if(target == null || retarget <= 0){
-                target = bestEnemyFog(team, this.x, this.y, spotRange * tilesize, u -> !u.dead && (!u.hasEffect(spotted) || u.getDuration(spotted) <= spottedDuration * 0.5f), UnitSorts.strongest);
-                retarget = spotRetargeting;
+                Posc search = bestEnemyFog(team, this.x, this.y, spotRange * tilesize, u -> !u.dead && (u == target || (!u.hasEffect(spotted) || u.getDuration(spotted) <= spottedDuration * 0.5f)), UnitSorts.strongest);
+                if(search != null) target = search;
+                retarget = spotRetargeting + Mathf.random(spotRandomDelays);
             }
 
             if(spotted != StatusEffects.none && target != null && target instanceof Statusc st) st.apply(spotted, spottedDuration);
@@ -124,6 +131,12 @@ public class Ladar extends Radar {
                 maxHealth = maxHp;
             }
             super.updateTile(); //cant be bothered
+        }
+
+        public void moveSlave(){
+            if(slave == null) return;
+            if(target != null) slave.set(Mathf.lerpDelta(slave.x, target.x(), 0.8f), Mathf.lerpDelta(slave.y, target.y(), 0.8f));
+            else slave.set(x, y);
         }
 
         public float decay(){
