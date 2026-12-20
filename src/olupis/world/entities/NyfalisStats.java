@@ -104,8 +104,7 @@ public class NyfalisStats extends StatValues {
                                             if(Core.bundle.getOrNull(parent + "." +t.name) == null){
                                                 sepLeftWrapFit(bt, (mb.mine.description));
                                             }else {
-                                                sepLeftWrap(bt, (Core.bundle.get(parent + "." +t.name)));
-
+                                                sepLeftWrapFit(bt, (Core.bundle.get(parent + "." +t.name)));
                                             }
                                             if(Core.settings.getBool("console")) sepLeft(bt, ("[lightgray]" + mb.mine.name));
                                             if(mb.createChance){
@@ -140,7 +139,7 @@ public class NyfalisStats extends StatValues {
                                                     bt.table(it -> {
                                                         it.left().defaults().left();
 
-                                                        it.add("[accent]"+ob.fragBullets + "[][lightgray]"+ Core.bundle.get("unit.pershot"));
+                                                        it.add("[accent]"+ob.fragBullets + "[][lightgray]"+ Core.bundle.get("unit.pershot")+":");
                                                         it.button(Icon.downOpen, Styles.emptyi, () -> coll.toggle(false)).update(i -> i.getStyle().imageUp = (!coll.isCollapsed() ? Icon.upOpen : Icon.downOpen)).size(8).padLeft(16f).expandX();
                                                     });
                                                     bt.row();
@@ -228,9 +227,7 @@ public class NyfalisStats extends StatValues {
                         }
 
                         if (parent != null && Core.bundle.has(parent + "." + t.name)) {
-                            bt.table(info -> {
-                                info.add(Core.bundle.get(parent + "." + t.name)).padRight(10).left().top();
-                            }).row();
+                            sepLeftWrapFit(bt, Core.bundle.get(parent + "." + t.name));
                         }
 
                         if (type.damage > 0 && (type.collides || type.splashDamage <= 0)) {
@@ -479,8 +476,8 @@ public class NyfalisStats extends StatValues {
 
     private static void sepLeftWrapFit(Table table, String text){
         table.table(te -> {
-            te.labelWrap(text).fillX().left();
-        }).growX().row();
+            te.labelWrap(text).uniformX().growY().wrapLabel(true).wrap().padLeft(5).padRight(3f).left();
+        }).maxWidth(350f).growX().row();
     }
 
     private static void title(Table table, String text, TextureRegion icon){
