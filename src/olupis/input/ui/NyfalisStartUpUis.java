@@ -12,6 +12,7 @@
     import arc.struct.*;
     import arc.util.*;
     import mindustry.*;
+    import mindustry.ai.types.*;
     import mindustry.content.*;
     import mindustry.core.*;
     import mindustry.editor.*;
@@ -24,6 +25,8 @@
     import mindustry.ui.*;
     import mindustry.ui.dialogs.*;
     import mindustry.ui.fragments.*;
+    import mindustry.ui.fragments.HintsFragment.*;
+    import mindustry.world.meta.*;
     import olupis.*;
     import olupis.content.*;
     import olupis.input.*;
@@ -36,40 +39,7 @@
 
     public class NyfalisStartUpUis {
     public static Table debugTable = new Table();
-
-    public static void  debugDialog(){
-        //debuging DONOT in full release
-        BaseDialog dialog = new BaseDialog("@nyfalis-disclaimer.name");
-        dialog.centerWindow();
-
-        //NyfalisStartUpUis.debugDialog()
-        dialog.cont.setOrigin(Align.center);
-        dialog.cont.table(t -> {
-            t.defaults().center().scaling(Scaling.bounded);
-
-            int[] row = {0, 0};
-            for(int i = 0; i < 204; i++){
-                int fi = i;
-
-                t.button(Icon.play, () -> {
-                    Sounds.getSound(row[1]).stop();
-                    Sounds.getSound(fi).play();
-                    row[1] = fi;
-                }).tooltip(i +  "");
-                row[0]++;
-                if(row[0] >= 10){
-                    row[0] = 0;
-                    t.row();
-                }
-            }
-
-        }).center().top().row();
-
-        dialog.cont.button("@back", Icon.left, dialog::hide).padTop(-1f).size(220f, 55f).bottom();
-        dialog.closeOnBack();
-        dialog.show();
-    }
-
+    
     public static void  disclaimerDialog(){
         BaseDialog dialog = new BaseDialog("@nyfalis-disclaimer.name");
         dialog.centerWindow();
@@ -266,92 +236,89 @@
 
     }
 
-
     public static void loadHints(){
-        ui.hints.hints.addAll(
-            new HintsFragment.Hint() {
-                @Override
-                public String name() {return "hint.nyflais-command";}
-
-                @Override
-                public String text() {return Core.bundle.get("hint.nyflais-command.text");}
-
-                @Override
-                public boolean complete() {return Binding.commandMode.value.key != Binding.boost.value.key;}
-
-                @Override
-                public boolean show() {return Binding.commandMode.value.key == Binding.boost.value.key;}
-
-                @Override
-                public int order() {return 5;}
-
-                @Override
-                public boolean valid() {return !Vars.mobile ||  control.input instanceof DesktopInput;}
-            },new HintsFragment.Hint() {
-                @Override
-                public String name() {return "hint.nyflais-end-of-content";}
-
-                @Override
-                public String text() {return Core.bundle.get("hint.nyflais-end-of-content.text");}
-
-                @Override
-                public boolean complete() {return state.isCampaign() &&  (state.getPlanet() == NyfalisPlanets.nyfalis || state.getPlanet() == NyfalisPlanets.vorgin);}
-
-                @Override
-                public boolean show() {return state.isCampaign() && (state.getPlanet() == NyfalisPlanets.nyfalis || state.getPlanet() == NyfalisPlanets.vorgin);}
-
-                @Override
-                public int order() {return 6;}
-
-                @Override
-                public boolean valid() {return true;}
-            }, new HintsFragment.Hint() {
-                @Override
-                public String name() {return "hint.nyflais-optional-sectors";}
-
-                @Override
-                public String text() {return Core.bundle.get("hint.nyflais-optional-sectors.text");}
-
-                @Override
-                public boolean complete() {return state.isCampaign() && NyfalisPlanets.isNyfalianPlanet(state.getPlanet()) && state.getSector().preset == null && state.getSector().isCaptured() ;}
-
-                @Override
-                public boolean show() {return state.isCampaign() &&  NyfalisPlanets.isNyfalianPlanet(state.getPlanet()) && state.getSector().preset == null;}
-
-                @Override
-                public int order() {return 7;}
-
-                @Override
-                public boolean valid() {return true;}
-            }, new HintsFragment.Hint() {
-                int prev = -1;
-                @Override
-                public String name() {return "hint.nyflais-command-append";}
-
-                @Override
-                public String text() {return Core.bundle.get("hint.nyflais-command-append.text");}
-
-                public boolean yes(){
-                    prev = control.input.selectedUnits.size;
-                    return control.input.commandMode && control.input.selectedUnits.size > 0 && control.input.selectedUnits.contains( u -> NyfalisUnitCommands.hasAppend.contains(u.command().command));
-                }
-
-                @Override
-                public boolean complete() {return  yes() && Core.input.keyDown(Binding.boost) && prev != control.input.selectedUnits.size;}
-
-                @Override
-                public boolean show() {
-                    return yes();
-                }
-
-                @Override
-                public int order() {return 8;}
-
-                @Override
-                public boolean valid() {return true;}
-            }
-        );
+        ui.hints.hints.addAll(nyfalisHints.values());
     }
+
+    public enum nyfalisHints implements Hint{
+        // values
+            nyfalisCommand(visibleDesktop, () -> Binding.commandMode.value.key != Binding.boost.value.key),
+            nyfalisCommandAppend(visibleAll, () -> !(control.input.commandMode && control.input.selectedUnits.size > 0 && control.input.selectedUnits.contains(u -> NyfalisUnitCommands.hasAppend.contains(u.command().command)))),
+            nyfalisEndContent(visibleAll, () -> !(state.isCampaign() && (state.getPlanet() == NyfalisPlanets.nyfalis || state.getPlanet() == NyfalisPlanets.vorgin))),
+            nyfalisOptionalSectors(visibleAll, () ->!(state.isCampaign() &&  NyfalisPlanets.isNyfalianPlanet(state.getPlanet()) && state.getSector().preset == null ))
+        ;
+
+        @Nullable
+        String text;
+        int visibility = visibleAll;
+        Hint[] dependencies = {};
+        boolean finished, cached;
+        Boolp complete, shown = () -> true;
+
+        nyfalisHints(Boolp complete){
+        this.complete = complete;
+    }
+
+        nyfalisHints(int visiblity, Boolp complete){
+            this(complete);
+            this.visibility = visiblity;
+        }
+
+        nyfalisHints(Boolp shown, Boolp complete){
+            this(complete);
+            this.shown = shown;
+        }
+
+        nyfalisHints(int visiblity, Boolp shown, Boolp complete){
+            this(complete);
+            this.shown = shown;
+            this.visibility = visiblity;
+        }
+
+        @Override
+        public boolean finished(){
+            if(!cached){
+                cached = true;
+                finished = Core.settings.getBool(name() + "-hint-done", false);
+            }
+            return finished;
+        }
+
+        @Override
+        public void finish(){
+            Core.settings.put(name() + "-hint-done", finished = true);
+        }
+
+        @Override
+        public String text(){
+            if(text == null){
+                text = Vars.mobile && Core.bundle.has("hint." + name() + ".mobile") ? Core.bundle.get("hint." + name() + ".mobile") : Core.bundle.get("hint." + name());
+                if(!Vars.mobile) text = text.replace("tap", "click").replace("Tap", "Click");
+            }
+            return UI.formatIcons(text);
+        }
+
+        @Override
+        public boolean complete(){
+            return complete.get();
+        }
+
+        @Override
+        public boolean show(){
+            return shown.get() && (dependencies.length == 0 || !Structs.contains(dependencies, d -> !d.finished()));
+        }
+
+        @Override
+        public int order(){
+            return ordinal();
+        }
+
+        @Override
+        public boolean valid(){
+            return (Vars.mobile && (visibility & visibleMobile) != 0) || (!Vars.mobile && (visibility & visibleDesktop) != 0);
+        }
+    }
+
     public static void nyfAdditionalRules(CustomRulesDialog in){
         NyfRules nyfRule= new NyfRules();
         Seq<Runnable> additionalSetup = Reflect.get(in, "additionalSetup");
