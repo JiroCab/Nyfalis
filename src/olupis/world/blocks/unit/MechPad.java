@@ -88,7 +88,7 @@ public class MechPad extends Block {
     @Override
     public void setBars(){
         super.setBars();
-        addBar("bar.progress", (MechPadBuild entity) -> new Bar( () -> Core.bundle.format("bar.progress", Strings.autoFixed(entity.buildProg / buildDelay * 100f, 0)), Pal.ammo, () -> entity.slave != null ? 1 : 1 - (entity.buildProg / buildDelay)));
+        addBar("bar.progress", (MechPadBuild entity) -> new Bar( () -> Core.bundle.format("bar.progress", Strings.autoFixed(entity.buildProg / buildDelay * 100f, 0)), () ->Pal.ammo, () -> entity.slave != null ? 1 : 1 - (entity.buildProg / buildDelay)));
     }
 
     public class MechPadBuild extends Building implements Moduleable, ControlBlock{

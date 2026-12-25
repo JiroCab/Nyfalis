@@ -116,7 +116,7 @@ public class ItemUnitTurret extends NyfalisItemTurret{
             addBar("modules", (ItemUnitTurretBuild entity) -> entity.modules.size <= 0 ? null : new Bar("bar.power", Pal.ammo,() -> Mathf.clamp(entity.moduleEfficiency() / entity.modules.size)));
         }
 
-        addBar("bar.progress", (ItemUnitTurretBuild entity) -> new Bar( () -> Core.bundle.format("bar.progress", Strings.autoFixed(entity.reloadCounter / reload * 100f, 0)), Pal.ammo,() -> entity.reloadCounter / reload));
+        addBar("bar.progress", (ItemUnitTurretBuild entity) -> new Bar( () -> Core.bundle.format("bar.progress", Strings.autoFixed(entity.reloadCounter / reload * 100f, 0)), () -> Pal.ammo,() -> entity.reloadCounter / reload));
 
         addBar("units", (ItemUnitTurretBuild e) -> e.peekAmmo() == null || e.getUnit() != null &&  !e.getUnit().useUnitCap ? null : new Bar(() ->
                 e.getUnit() == null ? "[lightgray]" + Iconc.cancel :
