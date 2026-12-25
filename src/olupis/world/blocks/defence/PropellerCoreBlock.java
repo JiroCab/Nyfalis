@@ -28,13 +28,17 @@ import mindustry.world.meta.*;
 import olupis.content.*;
 import olupis.world.*;
 import olupis.world.blocks.defence.PropellerCoreTurret.*;
+import olupis.world.blocks.turret.*;
+import olupis.world.blocks.turret.LineOfSightItemTurret.*;
+import olupis.world.blocks.turret.TurretModes.*;
+import olupis.world.interfaces.*;
 
 import java.util.*;
 
 import static mindustry.Vars.*;
 import static olupis.content.NyfUnitTeamMapper.nyfAndBaseTeam;
 
-public class PropellerCoreBlock extends CoreBlock  {
+public class PropellerCoreBlock extends CoreBlock implements TurretModeable{
     public TextureRegion blur;
     public boolean singleBlade = false;
     public float rotateSpeed = 7f, offset = 10f, unitTimer = 60f * 35, unitPowerCost = 100;
@@ -94,7 +98,6 @@ public class PropellerCoreBlock extends CoreBlock  {
             null);
     }
 
-
     @Override
     public void setStats(){
         super.setStats();
@@ -141,6 +144,23 @@ public class PropellerCoreBlock extends CoreBlock  {
         }
 
 
+    }
+
+    @Override
+    public Seq<TurretMode> modes(){
+        return TurretModes.modeTypes[2];
+    }
+
+    @Override
+    public void setMode(Building build, TurretMode mode){
+        if(build instanceof PropellerCoreBuild a){
+
+            if(mode == null){
+                a.currentMode = modes.first();
+                return;
+            }
+            a.currentMode = modes.find(m -> m.name.replace("mode-", "").equals(mode.name.replace("mode-core-", "")));
+        }
     }
 
 
@@ -359,7 +379,8 @@ public class PropellerCoreBlock extends CoreBlock  {
                     t.defaults().center();
                     t.image().color(team.color.cpy().lerp(Color.black, 0.25f).a(0.55f)).height(2f).center().growX().row();
                 }).visible(() -> currentMode.stats[0]).growX().row();
-                par.collapser(ta -> {
+
+                par.table(ta -> {
                     ta.table( t ->{
                         ta.background(Styles.black6);
                         var cmd = new ButtonGroup<ImageButton>();
@@ -380,7 +401,7 @@ public class PropellerCoreBlock extends CoreBlock  {
                             }
                         }
                     });
-                },() -> currentMode.stats[0]).row();
+                }).update(u -> u.visible(() ->currentMode.stats[0])).row();
 
                 par.table(t ->{
                     if(state.rules.coreBuildAndConfig && (team != state.rules.defaultTeam || team.cores().size != 1)){
@@ -421,9 +442,12 @@ public class PropellerCoreBlock extends CoreBlock  {
 
         /*Config calls are now a functions. as game confuse if two configs with ints crashie
         * This allows for Growing core to have configs for species and mode*/
-        public void configMode(CoreMode mode) {
+        public void configMode(CoreMode cm) {
+            CoreMode mode = cm == null ? modes.first() : cm;
             currentMode = mode;
 
+            //Stupid Translation layer bc im too lazy to make a custom packet for core modes lmao -Rushie
+            TurretModes.handleMode(this, modes().find( m -> m.name.replace("mode-core-", "").equals(mode.name.replace("mode-", ""))));
             configure(mode.name);
         }
 

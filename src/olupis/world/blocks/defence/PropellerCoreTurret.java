@@ -21,11 +21,15 @@ import mindustry.graphics.*;
 import mindustry.logic.*;
 import mindustry.ui.*;
 import mindustry.world.meta.*;
+import olupis.world.blocks.turret.*;
+import olupis.world.blocks.turret.LineOfSightItemTurret.*;
+import olupis.world.blocks.turret.TurretModes.*;
+import olupis.world.interfaces.*;
 
 import static mindustry.Vars.*;
 
 /*CoreBlock  & PowerTurret's very horrible offspring*/
-public class PropellerCoreTurret extends PropellerCoreBlock {
+public class PropellerCoreTurret extends PropellerCoreBlock implements TurretModeable{
     /*Refer to Turret for what these do*/
     public final int timerTarget = timers++, recoils = -1;
     public final static float logicControlCooldown = 60 * 2;
@@ -141,6 +145,13 @@ public class PropellerCoreTurret extends PropellerCoreBlock {
         //doesn't handle drag
         shootType.lifetime = (realRange + margin) / shootType.speed;
     }
+
+
+    @Override
+    public Seq<TurretMode> modes(){
+        return TurretModes.modeTypes[3];
+    }
+
 
     public class PropellerCoreTurretBuild extends PropellerCoreBuild {
         public @Nullable Posc target;

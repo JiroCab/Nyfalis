@@ -10,6 +10,9 @@ import mindustry.*;
 import mindustry.gen.*;
 import mindustry.ui.*;
 import mindustry.world.*;
+import mindustry.world.blocks.defense.turrets.*;
+import olupis.world.entities.packets.*;
+import olupis.world.interfaces.*;
 
 //Generic Class Used for all Kinds of modes for simplicty sake
 public class TurretModes{
@@ -19,7 +22,12 @@ public class TurretModes{
         modeGroundOnly = new TurretMode("mode-groundOnly", u ->  !u.isFlying() && !u.dead, b -> false),
 
         //Line of sight  Modes
-        modeLineOfSight = new TurretMode("mode-lineOfSight")
+        modeLineOfSight = new TurretMode("mode-lineOfSight"),
+
+        //Core Modes, just to handle net stuff
+        modeCoreStorage= new TurretMode("mode-core-storage"),
+        modeCoreFactory = new TurretMode("mode-core-factory"),
+        modeCoreTurret= new TurretMode("mode-core-turret")
 
 
     ;
@@ -35,7 +43,11 @@ public class TurretModes{
     public static final Seq<TurretMode>[] modeTypes = new Seq[]{
         Seq.with(modeNormal, modeAirOnly, modeGroundOnly),
         Seq.with(modeLineOfSight, modeNormal),
+        Seq.with(modeCoreStorage, modeCoreFactory),
+        Seq.with(modeLineOfSight, modeCoreFactory, modeCoreTurret)
     };
+
+    public static final Seq<TurretMode> allModes = new Seq<>();
 
     public static TurretMode findMode(String read, Seq<TurretMode> modes){
         TurretMode out = modes.find(b->b.name.equals(read));
@@ -56,9 +68,9 @@ public class TurretModes{
                     for(int i= 0; i < m.size; i++){
                         TurretMode ii = m.get(i);
                         ImageButton button = t.button(ii.icon, Styles.clearNoneTogglei, 45f, () -> {
-                            Call.tileConfig(Vars.player, build, ii);
+                            handleMode(build, ii);
                             rebuild[0].run();
-                            build.deselect();
+
                         }).scaling(Scaling.bounded).group(group).get();
 
                         button.update(() -> button.setChecked(mode == ii));
@@ -68,6 +80,19 @@ public class TurretModes{
             };
             rebuild[0].run();
         });
+    }
+
+    public static void handleMode(Building build, TurretMode tm){
+        if(build.block instanceof TurretModeable a){
+            a.setMode(build, tm);
+
+            TurretMode ii = tm == null ? a.modes().first() : tm;
+            Vars.net.send(new SetTurretModePacket(build, ii.name), true);
+
+            build.configure(ii.name);
+        }
+
+        build.deselect();
     }
 
     public static class TurretMode{
@@ -100,11 +125,14 @@ public class TurretModes{
             this.icon = icon;
         }
 
-
         public String String(){
             return name;
         }
 
-        TurretMode(){}
+        TurretMode(){
+            allModes.add(this);
+        }
+
+
     }
 }

@@ -33,6 +33,10 @@ public class LineOfSightLiquidTurret extends  NyfalisLiquidTurret implements Tur
         return TurretModes.modeTypes[1];
     }
 
+    @Override
+    public void setMode(Building build, TurretMode mode){
+        if(build instanceof LineOfSightLiquidTurretBuild a) a.mode = mode;
+    }
 
     public class LineOfSightLiquidTurretBuild extends NyfalisLiquidTurretBuild{
         public TurretMode mode = modes().first();

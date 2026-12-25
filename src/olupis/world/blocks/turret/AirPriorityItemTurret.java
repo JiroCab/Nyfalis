@@ -14,6 +14,7 @@ import mindustry.gen.*;
 import mindustry.graphics.*;
 import mindustry.ui.*;
 import olupis.world.*;
+import olupis.world.blocks.turret.LineOfSightItemTurret.*;
 import olupis.world.blocks.turret.TurretModes.*;
 import olupis.world.interfaces.*;
 
@@ -37,6 +38,11 @@ public class AirPriorityItemTurret extends NyfalisItemTurret implements TurretMo
     @Override
     public Seq<TurretMode> modes(){
         return TurretModes.modeTypes[0];
+    }
+
+    @Override
+    public void setMode(Building build, TurretMode mode){
+        if(build instanceof AirPriorityTurretItemBuild a) a.mode = mode;
     }
 
     @Override
