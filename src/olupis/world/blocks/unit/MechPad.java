@@ -12,16 +12,19 @@ import arc.util.io.*;
 import mindustry.ai.*;
 import mindustry.content.*;
 import mindustry.entities.*;
+import mindustry.game.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
 import mindustry.type.*;
 import mindustry.ui.*;
 import mindustry.world.*;
 import mindustry.world.blocks.*;
+import mindustry.world.draw.*;
 import mindustry.world.meta.*;
 import olupis.content.*;
 import olupis.world.*;
 import olupis.world.blocks.defence.Articulator.*;
+import olupis.world.blocks.defence.ItemUnitTurret.*;
 import olupis.world.entities.*;
 import olupis.world.interfaces.*;
 
@@ -29,14 +32,18 @@ import static mindustry.Vars.*;
 
 public class MechPad extends Block {
     public UnitType type = NyfalisUnits.scarab;
-    public float unPowerThreshold = 0.3f;
-    public float lowPowerThreshold = 0.7f;
+    public float
+        unPowerThreshold = 0.3f,
+        lowPowerThreshold = 0.7f,
+        buildDelay  = Time.toSeconds * 2f;
+        ;
     public StatusEffect lowPowerStatus = StatusEffects.slow;
     public StatusEffect unPowerStatus = StatusEffects.unmoving;
     public StatusEffect alternateStatus = NyfalisStatusEffects.alternate;
     public @Nullable String boosterDesc;
     public int minAltTier = 2, maxAltTier = Integer.MAX_VALUE;
     public Seq<UnitCommand> blackListed = Seq.with(UnitCommand.moveCommand, UnitCommand.enterPayloadCommand);
+    public  TextureRegion topRegion, radarRegion;
 
     @Override
     public void setStats(){
@@ -66,8 +73,27 @@ public class MechPad extends Block {
         boosterDesc = Core.bundle.getOrNull(getContentType() + "." + this.name + ".asBoost");
     }
 
+    @Override
+    public void load(){
+        topRegion = Core.atlas.find(name + "-top", "olupis-construct-bottom");
+        radarRegion = Core.atlas.find(name + "-radar", "olupis-hive-radar");
+        super.load();
+    }
+
+    @Override
+    public TextureRegion[] icons(){
+        return new TextureRegion[]{ topRegion, radarRegion, region, radarRegion};
+    }
+
+    @Override
+    public void setBars(){
+        super.setBars();
+        addBar("bar.progress", (MechPadBuild entity) -> new Bar( () -> Core.bundle.format("bar.progress", Strings.autoFixed(entity.buildProg / buildDelay * 100f, 0)), Pal.ammo, () -> entity.slave != null ? 1 : 1 - (entity.buildProg / buildDelay)));
+    }
+
     public class MechPadBuild extends Building implements Moduleable, ControlBlock{
         public int readUnitId = -1;
+        public float buildProg = 0;
         public Seq<ArticulatorBuild> modules = new Seq<>();
         public @Nullable Unit slave;
         //Don't bother saving this in the block since it should be saved with the unit anyway, unless the unit isnt alive then ughh fuck
@@ -90,8 +116,11 @@ public class MechPad extends Block {
                 if(slave != null || !net.client()) readUnitId = -1;
             }
 
-            if(slave == null && Units.canCreate(team, type) && efficiency > unPowerThreshold){
+            if(buildProg >= 0 && slave == null) --buildProg;
+
+            if(slave == null &&  buildProg <= 0 && Units.canCreate(team, type) && efficiency > unPowerThreshold){
                 if(!net.client()){
+                    buildProg = buildDelay;
                     slave = type.create(team);
                     slave.set(x, y);
                     slave.rotation = 90f;
@@ -161,7 +190,7 @@ public class MechPad extends Block {
         }
 
         public byte version() {
-            return 2;
+            return 3;
         }
 
         @Override
@@ -169,6 +198,15 @@ public class MechPad extends Block {
             super.read(read, revision);
 
             if(revision >= 1)readUnitId = read.i();
+            if(revision >=3) buildProg = read.f();
+        }
+
+        @Override
+        public void write(Writes write) {
+            super.write(write);
+
+            write.i(slave == null ? -1 : slave.id);
+            write.f(buildProg);
         }
 
         @Override
@@ -198,16 +236,22 @@ public class MechPad extends Block {
         }
 
         @Override
-        public void onRemoved(){
-            if(slave != null) NyfWorldFuckingHelper.callTimeOut(unit());
-            super.onRemoved();
+        public void draw(){
+            Draw.rect(topRegion, this.x, this.y, this.drawrot());
+            Draw.draw(Layer.blockOver, () ->{
+                if(slave != null)Draw.rect(radarRegion, this.x, this.y, angleTo(slave));
+                else {
+                    Drawf.construct(this, type.fullIcon != null ? type.fullIcon : type.region, team.color, drawrot(),buildProg / buildDelay,buildProg / buildDelay,buildProg / buildDelay);
+                }
+            });
+
+            super.draw();
         }
 
         @Override
-        public void write(Writes write) {
-            super.write(write);
-
-            write.i(slave == null ? -1 : slave.id);
+        public void onRemoved(){
+            if(slave != null) NyfWorldFuckingHelper.callTimeOut(unit());
+            super.onRemoved();
         }
 
     }

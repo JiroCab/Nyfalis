@@ -80,7 +80,7 @@ public class Replicator extends PayloadBlock {
         super.setBars();
         removeBar("units");
 
-        addBar("bar.progress", (ReplicatorBuild entity) -> new Bar("bar.progress", Pal.ammo,() -> entity.dynamicDelay / entity.delayTimer));
+        addBar("bar.progress", (ReplicatorBuild entity) -> new Bar(() -> Core.bundle.format("bar.progress", Strings.autoFixed(entity.dynamicDelay / entity.delayTimer* 100f, 0)), Pal.ammo,() -> entity.dynamicDelay / entity.delayTimer));
         addBar("units", (ReplicatorBuild e) -> {
             if(e.config == null) return null ;
             UnitType unit = e.config;

@@ -91,7 +91,7 @@ public class PropellerCoreBlock extends CoreBlock implements TurretModeable{
         super.setBars();
         addBar("bar.progress", (PropellerCoreBuild entity) ->
             (entity.currentMode == null) ? null :
-            entity.currentMode.stats[0] ? new Bar(Core.bundle.format("bar.progress", entity.unitProg / unitTimer), Pal.ammo,() -> entity.unitProg / unitTimer) :
+            entity.currentMode.stats[0] ? new Bar( () ->Core.bundle.format("bar.progress", Strings.autoFixed(entity.unitProg / unitTimer * 100f, 0)), Pal.ammo,() -> entity.unitProg / unitTimer) :
             entity.currentMode.stats[1] && entity instanceof PropellerCoreTurretBuild tur ? new Bar("stat.reload", Pal.ammo,() -> tur.reloadF() ) :
             //entity.currentMode().stats[3] ? new Bar("bar.progress", Pal.ammo,() -> entity.unitProg / unitTimer) :
 

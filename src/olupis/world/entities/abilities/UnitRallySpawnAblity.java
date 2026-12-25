@@ -112,7 +112,7 @@ public class UnitRallySpawnAblity extends UnitSpawnAbility {
     @Override
     public void displayBars(Unit unit, Table bars){
         if(!displayBars) return;
-        bars.add(new Bar("bar.progress", Pal.ammo,() -> Mathf.clamp(timer / spawnTime))).row();
+        bars.add(new Bar( ()->Core.bundle.format("bar.progress", Strings.autoFixed(timer / spawnTime * 100f, 0)), () ->Pal.ammo,() -> Mathf.clamp(timer / spawnTime))).row();
 
         if(this.unit.useUnitCap){
             bars.add(new Bar(() ->
