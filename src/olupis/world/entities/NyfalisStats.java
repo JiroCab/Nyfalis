@@ -102,9 +102,11 @@ public class NyfalisStats extends StatValues {
                                             if(t instanceof Item itm) title(bt, itm);
                                             sepLeft(bt, (mb.mine.localizedName));
                                             if(Core.bundle.getOrNull(parent + "." +t.name) == null){
-                                                sepLeftWrapFit(bt, (mb.mine.description));
+                                                tableInfo(bt, (mb.mine.description));
+                                                bt.row();
                                             }else {
-                                                sepLeftWrapFit(bt, (Core.bundle.get(parent + "." +t.name)));
+                                                tableInfo(bt, (Core.bundle.get(parent + "." +t.name)));
+                                                bt.row();
                                             }
                                             if(Core.settings.getBool("console")) sepLeft(bt, ("[lightgray]" + mb.mine.name));
                                             if(mb.createChance){
@@ -227,7 +229,13 @@ public class NyfalisStats extends StatValues {
                         }
 
                         if (parent != null && Core.bundle.has(parent + "." + t.name)) {
-                            sepLeftWrapFit(bt, Core.bundle.get(parent + "." + t.name));
+                            tableInfo(bt, Core.bundle.get(parent + "." + t.name));
+                            bt.row();
+                        }
+
+                        if(parent != null && Core.bundle.has(parent + "." + t.name +".info")){
+                            tableInfoKey(bt, "block." + parent + "." + t.name + ".info");
+                            bt.row();
                         }
 
                         if (type.damage > 0 && (type.collides || type.splashDamage <= 0)) {
@@ -310,12 +318,70 @@ public class NyfalisStats extends StatValues {
                             else sep(bt, "@bullet.homing");
                         }
 
-                        if (type.lightning > 0) {
-                            sep(bt, Core.bundle.format("bullet.lightning", type.lightning, type.lightningDamage < 0 ? type.damage : type.lightningDamage));
+                        // Showing the correct value for lightning damage is annoyinh
+                        if(type.lightning > 0){
+                            sep(bt, Core.bundle.format(
+                            "bullet.lightning",
+                            type.lightning,
+                            type.lightningDamage < 0 ? type.damage : type.lightningDamage
+                            ));
+                        }
+
+
+                        if(type instanceof LaserBulletType b && b.lightningSpacing > 0){
+                            int count = (int)(b.length / b.lightningSpacing) * 2 + 2;
+                            float damage = b.lightningDamage < 0 ? b.damage : b.lightningDamage;
+                            sep(bt, Core.bundle.format("bullet.lightning", count, damage));
+                            String length = b.lightningLengthRand > 0 ?
+                            Strings.format("@[]-[stat]@", Strings.autoFixed(b.lightningLength, 2), Strings.autoFixed(b.lightningLength + b.lightningLengthRand, 2))
+                            : Strings.autoFixed(b.lightningLength, 2);
+                            note(bt, Core.bundle.format("bullet.lightninginterval", Strings.autoFixed(b.lightningSpacing / tilesize, 2), length)).left();
+                        }
+
+                        if(type instanceof EmpBulletType b && b.radius > 0f){
+                            sep(bt, Core.bundle.format("bullet.empradius", Strings.fixed(b.radius / tilesize, 1)));
+                            if(b.timeDuration > 0f && b.timeIncrease > 1f){
+                                sep(bt, Core.bundle.format("bullet.empboost", Strings.autoFixed(b.timeIncrease * 100f, 2),
+                                Strings.autoFixed(b.timeDuration / 60f, 1)) + " " + StatUnit.seconds.localized());
+                            }
+                            if(b.timeDuration > 0f && b.powerSclDecrease < 1f){
+                                sep(bt, Core.bundle.format("bullet.empslowdown",
+                                (b.powerSclDecrease < 1f ? "[negstat]" : "") + Strings.autoFixed((b.powerSclDecrease - 1f) * 100f, 2),
+                                Strings.autoFixed(b.timeDuration / 60f, 1)) + " " + StatUnit.seconds.localized());
+                            }
+                            if(!Mathf.equal(b.powerDamageScl, 1f)){
+                                sep(bt, Core.bundle.format("bullet.empdamage", Strings.autoFixed(b.powerDamageScl * 100f, 2)));
+                            }
+                            if(b.hitUnits){
+                                sep(bt, Core.bundle.format("bullet.empunitdamage",
+                                (b.unitDamageScl < 1f ? "[negstat]" : "") + Strings.autoFixed(b.unitDamageScl * 100f, 2)));
+                            }
                         }
 
                         if (type.pierceArmor) {
                             sep(bt, "@bullet.armorpierce");
+                        }
+
+                        if(!type.pierceArmor){
+                            if(type.armorMultiplier != 1f){
+                                if(type.armorMultiplier > 1f){
+                                    sep(bt, Core.bundle.format("bullet.armorweakness", (type.armorMultiplier)));
+                                }else if(Mathf.sign(type.armorMultiplier) == 1){
+                                    sep(bt, Core.bundle.format("bullet.partialarmorpierce", (int)((1 - type.armorMultiplier) * 100)));
+                                }else{
+                                    sep(bt, Core.bundle.format("bullet.antiarmor", (-type.armorMultiplier)));
+                                }
+                            }
+
+                            if(type.blockArmorMultiplier != 1f){
+                                if(type.blockArmorMultiplier > 1f){
+                                    sep(bt, Core.bundle.format("bullet.blockarmorweakness", (type.blockArmorMultiplier)));
+                                }else if(Mathf.sign(type.blockArmorMultiplier) == 1){
+                                    sep(bt, Core.bundle.format("bullet.blockpartialarmorpierce", (int)((1 - type.blockArmorMultiplier) * 100)));
+                                }else{
+                                    sep(bt, Core.bundle.format("bullet.blockantiarmor", (-type.blockArmorMultiplier)));
+                                }
+                            }
                         }
 
                         if(type.maxDamageFraction > 0){
@@ -326,15 +392,14 @@ public class NyfalisStats extends StatValues {
                             sep(bt, Core.bundle.format("bullet.suppression", Strings.autoFixed(type.suppressionDuration / 60f, 2), Strings.fixed(type.suppressionRange / tilesize, 1)));
                         }
 
-                        if (type.status != StatusEffects.none) {
-                            miniStatusEffect(bt, type.status, type.statusDuration);
+                        if (type.status != StatusEffects.none && type.statusChance > 0) {
+                            miniStatusEffect(bt, type.status, type.statusDuration, type.statusChance);
                         }
 
                         if(type instanceof ElevationDamgeStatPassThrough tt){
-                            if(tt.airStatusEffect() != StatusEffects.none) miniStatusEffect(bt, tt.airStatusEffect(), type.statusDuration, (byte)2);
-                            if(tt.groundStatusEffect() != StatusEffects.none) miniStatusEffect(bt, tt.groundStatusEffect(), type.statusDuration, (byte)1);
+                            if(tt.airStatusEffect() != StatusEffects.none) miniStatusEffect(bt, tt.airStatusEffect(), type.statusDuration, (byte)2, type.statusChance + tt.airStatusChance());
+                            if(tt.groundStatusEffect() != StatusEffects.none) miniStatusEffect(bt, tt.groundStatusEffect(), type.statusDuration, (byte)1, type.statusChance + tt.groundStatusChance());
                         }
-
 
                         if(!type.targetMissiles){
                             sep(bt, "@bullet.notargetsmissiles");
@@ -383,6 +448,28 @@ public class NyfalisStats extends StatValues {
                             bt.row();
                             bt.add(coll);
                         }
+
+                        if (type.spawnBullets != null && type.spawnBullets.size > 0) {
+                            bt.row();
+
+                            Table fc = new Table();
+                            for(BulletType spawn : type.spawnBullets){
+                                if(spawn.showStats)ammoWithInfo(ObjectMap.of(t, spawn), indent + 1, false, null).display(fc);
+                            }
+
+                            Collapser coll = new Collapser(fc, true);
+                            coll.setDuration(0.1f);
+
+                            bt.table(ft -> {
+                                ft.left().defaults().left();
+
+                                ft.add(Core.bundle.format("bullet.spawnBullets", type.spawnBullets.size));
+                                ft.button(Icon.downOpen, Styles.emptyi, () -> coll.toggle(false)).update(i -> i.getStyle().imageUp = (!coll.isCollapsed() ? Icon.upOpen : Icon.downOpen)).size(8).padLeft(16f).expandX();
+                            });
+                            bt.row();
+                            bt.add(coll);
+                        }
+
                     }).padLeft(indent * 5).padTop(5).padBottom(compact ? 0 : 5).growX().margin(compact ? 0 : 10);
                     table.row();
                 }
@@ -468,17 +555,6 @@ public class NyfalisStats extends StatValues {
         }).row();
     }
 
-    private static void sepLeftWrap(Table table, String text){
-        table.table(te -> {
-            te.labelWrap(text).growX().left();
-        }).growX().row();
-    }
-
-    private static void sepLeftWrapFit(Table table, String text){
-        table.table(te -> {
-            te.labelWrap(text).uniformX().growY().wrapLabel(true).wrap().padLeft(5).padRight(3f).left();
-        }).maxWidth(350f).growX().row();
-    }
 
     private static void title(Table table, String text, TextureRegion icon){
         table.table(te -> {
@@ -615,21 +691,53 @@ public class NyfalisStats extends StatValues {
         return t.uiIcon;
     }
 
-    private static void miniStatusEffect(Table table, StatusEffect type, float statusDuration ){
-        miniStatusEffect(table, type, statusDuration, (byte)0);
+    private static void miniStatusEffect(Table table, StatusEffect type, float statusDuration, float chance ){
+        miniStatusEffect(table, type, statusDuration, (byte)0, -1);
     }
 
-    private static void miniStatusEffect(Table table, StatusEffect type, float statusDuration, byte target){
+    private static void miniStatusEffect(Table table, StatusEffect type, float statusDuration, byte target, float chance){
         table.row();
         table.table(t -> {
             t.image(type.uiIcon).scaling(Scaling.fit).padRight(2).left();
 
-            String tar = " ";
-            if(target == 1) tar =" " + Core.bundle.get("stat.olupis-groundedtarget");
-            else if(target == 2) tar = " " + Core.bundle.get("stat.olupis-boostedtarget");
+            String
+                tar = "",
+                cha =(1f < chance ? "[lightgray] ~ [][accent]" + Strings.autoFixed(chance * 100f, 4) + "%[] " : "");
+            ;
+            if(target == 1) tar = Core.bundle.get("stat.olupis-groundedtarget");
+            else if(target == 2) tar = Core.bundle.get("stat.olupis-boostedtarget");
 
-            t.add(" [stat]" + type.localizedName + tar + (type.reactive ? "" : "[lightgray] ~ [stat]" + (Strings.autoFixed(statusDuration / 60f, 1)) + "[lightgray] " + Core.bundle.get("unit.seconds"))).left();
+            t.add(" [stat]" + type.localizedName + tar + "[]" + cha + (type.reactive ? "" : "[lightgray] ~ [stat]" + (Strings.autoFixed(statusDuration / 60f, 1)) + "[lightgray] " + Core.bundle.get("unit.seconds"))).left();
         }).left().wrap().get().clicked(() -> ui.content.show(type));
         table.row();
+    }
+
+
+    /** Adds an info table with an icon and description key from the bundle (stolen from vanila */
+    private static Cell<?> tableInfo(Table table, String key){
+        float[] icon = {0};
+        return table.table(t -> {
+            if(!Vars.headless) icon[0] = t.image(Icon.info.getRegion()).size(20).color(Color.lightGray).scaling(Scaling.fit).padRight(8).padLeft(12).get().getWidth() * 1.5f;
+            t.labelWrap("[lightgray]" + key).padBottom(10f).width(table.getWidth() - icon[0]);
+        }).maxWidth(table.getWidth() - icon[0]).left();
+    }
+    private static Cell<?> tableInfoKey(Table table, String key){
+        if(!Core.bundle.has(key)) return null;
+        float[] icon = {0};
+        return table.table(t -> {
+            icon[0] = t.image(Icon.info.getRegion()).size(20).color(Color.lightGray).scaling(Scaling.fit).padRight(8).padLeft(12). get().getWidth() * 1.5f;
+            t.labelWrap("[lightgray]" + Core.bundle.get(key)).padBottom(10f).maxWidth(table.getWidth() - icon[0]);
+        }).maxWidth(table.getWidth() - icon[0]).left();
+    }
+
+
+    /** Adds a note under a value */
+    private static Cell<?> note(Table table, String text){
+        table.row();
+        float[] icon = {0};
+        return table.table(t -> {
+            icon[0] = t.image(Icon.info.getRegion()).size(20).color(Color.lightGray).scaling(Scaling.fit).padRight(8).padLeft(12). get().getWidth() * 1.5f;
+            t.labelWrap(text).maxWidth(table.getWidth() - icon[0]);
+        }).maxWidth(table.getWidth() - icon[0]);
     }
 }

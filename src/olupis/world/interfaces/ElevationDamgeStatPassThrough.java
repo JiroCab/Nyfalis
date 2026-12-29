@@ -28,6 +28,15 @@ public interface ElevationDamgeStatPassThrough{
         return StatusEffects.none;
     }
 
+    //TODO
+
+    default float groundStatusChance (){
+        return -1f;
+    }
+
+    default float airStatusChance(){
+        return -1f;
+    }
 
 
 
