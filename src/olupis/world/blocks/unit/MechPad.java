@@ -9,6 +9,7 @@ import arc.scene.ui.layout.*;
 import arc.struct.*;
 import arc.util.*;
 import arc.util.io.*;
+import mindustry.*;
 import mindustry.ai.*;
 import mindustry.content.*;
 import mindustry.entities.*;
@@ -82,18 +83,18 @@ public class MechPad extends Block {
 
     @Override
     public TextureRegion[] icons(){
-        return new TextureRegion[]{ topRegion, radarRegion, region, radarRegion};
+        return new TextureRegion[]{ region, radarRegion,topRegion};
     }
 
     @Override
     public void setBars(){
         super.setBars();
-        addBar("bar.progress", (MechPadBuild entity) -> new Bar( () -> Core.bundle.format("bar.progress", Strings.autoFixed(entity.buildProg / buildDelay * 100f, 0)), () ->Pal.ammo, () -> entity.slave != null ? 1 : 1 - (entity.buildProg / buildDelay)));
+        addBar("bar.progress", (MechPadBuild entity) -> new Bar( () -> entity.slave == null ? Core.bundle.format("bar.progress", Strings.autoFixed((1- (entity.buildProg / buildDelay)) * 100f, 0)) : "(" + Math.round(entity.slave.x) + ", " + Math.round(entity.slave.y )+ ") [" + Math.round(entity.dst(entity.slave)) + "]", () -> NyfalisColors.supportGreen, () -> entity.slave != null ? 1 : 1 - (entity.buildProg / buildDelay)));
     }
 
     public class MechPadBuild extends Building implements Moduleable, ControlBlock{
         public int readUnitId = -1;
-        public float buildProg = 0;
+        public float buildProg = 0, time = 0;
         public Seq<ArticulatorBuild> modules = new Seq<>();
         public @Nullable Unit slave;
         //Don't bother saving this in the block since it should be saved with the unit anyway, unless the unit isnt alive then ughh fuck
@@ -108,6 +109,7 @@ public class MechPad extends Block {
 
         @Override
         public void updateTile(){
+            time += edelta() * Vars.state.rules.unitBuildSpeed(team);
             //unit was lost/destroyed
             if(slave != null && (slave.dead || !slave.isAdded())) slave = null;
 
@@ -116,7 +118,7 @@ public class MechPad extends Block {
                 if(slave != null || !net.client()) readUnitId = -1;
             }
 
-            if(buildProg >= 0 && slave == null) --buildProg;
+            if(buildProg >= 0 && slave == null) buildProg -= Vars.state.rules.unitBuildSpeed(team);
 
             if(slave == null &&  buildProg <= 0 && Units.canCreate(team, type) && efficiency > unPowerThreshold){
                 if(!net.client()){
@@ -237,16 +239,15 @@ public class MechPad extends Block {
 
         @Override
         public void draw(){
+            super.draw();
             Draw.rect(topRegion, this.x, this.y, this.drawrot());
             Draw.draw(Layer.blockOver, () ->{
-                if(slave != null)Draw.rect(radarRegion, this.x, this.y, angleTo(slave));
+                if(slave != null)Draw.rect(radarRegion, this.x, this.y, angleTo(slave) - 90);
                 else {
-                    Drawf.construct(this, type.fullIcon != null ? type.fullIcon : type.region, team.color, drawrot(),buildProg / buildDelay,buildProg / buildDelay,buildProg / buildDelay);
+                    float in =(buildProg / buildDelay);
+                    Drawf.construct(this, type.fullIcon != null ? type.fullIcon : type.region, team.color, drawrot(), in,  in , time );
                 }
-            });
-
-            super.draw();
-        }
+            });        }
 
         @Override
         public void onRemoved(){

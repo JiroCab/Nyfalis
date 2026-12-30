@@ -692,6 +692,10 @@ public class NyfalisStats extends StatValues {
     }
 
     private static void miniStatusEffect(Table table, StatusEffect type, float statusDuration, float chance ){
+        miniStatusEffect(table, type, statusDuration, (byte)0, chance);
+    }
+
+    private static void miniStatusEffect(Table table, StatusEffect type, float statusDuration){
         miniStatusEffect(table, type, statusDuration, (byte)0, -1);
     }
 
@@ -713,31 +717,29 @@ public class NyfalisStats extends StatValues {
     }
 
 
+    public static float tableWidth = 375f;
     /** Adds an info table with an icon and description key from the bundle (stolen from vanila */
     private static Cell<?> tableInfo(Table table, String key){
-        float[] icon = {0};
         return table.table(t -> {
-            if(!Vars.headless) icon[0] = t.image(Icon.info.getRegion()).size(20).color(Color.lightGray).scaling(Scaling.fit).padRight(8).padLeft(12).get().getWidth() * 1.5f;
-            t.labelWrap("[lightgray]" + key).padBottom(10f).width(table.getWidth() - icon[0]);
-        }).maxWidth(table.getWidth() - icon[0]).left();
+            if(!Vars.headless) t.image(Icon.info.getRegion()).size(20).color(Color.lightGray).scaling(Scaling.fit).padRight(8).padLeft(12);
+            t.labelWrap("[lightgray]" + key).padBottom(10f).padTop(10f).growX();
+        }).maxWidth(tableWidth).left();
     }
     private static Cell<?> tableInfoKey(Table table, String key){
         if(!Core.bundle.has(key)) return null;
-        float[] icon = {0};
         return table.table(t -> {
-            icon[0] = t.image(Icon.info.getRegion()).size(20).color(Color.lightGray).scaling(Scaling.fit).padRight(8).padLeft(12). get().getWidth() * 1.5f;
-            t.labelWrap("[lightgray]" + Core.bundle.get(key)).padBottom(10f).maxWidth(table.getWidth() - icon[0]);
-        }).maxWidth(table.getWidth() - icon[0]).left();
+            t.image(Icon.info.getRegion()).size(20).color(Color.lightGray).scaling(Scaling.fit).padRight(8).padLeft(12);
+            t.labelWrap("[lightgray]" + Core.bundle.get(key)).padBottom(10f).padTop(10f).growX();
+        }).maxWidth(tableWidth).left();
     }
 
 
     /** Adds a note under a value */
     private static Cell<?> note(Table table, String text){
         table.row();
-        float[] icon = {0};
         return table.table(t -> {
-            icon[0] = t.image(Icon.info.getRegion()).size(20).color(Color.lightGray).scaling(Scaling.fit).padRight(8).padLeft(12). get().getWidth() * 1.5f;
-            t.labelWrap(text).maxWidth(table.getWidth() - icon[0]);
-        }).maxWidth(table.getWidth() - icon[0]);
+            t.image(Icon.info.getRegion()).size(20).color(Color.lightGray).scaling(Scaling.fit).padRight(8).padLeft(12);
+            t.labelWrap(text).padBottom(10f).padTop(10f).growX();
+        }).maxWidth(tableWidth);
     }
 }
