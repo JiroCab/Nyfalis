@@ -83,7 +83,6 @@ public class NyfalisStats extends StatValues {
                 BulletType type = map.get(t);
 
 
-
                 if(type instanceof  MineBulletType mb){
                     table.table(Styles.grayPanel, in -> {
                         in.left().top().defaults().padRight(3).left();
@@ -99,6 +98,7 @@ public class NyfalisStats extends StatValues {
                                         info.image(mb.mine.fullIcon).size(40).pad(10f).left().scaling(Scaling.fit).get().clicked(() -> ui.content.show(mb.mine));
                                         info.table(bt -> {
                                             bt.left().top().defaults().growX().left();
+
                                             if(t instanceof Item itm) title(bt, itm);
                                             sepLeft(bt, (mb.mine.localizedName));
                                             if(Core.bundle.getOrNull(parent + "." +t.name) == null){
@@ -215,7 +215,7 @@ public class NyfalisStats extends StatValues {
                         bt.left().top().defaults().padRight(3).left();
                         //no point in displaying unit icon twice
 
-                        if (!compact && !(t instanceof Turret)) {
+                        if (!compact && (!(t instanceof Turret) && !(t instanceof ShockMine))) {
                             bt.table(title -> {
                                 title.image(icon(t)).size(3 * 8).padRight(4).right().scaling(Scaling.fit).top().with(i -> withTooltip(i, t, false));
 

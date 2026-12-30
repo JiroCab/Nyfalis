@@ -20,7 +20,11 @@ public class MineBulletType extends BulletType{
     public Sound creationSound = Sounds.blockRepair, creationFailureSound = Sounds.explosionDull;
 
     public boolean createChance, failureShoot = true, allowKillShooter = false, nearbyPlace = true;
-    public float createChancePercent;
+    public float
+
+        createChancePercent,
+        /* Chance of a mine to fire midair  on a enemy*/
+        occupiedChance = 0.25f;
     public float soundsVolume = 0.75f;
 
     public Effect placeEffect;
@@ -82,17 +86,15 @@ public class MineBulletType extends BulletType{
         boolean occupied = Groups.unit.intersect(b.x, b.y, 1, 1).contains(Unitc::isGrounded)
                 || !Build.validPlace(mine, b.team, World.toTile(b.x),  World.toTile(b.y), 0, false, true) ;  //Dont spawn mines at the enemy core!
 
+        if(occupiedChance > 0 && occupied && Mathf.randomBoolean(occupiedChance) ){
+            fireWeapon(b);
+            b.remove();
+            return;
+        }
+
         if (createChance){
-            float createChanceRan = Mathf.random(0.01f,0.99f);
-            float set;
-
-            if(createChancePercent > 0.99f) set = 0.99f;
-            else if (createChancePercent < 0.01f) set = 0.01f;
-            else set = createChancePercent;
-
-            if(createChanceRan <= set) placeBlock(b, tile, occupied);
+            if( Mathf.randomBoolean(createChancePercent)) placeBlock(b, tile, occupied);
             else creationFailureSound.at(b.x, b.y, 1.2f, soundsVolume);
-
         } else placeBlock(b, tile, occupied);
         b.remove();
     }

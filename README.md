@@ -7,9 +7,10 @@ With slight lean on RTS Elements and providing pain from the base game has to of
 See [change logs here](https://github.com/JiroCab/Olupis/blob/main/changelog.txt).
 
 # Mod Supports 
-- [TMI support](https://github.com/eb-wilson/toomanyitems) - has recipe providers for the custom building
-- [Extremity](https://github.com/WMF-Industries/Extremity) - Unit spitting gimmic supported, Turrets needing coolant is impossible in early game
+- [TMI support](https://github.com/eb-wilson/toomanyitems) - has recipe providers for the custom buildings
+- [Extremity](https://github.com/WMF-Industries/Extremity) - Unit splitting gimmick is supported, Turrets needing coolant is impossible in early game
 
+side note, Some classes are aviable in the console. Use them for whatever sick purpose you want
 
 # Building
 
@@ -37,7 +38,7 @@ And refer to the [Experimental branch changelog.txt](https://github.com/JiroCab/
 * [Kapzduke](https://github.com/kapzduke) - Sprites
 * [Otamamori](https://github.com/Otamamori917) - Sprites
 * [Catana](https://github.com/Catana791) - Sprites
-* [ItsKirby69](https://github.com/ItsKirby69) - Sprites, Fx8
+* [ItsKirby69](https://github.com/ItsKirby69) - Sprites, Fx
 * slario&asterisk.txt - Maps
 * https://freesound.org/
 
@@ -55,7 +56,4 @@ Thus the following content will no longer load properly, migration will require 
 - biomatter press (Mush blender)
 - Broiler (Liquifier)
 
-
-## Changes with equivalents / no effort required
-The following content was removed and on load will be replaced
-TODO
+### Mod made with love, some estrogen, autism and too much caffeine 

@@ -9,6 +9,7 @@ import mindustry.world.blocks.defense.turrets.*;
 import mindustry.world.meta.*;
 import olupis.world.*;
 import olupis.world.entities.*;
+import olupis.world.entities.bullets.*;
 
 public class NyfalisItemTurret extends ItemTurret {
     public boolean statsBlocksOnly = false, removeItemsBars = true;
@@ -22,6 +23,18 @@ public class NyfalisItemTurret extends ItemTurret {
         for(var entry : ammoTypes.entries()){
             limitRange(entry.value, margin);
             if(entry.value.intervalBullet != null)limitRange(entry.value.intervalBullet, margin);
+        }
+    }
+
+    public void limitMineRange(float margin){
+        for(var entry : ammoTypes.entries()){
+            if(entry.value instanceof MineBulletType bmt){
+
+            }
+
+            limitRange(entry.value, margin);
+            if(entry.value.intervalBullet != null) limitRange(entry.value.intervalBullet, margin);
+
         }
     }
 

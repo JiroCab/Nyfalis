@@ -1958,7 +1958,7 @@ public class NyfalisBlocks {
 
         //endregion
         //region Mines
-        heavyMine = new ShockMine("heavy-mine"){{
+        heavyMine = new GenericMine("heavy-mine"){{
             requirements(Category.effect, ItemStack.with(Items.lead, 25, aluminum, 12));
             hasShadow = rebuildable = false;
             floating = placeableLiquid = alwaysReplace = true;
@@ -1990,7 +1990,7 @@ public class NyfalisBlocks {
             }};
         }};
 
-        glitchMine = new ShockMine("glitch-mine"){{
+        glitchMine = new GenericMine("glitch-mine"){{
             requirements(Category.effect, ItemStack.with(Items.lead, 25, cobalt, 12));
             hasShadow = rebuildable = false;
             floating = placeableLiquid = alwaysReplace = true;
@@ -2021,7 +2021,7 @@ public class NyfalisBlocks {
                 }};
             }};
         }};
-        fragMine = new ShockMine("frag-mine"){{
+        fragMine = new GenericMine("frag-mine"){{
             requirements(Category.effect, ItemStack.with(Items.lead, 25, quartz, 12));
             hasShadow = rebuildable = false;
             floating = placeableLiquid = alwaysReplace = true;
@@ -2049,7 +2049,7 @@ public class NyfalisBlocks {
                 }};
             }};
         }};
-        mossMine = new ShockMine("moss-mine"){{
+        mossMine = new GenericMine("moss-mine"){{
             requirements(Category.effect, ItemStack.with(Items.lead, 25, condensedBiomatter, 12));
             hasShadow = rebuildable = false;
             floating = placeableLiquid = alwaysReplace = true;
