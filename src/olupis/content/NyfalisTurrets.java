@@ -783,13 +783,13 @@ public class NyfalisTurrets {
 
             targetAir = rotateDraw = false;
             lockRotation = drawMinRange = predictTarget = true;
-            shootCone = 60;
+            shootCone = 30;
             inaccuracy = 2f;
             size = 3;
             recoil = 0;
             shootY = 0;
             range = 350f;
-            maxAmmo = 60;
+            maxAmmo = 100;
             trackingRange = 370f;
             minRange = 200f;
             health = 1500;
@@ -803,6 +803,7 @@ public class NyfalisTurrets {
             researchCost = with(iron, 500, copper, 500, silicon, 300, quartz, 500);
             coolant = consume(new ConsumeLubricant(35f / 60f));
             requirements(Category.turret, with(iron, 100, copper, 150, silicon, 50, quartz, 100));
+            limitMineRange(0);
         }};
 
         aegis = new AirPriorityItemTurret("aegis"){{

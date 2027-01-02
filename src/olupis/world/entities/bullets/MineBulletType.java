@@ -21,7 +21,7 @@ public class MineBulletType extends BulletType{
 
     public boolean createChance, failureShoot = true, allowKillShooter = false, nearbyPlace = true;
     public float
-
+        minRange = 0, maxRange = Float.MAX_VALUE,
         createChancePercent,
         /* Chance of a mine to fire midair  on a enemy*/
         occupiedChance = 0.25f;
@@ -86,7 +86,7 @@ public class MineBulletType extends BulletType{
         boolean occupied = Groups.unit.intersect(b.x, b.y, 1, 1).contains(Unitc::isGrounded)
                 || !Build.validPlace(mine, b.team, World.toTile(b.x),  World.toTile(b.y), 0, false, true) ;  //Dont spawn mines at the enemy core!
 
-        if(occupiedChance > 0 && occupied && Mathf.randomBoolean(occupiedChance) ){
+        if(occupiedChance > 0  && (b.owner  instanceof Posc pos && b.dst(pos) >= minRange && b.dst(pos) <= maxRange) && occupied && Mathf.randomBoolean(occupiedChance) ){
             fireWeapon(b);
             b.remove();
             return;

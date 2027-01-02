@@ -29,12 +29,9 @@ public class NyfalisItemTurret extends ItemTurret {
     public void limitMineRange(float margin){
         for(var entry : ammoTypes.entries()){
             if(entry.value instanceof MineBulletType bmt){
-
+                bmt.maxRange = range + margin;
+                bmt.minRange = minRange - margin;
             }
-
-            limitRange(entry.value, margin);
-            if(entry.value.intervalBullet != null) limitRange(entry.value.intervalBullet, margin);
-
         }
     }
 

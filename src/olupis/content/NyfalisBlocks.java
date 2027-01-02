@@ -1958,6 +1958,17 @@ public class NyfalisBlocks {
 
         //endregion
         //region Mines
+        float mineDmgRange = 2.5f * tilesize, mineDmgRangeT2 = 5.25f * Vars.tilesize;
+        ExplosionBulletType
+            basicMineExplosion = new ExplosionBulletType(1, mineDmgRange){{
+            trailEffect = despawnEffect = smokeEffect = shootEffect = hitEffect =  Fx.none;
+            killShooter = collidesAir = true;
+            fragBullets = 8;
+            fragSpread = 45;
+            fragRandomSpread =0;
+            buildingDamageMultiplier = 0.005f;
+        }};
+
         heavyMine = new GenericMine("heavy-mine"){{
             requirements(Category.effect, ItemStack.with(Items.lead, 25, aluminum, 12));
             hasShadow = rebuildable = false;
@@ -1969,25 +1980,35 @@ public class NyfalisBlocks {
             armor = 2;
             damage = tileDamage = tendrils = length = 0;
             shots = 1;
-            bullet = new ExplosionBulletType(185, 140){{
-                trailEffect = despawnEffect = smokeEffect = shootEffect = hitEffect =  Fx.none;
-                killShooter = collidesAir = true;
-                fragBullets = 8;
-                fragSpread = 45;
-                fragRandomSpread = 0;
-                buildingDamageMultiplier = 0.005f;
-                fragBullet = new BulletType(){{
-                    damage = 0;
-                    knockback = 2f;
-                    speed = 3;
-                    lifetime = 20;
-                    trailEffect = despawnEffect = smokeEffect = shootEffect = Fx.none;
-                    hitEffect =  Fx.none;
-                    collidesAir = false;
-                    status = StatusEffects.slow;
-                    statusDuration = 260;
-                }};
+
+            //Primary Most Main Damge
+            bullet = basicMineExplosion.copy();
+            bullet.splashDamage = 100;
+            bullet.splashDamageRadius = mineDmgRange;
+            bullet.fragBullets = 1;
+            bullet.hitEffect = NyfalisFxs.hitHollowPointSmall;
+
+            //Secondary wider damge
+            bullet.fragBullet = basicMineExplosion.copy();
+            bullet.fragBullet.splashDamage = 85;
+            bullet.fragBullet.splashDamageRadius = mineDmgRange + mineDmgRangeT2;
+            bullet.fragBullet.hitEffect = Fx.hitBulletSmall;
+            bullet.fragBullet.fragBullet = new BulletType(){{
+                damage = 0;
+                knockback = 2f;
+                speed = 3;
+                lifetime = 20;
+                trailEffect = despawnEffect = smokeEffect = shootEffect = Fx.none;
+                hitEffect =  Fx.none;
+                collidesAir = false;
+                status = StatusEffects.slow;
+                trailEffect = Fx.artilleryTrail;
+                trailColor = Pal.darkerMetal;
+                trailInterval = 10f;
+                trailChance = 0.1f;
+                statusDuration = 260;
             }};
+            ;
         }};
 
         glitchMine = new GenericMine("glitch-mine"){{
@@ -2001,26 +2022,28 @@ public class NyfalisBlocks {
             armor = 2;
             damage = tileDamage = tendrils = length = 0;
             shots = 1;
-            bullet = new ExplosionBulletType(80, 5*8){{
-                trailEffect = despawnEffect = smokeEffect = shootEffect = hitEffect =  Fx.none;
-                killShooter = collidesAir = true;
-                fragBullets = 8;
-                fragSpread = 45;
-                fragRandomSpread = 0;
-                buildingDamageMultiplier = 0.005f;
-                fragBullet = new BulletType(){{
-                    damage = 0;
-                    knockback = 2f;
-                    speed = 3;
-                    lifetime = 10;
-                    trailEffect = despawnEffect = smokeEffect = shootEffect = Fx.none;
-                    hitEffect =  Fx.none;
-                    collidesAir = false;
-                    status = NyfalisStatusEffects.glitch;
-                    statusDuration = 260;
-                }};
+
+            bullet = basicMineExplosion.copy();
+            bullet.splashDamage = 80;
+            bullet.splashDamageRadius = mineDmgRangeT2;
+            bullet.fragBullet = new BulletType(){{
+                damage = 0;
+                knockback = 2f;
+                speed = 3;
+                lifetime = 10;
+                trailEffect = despawnEffect = smokeEffect = shootEffect = Fx.none;
+                hitEffect =  Fx.none;
+                collidesAir = false;
+                status = NyfalisStatusEffects.glitch;
+                statusDuration = 260;
+                trailEffect = Fx.artilleryTrail;
+                trailColor = condensedBiomatter.color;
+                trailInterval = 10f;
+                trailChance = 0.15f;
             }};
         }};
+
+
         fragMine = new GenericMine("frag-mine"){{
             requirements(Category.effect, ItemStack.with(Items.lead, 25, quartz, 12));
             hasShadow = rebuildable = false;
@@ -2031,24 +2054,23 @@ public class NyfalisBlocks {
             shots = 1;
             health = 40;
             damage = tileDamage = tendrils = length = 0;
-            bullet = new ExplosionBulletType(100, 10*8){{
-                trailEffect = despawnEffect = smokeEffect = shootEffect = hitEffect =  Fx.none;
-                killShooter = collidesAir = true;
-                fragBullets = 8;
-                fragSpread = 45;
-                buildingDamageMultiplier = 0.005f;
-                fragRandomSpread = 0;
-                fragBullet = new BasicBulletType(3.0F, 10.0F) {{
-                    width = 5.0F;
-                    height = 12.0F;
-                    shrinkY = 1.0F;
-                    lifetime = 30.0F;
-                    backColor = NyfalisItemsLiquid.quartz.color;
-                    frontColor = Color.white;
-                    despawnEffect = Fx.none;
-                }};
+
+            bullet = basicMineExplosion.copy();
+            bullet.splashDamage = 100f;
+            bullet.splashDamageRadius = mineDmgRange;
+            bullet.fragBullet = new BasicBulletType(3.0F, 10.0F) {{
+                width = 5.0F;
+                height = 12.0F;
+                shrinkY = 1.0F;
+                lifetime = 30.0F;
+                backColor = NyfalisItemsLiquid.quartz.color;
+                frontColor = Color.white;
+                despawnEffect = Fx.none;
             }};
+
         }};
+
+
         mossMine = new GenericMine("moss-mine"){{
             requirements(Category.effect, ItemStack.with(Items.lead, 25, condensedBiomatter, 12));
             hasShadow = rebuildable = false;
@@ -2059,24 +2081,30 @@ public class NyfalisBlocks {
             health = 20;
             shots = 1;
             damage = tileDamage = tendrils = length = 0;
-            bullet = new ExplosionBulletType(50, 15*8){{
+
+            //primay damge
+            bullet = basicMineExplosion;
+            bullet.splashDamage = 40;
+            bullet.splashDamageRadius = mineDmgRange;
+            bullet.fragBullets = 1;
+
+            //secondary wider damge
+            bullet.fragBullet = basicMineExplosion;
+            bullet.fragBullet.splashDamage = 10;
+            bullet.fragBullet.splashDamageRadius = mineDmgRangeT2;
+            bullet.fragBullet.splashDamagePierce = true;
+            bullet.fragBullet.hitEffect = Fx.breakProp;
+            bullet.fragBullet.hitColor = condensedBiomatter.color;
+
+            bullet.fragBullet.fragBullet = new BulletType(){{
+                damage = 0;
+                knockback = 0.2f;
+                speed = 3;
+                lifetime = 10;
                 trailEffect = despawnEffect = smokeEffect = shootEffect = hitEffect =  Fx.none;
-                killShooter = collidesAir = true;
-                fragBullets = 8;
-                fragSpread = 45;
-                fragRandomSpread = 0;
-                buildingDamageMultiplier = 0.005f;
-                fragBullet = new BulletType(){{
-                    damage = 0;
-                    knockback = 0.2f;
-                    speed = 3;
-                    lifetime = 10;
-                    trailEffect = despawnEffect = smokeEffect = shootEffect = Fx.none;
-                    hitEffect =  Fx.none;
-                    collidesAir = false;
-                    status = NyfalisStatusEffects.mossed;
-                    statusDuration = 260;
-                }};
+                collidesAir = false;
+                status = NyfalisStatusEffects.mossed;
+                statusDuration = 260;
             }};
         }};
         //endregion
