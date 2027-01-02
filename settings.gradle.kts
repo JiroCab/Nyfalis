@@ -1,4 +1,4 @@
-val mindustryVersion = "v160.7"
+val mindustryVersion = "v160.9"
 
 gradle.extra["mindustryVer"] = mindustryVersion
 
